@@ -1790,3 +1790,21 @@ a.queue-item {
   margin: 6px 0;
   padding-left: 18px;
 }
+.warning .gap-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.gap-list li {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.gap-list .btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--panel);
+  border-color: var(--ink);
+}

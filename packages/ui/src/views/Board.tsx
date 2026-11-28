@@ -189,6 +189,11 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
   const [guide, setGuide] = useState<{ type: PageType; label: string }[]>([]);
   const service = board.referential.defaultScope === 'service';
   const guided = board.referential.id === 'rgaa';
+  // Pages attendues ni présentes dans l'échantillon ni déclarées inexistantes.
+  const present = new Set(board.audit.sample.map((s) => s.pageType).filter(Boolean));
+  const gaps = guide.filter((g) => !present.has(g.type) && !board.audit.absentPageTypes.includes(g.type));
+  const markAbsent = (type: PageType) =>
+    attempt(() => api.setAbsentPageTypes(board.audit.id, [...board.audit.absentPageTypes, type]), 'Noté : cette page n’existe pas sur le site');
   useEffect(() => {
     if (guided) void api.sampleGuide().then((g) => setGuide(g.expected), () => undefined);
   }, [guided]);
@@ -236,6 +241,32 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
           }}
         >
           <h2 id="add-title">Ajouter à l’échantillon</h2>
+          {guided && gaps.length > 0 && (
+            <div className="warning" role="note">
+              <b>Pages attendues non renseignées.</b> Quand elles existent sur le site, la méthode RGAA demande de les inclure dans l’échantillon ; si elles n’existent pas,
+              l’échantillon est complet sans elles.
+              <ul className="gap-list">
+                {gaps.map((g) => (
+                  <li key={g.type}>
+                    <button
+                      type="button"
+                      className="btn small"
+                      aria-pressed={pageType === g.type}
+                      onClick={() => {
+                        setPageType(g.type);
+                        if (!name.trim()) setName(g.label);
+                      }}
+                    >
+                      Ajouter : {g.label}
+                    </button>
+                    <button type="button" className="btn ghost small" onClick={() => markAbsent(g.type)}>
+                      n’existe pas
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <label className="field">
             <span>Nom</span>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Contact" required autoFocus />

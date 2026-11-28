@@ -121,3 +121,35 @@ describe('parcours clavier à travers un cadre d’une autre origine', () => {
     }
   }, 60_000);
 });
+
+describe('validation du code HTML', () => {
+  it('valide le code source et le code généré', async () => {
+    const HTML = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Valider</title></head><body>
+<main><p id="a">Texte</p></span><div id="app"></div></main>
+<script>document.getElementById('app').innerHTML = '<p id="a">Ajouté par script</p>';</script></body></html>`;
+    const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(HTML));
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const s = await PageSession.open(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+    try {
+      const v = await s.validate();
+      expect(v.validator).toMatch(/^html-validate \d/);
+      // La balise orpheline n'existe que dans le source ; l'identifiant en double, ajouté par script, que dans le code généré.
+      expect(v.source.byRule.map((r) => r.rule)).toContain('close-order');
+      expect(v.source.byRule.map((r) => r.rule)).not.toContain('no-dup-id');
+      expect(v.generated.byRule.map((r) => r.rule)).toContain('no-dup-id');
+      expect(v.generated.byRule.map((r) => r.rule)).not.toContain('close-order');
+      expect(v.generated.problems.find((p) => p.rule === 'no-dup-id')).toMatchObject({ line: expect.any(Number), excerpt: expect.stringContaining('id="a"') });
+    } finally {
+      await s.close();
+      srv.close();
+    }
+  }, 60_000);
+});
+
+describe('validation : écarts avec la norme HTML', () => {
+  it("n'exige pas de title sur une iframe (règle d'accessibilité, pas de validité)", async () => {
+    const { validateHtml } = await import('../src/index.ts');
+    const v = await validateHtml('<!doctype html><html lang="fr"><head><title>t</title></head><body><iframe src="https://example.org/"></iframe></body></html>');
+    expect(v.errors).toBe(0);
+  });
+});

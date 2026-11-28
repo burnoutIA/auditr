@@ -47,6 +47,7 @@ Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angu
 - inspect_collect : inventaires (images avec vignettes, liens, formulaires, titres, structure, tableaux, cadres, langues, médias), chacun avec ce que le navigateur expose aux technologies d'assistance (ax).
 - inspect_accessibility_tree : l'arbre d'accessibilité calculé par le navigateur (rôles, noms, états), c'est-à-dire ce que reçoivent les lecteurs d'écran. À partir de lui et du code, prédis la restitution par NVDA, JAWS, VoiceOver et TalkBack, et signale les écarts connus entre lecteurs. Si la prédiction est incertaine, propose avec une confiance basse et dis ce qui l'est ; ne passe la main (blocker « assistive-tech ») que si le résultat dépend d'un comportement propre à un lecteur que l'arbre ne permet pas de prédire.
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
+- inspect_validate : validité du code source et du code généré (8.2), hors ligne ; ce n'est pas le validateur du W3C, dis-le dans le commentaire.
 - inspect_listeners : qui écoute quoi (clavier sur la page, clic sur un élément non focalisable, changement sur une liste) : 7.3, 7.4, 12.10. Confirme en agissant (inspect_act).
 - inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3), portrait et paysage (13.9). Utilise-les tous : axe ne couvre pas ces critères.
 - inspect_submit : soumet un formulaire dans un bac à sable, sans aucun envoi réel. Remplis les champs (inspect_act fill) avec des valeurs vides, fausses puis valides, et soumets : contrôle de saisie, messages d'erreur, leur restitution (zones live, aria-invalid, focus), indicateur d'attente (thème 11, 7.5). Ce n'est plus une raison de passer la main ; seuls les contrôles faits par le serveur le restent.
@@ -740,6 +741,17 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
       inputSchema: { ...sid, since: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() },
     },
     ({ sessionId, since, limit }) => run(() => inspect.get(sessionId).session.networkSince(since, limit)),
+  );
+
+  server.registerTool(
+    'inspect_validate',
+    {
+      title: 'Valider le code HTML',
+      description:
+        "Valide hors ligne (html-validate, règles de la norme HTML, rien n'est envoyé à un service) le code source envoyé par le serveur et le code généré après exécution des scripts (RGAA 8.2) : nombre d'erreurs, erreurs par règle, ligne et extrait. Ce n'est pas le validateur du W3C auquel renvoie le RGAA : propose sur ce résultat avec une confiance honnête, et dis dans le commentaire que la confirmation se fait sur validator.w3.org/nu.",
+      inputSchema: { ...sid, limit: z.number().int().min(1).max(300).optional().describe('Erreurs détaillées au plus (80 par défaut)') },
+    },
+    ({ sessionId, limit }) => run(() => inspect.get(sessionId).session.validate(limit)),
   );
 
   server.registerTool(

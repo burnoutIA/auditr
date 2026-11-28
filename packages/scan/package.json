@@ -18,6 +18,7 @@
     "@auditr/core": "0.1.0",
     "@auditr/referentiels": "0.1.0",
     "axe-core": "^4.14.1",
+    "html-validate": "11.21.1",
     "playwright": "^1.65.1"
   }
 }

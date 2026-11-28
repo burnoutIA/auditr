@@ -7,6 +7,7 @@ import { NetworkLog, probeScroll, startCoverage, stopCoverage, summarizeNetwork,
 import { collectSobriety } from '../sobriety.ts';
 import type { PageNavigation } from './compare.ts';
 import { listenerInventory, type ListenerInventory } from './listeners.ts';
+import { VALIDATION_NOTE, VALIDATOR_NAME, validateHtml, type PageValidation } from './validate.ts';
 import { FormSandbox, type InterceptedRequest, type SandboxResponse } from './sandbox.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
@@ -703,6 +704,19 @@ export class PageSession {
       },
       screenshots,
     };
+  }
+
+  /**
+   * Validité du code (RGAA 8.2) : le code source envoyé par le serveur et le
+   * code généré après exécution des scripts, validés hors ligne (validate.ts).
+   */
+  async validate(limit?: number): Promise<PageValidation> {
+    await this.lib('unmarkAll()');
+    const source = (await this.page.evaluate('fetch(location.href, { credentials: "include" }).then((r) => r.text())')) as string;
+    const generated = (await this.page.evaluate(
+      '(document.doctype ? "<!DOCTYPE " + document.doctype.name + ">\\n" : "") + document.documentElement.outerHTML',
+    )) as string;
+    return { validator: VALIDATOR_NAME, source: await validateHtml(source, limit), generated: await validateHtml(generated, limit), note: VALIDATION_NOTE };
   }
 
   /** Écouteurs d'événements de la page et des délégations jQuery (voir listeners.ts). */

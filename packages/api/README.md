@@ -14,6 +14,10 @@ AUDITR_DATA=~/audits AUDITR_PORT=4318 npm start
 | `AUDITR_PORT` | `4318` | port |
 | `AUDITR_HOST` | `127.0.0.1` | interface d'écoute. Il n'y a pas d'authentification : en local, seuls `localhost` et `127.0.0.1` sont acceptés (protection contre le DNS rebinding). |
 
+## Sécurité
+
+Pas d'authentification : l'API n'écoute qu'en local. Pour qu'une page web ouverte dans le navigateur ne puisse pas forger de requête (CSRF), tout ce qui modifie (`/api`, `/mcp`) exige `Content-Type: application/json` et refuse une origine non locale. Les outils et agents, qui n'envoient pas d'origine, passent.
+
 ## Brancher une IA
 
 Les fichiers de configuration sont à la racine du dépôt, une fois le serveur lancé :
@@ -50,6 +54,8 @@ GET    /api/audits/:id/summary         GET    /api/audits/:id/remaining?sampleId
 GET    /api/audits/:id/board           (vue de l'interface : statut effectif et propositions par critère × page, état de finalisation)
 GET    /api/audits/:id/deliverables    (audit finalisé seulement, 409 sinon : taux, quick wins, rapport et déclaration)
 GET    /api/audits/:id/deliverables/rapport.md | declaration.md   (téléchargement Markdown)
+GET    /api/audits/:id/deliverables/grille.ods   (grille d'audit officielle de la DINUM, remplie ; RGAA 4.1.2)
+POST   /api/audits/:id/counter-audit   { name? }   (contre-audit : même échantillon, évolution dans les livrables)
 GET    /api/audits/:id/criteria/:cid
 POST   /api/audits/:id/sample          PATCH/DELETE /api/audits/:id/sample/:sid
 POST   /api/audits/:id/results         (objet ou tableau)

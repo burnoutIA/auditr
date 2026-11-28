@@ -192,6 +192,8 @@ export const Capture = z.object({
   tool: Actor,
   /** Mesures brutes (poids, requêtes, nœuds DOM…), utiles au RGESN. */
   metrics: z.record(z.string(), z.number()).default({}),
+  /** Éléments masqués le temps de la capture (bandeau cookies…) ; ils restent audités dans la page. */
+  hiddenOverlays: z.array(z.string()).default([]),
   /** Points qu'un outil n'a pas su trancher, à vérifier par un humain. */
   toReview: z
     .array(z.object({ rule: z.string(), description: z.string(), criterionIds: z.array(z.string()), evidence: z.array(Evidence) }))
@@ -275,6 +277,8 @@ export const Audit = z.object({
   declaration: DeclarationInfo.optional(),
   /** Types de pages attendus déclarés absents du site (pas de page d'aide, pas d'authentification…). */
   absentPageTypes: z.array(PageType).default([]),
+  /** Contre-audit : l'audit dont celui-ci reprend l'échantillon, pour mesurer l'évolution. */
+  previous: z.object({ auditId: z.string(), name: z.string(), date: z.string() }).optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

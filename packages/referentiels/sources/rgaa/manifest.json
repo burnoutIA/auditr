@@ -19,5 +19,12 @@
     "sha256": "6855035e03fd9c47aee743976897f9958539e5b2be88996a41a1b273e29e01a4",
     "bytes": 124611,
     "retrievedAt": "2026-11-27T18:32:33.914Z"
+  },
+  {
+    "name": "grille-audit-4.1.2.ods",
+    "url": "https://accessibilite.numerique.gouv.fr/doc/rgaa4.1.2.modele-de-grille-d-audit.ods",
+    "sha256": "ba0c5be8baac1722a697fcd614310ef2c65f0f026b383e46f63ff1d563552260",
+    "bytes": 197059,
+    "retrievedAt": "2026-11-28T11:55:43.784Z"
   }
 ]

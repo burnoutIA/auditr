@@ -37,6 +37,22 @@ export function DeliverablesView({ board }: { board: BoardView }) {
           </button>
         </nav>
         <span className="spacer" />
+        <button
+          type="button"
+          className="btn"
+          title="Nouvel audit sur le même échantillon, pour mesurer les corrections"
+          onClick={async () => {
+            const a = await attempt(() => api.counterAudit(board.audit.id), 'Contre-audit créé');
+            if (a) location.hash = href(['a', a.id]);
+          }}
+        >
+          Contre-audit
+        </button>
+        {board.referential.id === 'rgaa' && board.referential.version === '4.1.2' && (
+          <a className="btn" href={`/api/audits/${board.audit.id}/deliverables/grille.ods`} download title="Modèle officiel de la DINUM, rempli avec les résultats">
+            Grille d’audit officielle (ODS)
+          </a>
+        )}
         <a className="btn" href={api.deliverableUrl(board.audit.id, tab === 'restitution' ? 'rapport' : 'declaration')} download>
           Télécharger (Markdown)
         </a>
@@ -106,6 +122,51 @@ function NotReady({ board }: { board: BoardView }) {
   );
 }
 
+/** Contre-audit : ce qui a changé depuis l'audit d'origine. */
+function EvolutionView({ d }: { d: Deliverables }) {
+  const e = d.evolution!;
+  const date = new Date(e.previous.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const list = (items: { number: string; title: string }[]) =>
+    items.length ? (
+      <ul className="evo-list">
+        {items.map((x) => (
+          <li key={x.number}>
+            <b className="win-num">{x.number}</b> {x.title}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="muted">Aucun.</p>
+    );
+  return (
+    <section className="no-print" aria-labelledby="evo-title">
+      <h2 id="evo-title" className="deliver-h">
+        Évolution depuis l’audit du {date}
+      </h2>
+      <div className="tiles-row">
+        <Tile label="Taux global" value={`${percent(e.previous.rate, 1)} → ${percent(d.scores.global.rate, 1)}`} sub={e.previous.name} />
+        <Tile label="Taux moyen" value={`${percent(e.previous.average, 1)} → ${percent(d.scores.average, 1)}`} sub="moyenne par page" />
+        <Tile label="Corrigées" value={String(e.fixed.length)} sub="non-conformités levées" />
+        <Tile label="Nouvelles" value={String(e.regressed.length)} sub="non-conformités apparues" />
+      </div>
+      <div className="evo-cols">
+        <div>
+          <h3>Corrigées</h3>
+          {list(e.fixed)}
+        </div>
+        <div>
+          <h3>Nouvelles</h3>
+          {list(e.regressed)}
+        </div>
+        <div>
+          <h3>Toujours présentes</h3>
+          {list(e.remaining)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Échantillon incomplet, non-conformités sans recommandation : à régler avant d'envoyer. */
 function Warnings({ board, d }: { board: BoardView; d: Deliverables }) {
   const markAbsent = (type: string) =>
@@ -171,6 +232,7 @@ function Restitution({ board, d }: { board: BoardView; d: Deliverables }) {
   return (
     <div className="deliver-inner">
       <Warnings board={board} d={d} />
+      {d.evolution && <EvolutionView d={d} />}
       <div className="tiles-row no-print">
         <Tile label="Taux de conformité" value={percent(s.global.rate, 1)} sub={`${s.global.counts.pass} C · ${s.global.counts.fail} NC · ${s.global.counts.inapplicable} NA`} />
         <Tile label="Taux moyen" value={percent(s.average, 1)} sub={`sur ${s.averagePages} pages`} />

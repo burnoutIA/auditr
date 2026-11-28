@@ -117,6 +117,7 @@ export function toScanInput(scan: PageScan, ref: Referential, opts: ProposeOptio
         title: scan.title,
         viewport: scan.viewport,
         size: scan.size,
+        hiddenOverlays: scan.hiddenOverlays,
         tool,
         metrics: scan.metrics,
         toReview,

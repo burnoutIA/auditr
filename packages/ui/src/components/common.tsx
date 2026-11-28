@@ -147,7 +147,11 @@ export function Mini({ auditId, captureId, flag }: { auditId: string; captureId?
           <i style={{ width: '70%' }} />
         </div>
       )}
-      {!!flag && <span className="flag">{flag}</span>}
+      {!!flag && (
+        <span className="flag" aria-hidden="true">
+          {flag}
+        </span>
+      )}
     </div>
   );
 }

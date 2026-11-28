@@ -194,7 +194,20 @@ describe('REST', () => {
     expect(bad.status).toBe(400);
     expect((await bad.json()).message).toMatch(/attendus/);
     expect((await app.request('/api/audits', json('POST', { referential: 'rgaa' }))).status).toBe(400);
-    expect((await app.request('/api/audits', { method: 'POST', body: '{oops' })).status).toBe(400);
+    expect((await app.request('/api/audits', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{oops' })).status).toBe(400);
+  });
+
+  it('refuse les requêtes forgées depuis une autre page (CSRF)', async () => {
+    const guarded = createApp({ service: new AuditService(new MemoryStore()), allowedHosts: ['127.0.0.1', 'localhost'] });
+    const body = JSON.stringify({ name: 'x', referential: 'rgaa' });
+    // fetch no-cors depuis un site quelconque : text/plain, origine étrangère.
+    expect((await guarded.request('http://127.0.0.1:4318/api/audits', { method: 'POST', headers: { 'content-type': 'text/plain', origin: 'https://evil.example' }, body })).status).toBe(403);
+    // Même origine locale, mais pas de JSON déclaré : refusé.
+    expect((await guarded.request('http://127.0.0.1:4318/api/audits', { method: 'POST', headers: { 'content-type': 'text/plain' }, body })).status).toBe(415);
+    expect((await guarded.request('http://127.0.0.1:4318/mcp', { method: 'POST', headers: { 'content-type': 'text/plain', origin: 'https://evil.example' }, body: '{}' })).status).toBe(403);
+    // L'interface (proxy Vite) et un agent sans origine passent.
+    expect((await guarded.request('http://127.0.0.1:4318/api/audits', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:5173' }, body })).status).toBe(201);
+    expect((await guarded.request('http://127.0.0.1:4318/api/audits', { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status).toBe(201);
   });
 
   it('refuse un hôte non autorisé', async () => {
@@ -216,7 +229,7 @@ async function waitScan(id: string) {
 describe('scans', () => {
   it('lance un scan en tâche de fond, puis sert la capture', async () => {
     const audit = await createRgaaWithUrl();
-    const res = await app.request(`/api/audits/${audit.id}/scans`, { method: 'POST' });
+    const res = await app.request(`/api/audits/${audit.id}/scans`, { method: 'POST', headers: { 'content-type': 'application/json' } });
     expect(res.status).toBe(202);
     const job = await waitScan((await res.json()).id);
     expect(job).toMatchObject({ state: 'done', total: 1, done: 1 });

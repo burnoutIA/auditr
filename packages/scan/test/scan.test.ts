@@ -16,6 +16,11 @@ const BAD = `<!doctype html><html><head><meta charset="utf-8"><title>Mairie de t
 const GOOD = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Corrigé</title></head><body>
 <header><a href="/"><img src="/logo.png" width="160" height="40" alt="Mairie de test, accueil"></a></header>
 <main><h1>Bienvenue</h1><p>Texte lisible.</p><form><label for="nom">Nom</label><input type="text" id="nom"></form></main></body></html>`;
+// Bandeau de consentement fixe, avec un bouton sans intitulé : axe doit le voir, la capture le masquer.
+const COOKIES = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Cookies</title></head><body>
+<main><h1>Accueil</h1><p>Contenu.</p></main>
+<div id="cookie-notice" style="position:fixed;bottom:0;left:0;right:0;height:120px;background:#222;color:#fff">
+Nous utilisons des cookies. <button id="ok"></button></div></body></html>`;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 let server: Server;
@@ -27,6 +32,7 @@ let scan: PageScan;
 beforeAll(async () => {
   server = createServer((req, res) => {
     if (req.url === '/logo.png') return res.writeHead(200, { 'content-type': 'image/png' }).end(PNG);
+    if (req.url === '/cookies') return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(COOKIES);
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(fixed ? GOOD : BAD);
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -65,6 +71,15 @@ describe('correspondances', () => {
 });
 
 describe('scan d’une page', () => {
+  it('masque le bandeau cookies pour la capture, mais l’audite', async () => {
+    const page = await scanner.scan(`${base}/cookies`);
+    expect(page.hiddenOverlays).toEqual(['Bandeau de consentement aux cookies (#cookie-notice)']);
+    // Le bouton sans intitulé du bandeau est bien relevé par axe.
+    expect(page.axe.violations.some((v) => v.rule === 'button-name')).toBe(true);
+    // Messages d'axe en français.
+    expect(page.axe.violations.find((v) => v.rule === 'button-name')!.help).toMatch(/bouton|intitulé|texte/i);
+  });
+
   it('capture la page et situe les nœuds fautifs', () => {
     expect(scan.title).toBe('Mairie de test');
     expect(Buffer.from(scan.screenshot.subarray(1, 4)).toString()).toBe('PNG');

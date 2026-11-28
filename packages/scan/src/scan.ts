@@ -5,6 +5,10 @@ import { chromium, type Browser, type BrowserContext } from 'playwright';
 
 const require = createRequire(import.meta.url);
 const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+/** Masquage des bandeaux de consentement pendant une capture (voir overlays.js). */
+export const OVERLAYS_SOURCE = readFileSync(new URL('./overlays.js', import.meta.url), 'utf8');
+export const HIDE_OVERLAYS = `(() => { ${OVERLAYS_SOURCE}; return window.__auditrOverlays.hide(); })()`;
+export const RESTORE_OVERLAYS = `(() => { if (window.__auditrOverlays) window.__auditrOverlays.restore(); })()`;
 /** Messages d'axe en français (traduction fournie par axe-core) : les preuves et le rapport restent en français. */
 const AXE_LOCALE_FR: unknown = JSON.parse(readFileSync(require.resolve('axe-core/locales/fr.json'), 'utf8'));
 export const AXE_VERSION: string = require('axe-core/package.json').version;
@@ -29,6 +33,8 @@ export interface RuleOutcome {
 }
 
 export interface PageScan {
+  /** Éléments masqués pendant la capture (bandeau cookies), toujours audités par axe. */
+  hiddenOverlays: string[];
   url: string;
   finalUrl: string;
   title: string;
@@ -193,7 +199,10 @@ export class Scanner {
 
       const height = Math.min(Math.max(info.height, viewport.height), maxHeight);
       await page.evaluate(() => scrollTo(0, 0));
+      // axe a déjà tourné avec le bandeau cookies : on ne le masque que pour l'image.
+      const hiddenOverlays = ((await page.evaluate(HIDE_OVERLAYS).catch(() => [])) as string[]) ?? [];
       const screenshot = await page.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height } });
+      await page.evaluate(RESTORE_OVERLAYS).catch(() => undefined);
       await Promise.all(pendingSizes);
 
       const metrics: Record<string, number> = {
@@ -210,6 +219,7 @@ export class Scanner {
       for (const [k, v] of Object.entries(bytes)) metrics[`bytes.${k}`] = v;
 
       return {
+        hiddenOverlays,
         url,
         finalUrl: page.url(),
         title: info.title,

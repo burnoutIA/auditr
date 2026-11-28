@@ -570,6 +570,73 @@ describe('livrables', () => {
     expect(d.report).toContain('Recommandation : Mettre alt=""');
   });
 
+  it('remplit la grille officielle de la DINUM', async () => {
+    const { audit } = await finished();
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const zip = unzipSync(await service.getGrid(audit.id));
+    expect(Object.keys(zip)[0]).toBe('mimetype');
+    expect(strFromU8(zip.mimetype!)).toBe('application/vnd.oasis.opendocument.spreadsheet');
+    const xml = strFromU8(zip['content.xml']!);
+    const sheetOf = (name: string) => xml.slice(xml.indexOf(`table:name="${name}"`), xml.indexOf('</table:table>', xml.indexOf(`table:name="${name}"`)));
+    const statusOf = (sheetName: string, crit: string) => {
+      const rows = sheetOf(sheetName).match(/<table:table-row[\s\S]*?<\/table:table-row>/g) ?? [];
+      const texts = rows.map((r) => [...r.matchAll(/<text:p>([^<]*)<\/text:p>/g)].map((m) => m[1]));
+      return texts.find((t) => t.includes(crit)) ?? [];
+    };
+    // Accueil (P01) : 1.1 conforme, 1.2 non conforme avec son constat ; Contact (P02) ; P03 inutilisée → NA.
+    expect(statusOf('P01', '1.1')).toContain('C');
+    expect(statusOf('P01', '1.2')).toEqual(expect.arrayContaining(['NC', 'Défaut 1.2 sur home']));
+    expect(statusOf('P02', '1.3')).toContain('C');
+    expect(statusOf('P03', '1.1')).toContain('NA');
+    expect(statusOf('P01', '4.1')).toContain('NA');
+    expect(sheetOf('Échantillon')).toContain('<text:p>Accueil</text:p>');
+    expect(sheetOf('Échantillon')).toContain('<text:p>https://example.org/</text:p>');
+    expect(sheetOf('Échantillon')).not.toContain('Prénom Nom');
+    // Synthèse : plus de valeur en cache sur les formules, le tableur recalcule.
+    expect(sheetOf('Synthèse')).not.toMatch(/table:formula="[^"]*"[^>]*office:value=/);
+    // Titre des onglets de page : la valeur juste, pas l'exemple du modèle.
+    expect(sheetOf('P01')).toContain('<text:p>Accueil : https://example.org/</text:p>');
+    expect(xml).not.toContain('www.site.fr/accueil.html');
+    // Aucun critère laissé en NT dans les onglets de pages (la Synthèse a une ligne « NT », c'est normal).
+    for (let k = 1; k <= 20; k++) expect(sheetOf(`P${String(k).padStart(2, '0')}`)).not.toContain('<text:p>NT</text:p>');
+  });
+
+  it('contre-audit : même échantillon, évolution mesurée, déclaration mise à jour', async () => {
+    const { audit } = await finished();
+    await service.updateAudit(audit.id, { declaration: { organisation: 'Mairie de Test', establishedOn: '2026-03-01', technologies: [], testEnvironment: [], extraTools: [], derogations: [], exemptions: [] } });
+    const counter = await service.createCounterAudit(audit.id);
+    expect(counter.name).toBe('Site de la mairie (contre-audit)');
+    expect(counter.sample.map((s) => [s.name, s.url])).toEqual(audit.sample.map((s) => [s.name, s.url]));
+    expect(counter.results).toEqual([]);
+    expect(counter.previous).toMatchObject({ auditId: audit.id });
+    expect(counter.declaration).toMatchObject({ organisation: 'Mairie de Test', establishedOn: '2026-03-01' });
+    await expect(service.createCounterAudit(counter.id)).rejects.toThrow(/pas finalisé/);
+
+    // Après corrections : 1.2 corrigé, 1.3 toujours NC, 8.1 nouveau NC.
+    const crits = getReferential('rgaa').criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
+    const status = (id: string, i: number) => (id === '1.3' && i === 0) || id === '2.1' || id === '8.1' ? 'NC' : id.startsWith('4.') ? 'NA' : 'C';
+    await service.recordResults(counter.id, counter.sample.flatMap((s, i) => crits.map((c) => ({ criterionId: c.id, sampleId: s.id, status: status(c.id, i), author: alice }))));
+    const d = await service.getDeliverables(counter.id);
+    expect(d.evolution!.fixed.map((x) => x.number)).toEqual(['1.2']);
+    expect(d.evolution!.regressed.map((x) => x.number)).toEqual(['8.1']);
+    expect(d.evolution!.remaining.map((x) => x.number)).toEqual(['1.3', '2.1']);
+    expect(d.report).toContain('Non-conformités corrigées (1)');
+    expect(d.declaration).toContain('établie le 1 mars 2026');
+    expect(d.declaration).toMatch(/mise à jour le \d/);
+  });
+
+  it('déduit les critères de succès WCAG des références officielles du RGAA', async () => {
+    const { audit } = await finished();
+    const d = await service.getDeliverables(audit.id);
+    const sc = (id: string) => d.wcag.find((w) => w.id === id)!;
+    // RGAA 1.2 et 1.3 (non conformes) renvoient au 1.1.1.
+    expect(sc('1.1.1')).toMatchObject({ status: 'fail', level: 'A' });
+    expect(sc('1.1.1').from).toEqual(expect.arrayContaining(['1.2', '1.3']));
+    expect(d.wcag.every((w) => w.level === 'A' || w.level === 'AA')).toBe(true);
+    expect(d.wcag.some((w) => w.status === 'not-covered')).toBe(true);
+    expect(d.report).toContain('## Correspondance WCAG');
+  });
+
   it('rédige la déclaration selon le modèle, avec des champs à compléter', async () => {
     const { audit } = await finished();
     let d = await service.getDeliverables(audit.id);

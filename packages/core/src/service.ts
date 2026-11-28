@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { getReferential as defaultGetReferential, type Criterion, type Referential, type StatusKind } from '@auditr/referentiels';
+import { getSourceFile, getReferential as defaultGetReferential, type Criterion, type Referential, type StatusKind } from '@auditr/referentiels';
 import { evaluate, kindOf, latestResults, resultKey, type Evaluation } from './evaluate.ts';
 import { handoffIsOpen, pruneCaptures } from './upkeep.ts';
 import {
@@ -20,7 +20,8 @@ import {
   type SampleItem,
 } from './model.ts';
 import { score, type Scores } from './scoring.ts';
-import { buildDeliverables, readiness, type Deliverables, type Readiness } from './deliverables.ts';
+import { buildDeliverables, readiness, type Deliverables, type PreviousRun, type Readiness } from './deliverables.ts';
+import { fillRgaaGrid, GRID_PAGES } from './grille.ts';
 import type { AuditStore } from './store.ts';
 
 export class AuditError extends Error {
@@ -236,7 +237,33 @@ export class AuditService {
     if (scores.method !== 'rgaa' && scores.method !== 'raam') {
       throw new AuditError('invalid', `Les livrables sont disponibles pour le RGAA et le RAAM ; ${ref.shortName} n’est pas encore pris en charge.`);
     }
-    return buildDeliverables(audit, ref, evaluation, scores);
+    // Contre-audit : statuts de l'audit d'origine, s'il existe encore et porte sur la même version.
+    let previous: PreviousRun | undefined;
+    if (audit.previous) {
+      const before = await this.store.get(audit.previous.auditId);
+      if (before && before.referential.version === audit.referential.version) {
+        const ev = this.evaluation(before);
+        previous = { name: before.name, date: audit.previous.date, overall: ev.evaluation.overall, scores: ev.scores };
+      }
+    }
+    return buildDeliverables(audit, ref, evaluation, scores, previous);
+  }
+
+  /** Grille d'audit officielle (modèle DINUM, ODS) remplie, pour un audit RGAA 4.1.2 finalisé. */
+  async getGrid(auditId: string): Promise<Uint8Array> {
+    const audit = await this.getAudit(auditId);
+    const ref = this.referentialOf(audit);
+    const { evaluation } = this.evaluation(audit);
+    const ready = readiness(evaluation);
+    if (!ready.ready) throw new AuditError('conflict', `L’audit n’est pas finalisé : ${ready.blockers.join(' ; ')}.`);
+    if (ref.id !== 'rgaa' || ref.version !== '4.1.2') throw new AuditError('invalid', 'La grille officielle n’existe que pour le RGAA 4.1.2.');
+    if (audit.sample.length > GRID_PAGES) throw new AuditError('invalid', `La grille officielle prévoit ${GRID_PAGES} pages ; l’échantillon en compte ${audit.sample.length}.`);
+    const last = audit.results.reduce((m, r) => ((r.review.at ?? r.createdAt) > m ? (r.review.at ?? r.createdAt) : m), audit.createdAt);
+    return fillRgaaGrid(getSourceFile('rgaa', 'grille-audit-4.1.2.ods'), audit, ref, evaluation, {
+      date: new Date(last).toLocaleDateString('fr-FR'),
+      auditor: audit.declaration?.auditor,
+      site: audit.declaration?.service || audit.name,
+    });
   }
 
   /** Points restant à évaluer, dans l'ordre du référentiel. Sert de « fil » à l'IA comme à l'humain. */
@@ -311,6 +338,34 @@ export class AuditService {
     });
   }
 
+  /**
+   * Contre-audit : un nouvel audit sur le même échantillon (pages, rôles, pages
+   * absentes) et avec les mêmes informations de déclaration, sans aucun résultat.
+   * Ses livrables comparent avec l'audit d'origine, qui doit être finalisé.
+   */
+  async createCounterAudit(auditId: string, name?: string): Promise<Audit> {
+    const source = await this.getAudit(auditId);
+    const { evaluation } = this.evaluation(source);
+    const ready = readiness(evaluation);
+    if (!ready.ready) throw new AuditError('conflict', `L’audit d’origine n’est pas finalisé : ${ready.blockers.join(' ; ')}.`);
+    const date = source.results.reduce((m, r) => ((r.review.at ?? r.createdAt) > m ? (r.review.at ?? r.createdAt) : m), source.createdAt);
+    const audit = await this.createAudit({
+      name: name?.trim() || `${source.name} (contre-audit)`,
+      description: source.description,
+      referential: source.referential.id,
+      targetLevel: source.targetLevel,
+      criteriaSubset: source.criteriaSubset,
+      sample: source.sample.map(({ name: n, url, pageType, platform, description }) => ({ name: n, url, pageType, platform, description })),
+      absentPageTypes: source.absentPageTypes,
+    });
+    return this.mutate(audit.id, (a) => {
+      a.previous = { auditId: source.id, name: source.name, date };
+      // La déclaration garde sa date d'établissement ; la mise à jour sera la date du contre-audit.
+      const base = source.declaration ?? { technologies: [], testEnvironment: [], extraTools: [], derogations: [], exemptions: [] };
+      a.declaration = { ...base, establishedOn: base.establishedOn ?? date.slice(0, 10), updatedOn: undefined };
+    });
+  }
+
   async deleteAudit(id: string): Promise<void> {
     await this.getAudit(id);
     await this.store.delete(id);
@@ -349,6 +404,7 @@ export class AuditService {
       if (ref.defaultScope === 'service') throw new AuditError('invalid', "L'élément « service » ne peut pas être supprimé");
       audit.sample = audit.sample.filter((s) => s.id !== sampleId);
       audit.results = audit.results.filter((r) => r.sampleId !== sampleId);
+      for (const r of audit.results) r.inferredFrom = r.inferredFrom.filter((s) => s !== sampleId);
       audit.captures = audit.captures.filter((c) => c.sampleId !== sampleId);
       audit.handoffs = audit.handoffs.filter((h) => h.sampleId !== sampleId);
       for (const f of audit.findings) f.sampleIds = f.sampleIds.filter((s) => s !== sampleId);

@@ -99,6 +99,39 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
     });
   }
 
+  /**
+   * Protection contre les requêtes forgées depuis une autre page du navigateur
+   * (CSRF). Une page web peut envoyer à 127.0.0.1 un POST « simple » sans
+   * requête de contrôle préalable ; elle ne lit pas la réponse, mais l'effet a
+   * lieu. On exige donc, pour tout ce qui modifie :
+   * - un corps JSON déclaré (Content-Type: application/json), qu'un formulaire
+   *   ou un fetch no-cors ne peut pas envoyer sans contrôle préalable ;
+   * - une origine absente (outil, agent, curl) ou locale.
+   */
+  app.use('*', async (c, next) => {
+    const method = c.req.method;
+    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return next();
+    const path = new URL(c.req.url).pathname;
+    if (!path.startsWith('/api/') && path !== '/mcp') return next();
+    const origin = c.req.header('origin');
+    if (origin) {
+      let host = '';
+      try {
+        host = new URL(origin).hostname;
+      } catch {
+        // origine illisible : refusée ci-dessous
+      }
+      const local = allowedHosts.length ? allowedHosts.includes(host) : ['127.0.0.1', 'localhost'].includes(host);
+      if (!local) return c.json({ error: 'forbidden', message: `Origine non autorisée : ${origin}` }, 403);
+    }
+    const type = c.req.header('content-type') ?? '';
+    const hasBody = method === 'POST' || method === 'PATCH' || method === 'PUT';
+    if (hasBody && !type.toLowerCase().startsWith('application/json')) {
+      return c.json({ error: 'invalid', message: 'Corps attendu en JSON (Content-Type: application/json)' }, 415);
+    }
+    return next();
+  });
+
   app.get('/api/health', (c) => c.json({ ok: true }));
   // Pages que la méthode RGAA demande d'inclure dans l'échantillon quand elles existent.
   app.get('/api/sample-guide', (c) => c.json({ expected: EXPECTED_PAGE_TYPES, types: PageType.options }));
@@ -136,6 +169,11 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
   app.post('/api/audits', async (c) => c.json(await service.createAudit(await body(c, CreateAuditInput)), 201));
   app.get('/api/audits/:id', async (c) => c.json(await service.getAudit(c.req.param('id'))));
   app.patch('/api/audits/:id', async (c) => c.json(await service.updateAudit(c.req.param('id'), await body(c, PatchAudit))));
+  // Contre-audit : même échantillon, mêmes informations de déclaration, évolution dans les livrables.
+  app.post('/api/audits/:id/counter-audit', async (c) => {
+    const { name } = await body(c, z.object({ name: z.string().optional() }));
+    return c.json(await service.createCounterAudit(c.req.param('id'), name), 201);
+  });
   app.delete('/api/audits/:id', async (c) => {
     await service.deleteAudit(c.req.param('id'));
     return c.body(null, 204);
@@ -144,6 +182,14 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
   app.get('/api/audits/:id/board', async (c) => c.json(await service.getBoard(c.req.param('id'))));
   // Livrables d'un audit finalisé (409 sinon, avec ce qui manque).
   app.get('/api/audits/:id/deliverables', async (c) => c.json(await service.getDeliverables(c.req.param('id'))));
+  app.get('/api/audits/:id/deliverables/grille.ods', async (c) => {
+    const id = c.req.param('id');
+    const data = await service.getGrid(id);
+    return c.body(data as Uint8Array<ArrayBuffer>, 200, {
+      'content-type': 'application/vnd.oasis.opendocument.spreadsheet',
+      'content-disposition': `attachment; filename="grille-audit-rgaa-${id}.ods"`,
+    });
+  });
   app.get('/api/audits/:id/deliverables/:doc{(rapport|declaration)\\.md}', async (c) => {
     const id = c.req.param('id');
     const d = await service.getDeliverables(id);

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Box } from '@auditr/core';
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from 'playwright';
-import { assertWebUrl } from '../scan.ts';
+import { HIDE_OVERLAYS, RESTORE_OVERLAYS, assertWebUrl } from '../scan.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
 // tsx/esbuild (keepNames) insère `__name(...)` dans les fonctions passées au navigateur.
@@ -476,8 +476,10 @@ export class PageSession {
   /** Capture pleine page à enregistrer dans l'audit (pour citer des zones en preuve). */
   async capture() {
     const height = Math.min(8000, Math.max(this.viewport.height, (await this.page.evaluate('document.documentElement.scrollHeight')) as number));
+    const hiddenOverlays = ((await this.page.evaluate(HIDE_OVERLAYS).catch(() => [])) as string[]) ?? [];
     const png = new Uint8Array(await this.page.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width: this.viewport.width, height } }));
+    await this.page.evaluate(RESTORE_OVERLAYS).catch(() => undefined);
     const where = await this.where();
-    return { png, url: where.url, title: where.title, viewport: this.viewport, size: { width: this.viewport.width, height } };
+    return { png, url: where.url, title: where.title, viewport: this.viewport, size: { width: this.viewport.width, height }, hiddenOverlays };
   }
 }

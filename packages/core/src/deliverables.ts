@@ -1,4 +1,4 @@
-import type { Referential, StatusKind } from '@auditr/referentiels';
+import { getReferential, type Referential, type StatusKind } from '@auditr/referentiels';
 import { counts as resultCounts, type Evaluation } from './evaluate.ts';
 import { EXPECTED_PAGE_TYPES, type Audit, type DeclarationInfo, type Finding, type PageType } from './model.ts';
 import type { ConformityScores, Scores } from './scoring.ts';
@@ -151,7 +151,66 @@ function quickWins(audit: Audit, ev: Evaluation, ncs: NonConformity[]): QuickWin
   );
 }
 
+/** L'audit d'origine d'un contre-audit : ses statuts par critère et ses taux. */
+export interface PreviousRun {
+  name: string;
+  date: string;
+  overall: Map<string, StatusKind>;
+  scores: Scores;
+}
+
+/** Évolution entre l'audit d'origine et le contre-audit. */
+export interface Evolution {
+  previous: { name: string; date: string; rate: number | null; average: number | null };
+  /** Non conformes avant, conformes ou non applicables maintenant. */
+  fixed: { number: string; title: string }[];
+  /** Conformes ou non applicables avant, non conformes maintenant. */
+  regressed: { number: string; title: string }[];
+  /** Non conformes avant et après. */
+  remaining: { number: string; title: string }[];
+}
+
+/**
+ * Critère de succès WCAG déduit d'un audit RGAA, par les références WCAG que
+ * le RGAA donne lui-même pour chaque critère (correspondance officielle).
+ */
+export interface WcagLine {
+  id: string;
+  title: string;
+  level: string;
+  /** `not-covered` : aucun critère RGAA ne renvoie à ce critère de succès. */
+  status: 'pass' | 'fail' | 'inapplicable' | 'not-covered';
+  /** Critères RGAA qui y renvoient. */
+  from: string[];
+}
+
+function wcagFromRgaa(ref: Referential, ev: Evaluation, target: 'A' | 'AA' | 'AAA'): WcagLine[] {
+  if (ref.id !== 'rgaa') return [];
+  const wcag = getReferential('wcag');
+  const levels = target === 'A' ? ['A'] : target === 'AA' ? ['A', 'AA'] : ['A', 'AA', 'AAA'];
+  const bySc = new Map<string, string[]>();
+  for (const c of ev.criteria) for (const sc of c.references.wcag) bySc.set(sc, [...(bySc.get(sc) ?? []), c.id]);
+  return wcag.criteria
+    .filter((sc) => !sc.obsolete && sc.level && levels.includes(sc.level))
+    .map((sc) => {
+      const from = bySc.get(sc.id) ?? [];
+      const kinds = from.map((id) => ev.overall.get(id)!);
+      const status: WcagLine['status'] = !from.length
+        ? 'not-covered'
+        : kinds.some((k) => k === 'fail' || k === 'partial')
+          ? 'fail'
+          : kinds.some((k) => k === 'pass')
+            ? 'pass'
+            : 'inapplicable';
+      return { id: sc.id, title: sc.title, level: sc.level!, status, from: from.map((id) => ref.criteria.find((c) => c.id === id)!.number) };
+    });
+}
+
 export interface Deliverables {
+  /** Statut des critères de succès WCAG déduit de l'audit RGAA (références officielles du RGAA). */
+  wcag: WcagLine[];
+  /** Contre-audit seulement. */
+  evolution?: Evolution;
   readiness: Readiness;
   conformity: 'totale' | 'partielle' | 'non conforme';
   scores: ConformityScores;
@@ -208,7 +267,28 @@ function lastResultDate(audit: Audit): string {
   return audit.results.reduce((m, r) => ((r.review.at ?? r.createdAt) > m ? (r.review.at ?? r.createdAt) : m), audit.createdAt);
 }
 
-export function buildDeliverables(audit: Audit, ref: Referential, ev: Evaluation, scores: Scores): Deliverables {
+function evolution(ref: Referential, ev: Evaluation, prev: PreviousRun): Evolution {
+  const item = (id: string) => {
+    const c = ref.criteria.find((x) => x.id === id)!;
+    return { number: c.number, title: plainText(c.title) };
+  };
+  const bad = (k?: StatusKind) => k === 'fail' || k === 'partial';
+  const fixed: Evolution['fixed'] = [];
+  const regressed: Evolution['regressed'] = [];
+  const remaining: Evolution['remaining'] = [];
+  for (const c of ev.criteria) {
+    const before = prev.overall.get(c.id);
+    const now = ev.overall.get(c.id);
+    if (bad(before) && !bad(now)) fixed.push(item(c.id));
+    else if (!bad(before) && before !== undefined && before !== 'untested' && bad(now)) regressed.push(item(c.id));
+    else if (bad(before) && bad(now)) remaining.push(item(c.id));
+  }
+  const s = prev.scores;
+  const conf = s.method === 'rgaa' || s.method === 'raam' ? s : undefined;
+  return { previous: { name: prev.name, date: prev.date, rate: conf?.global.rate ?? null, average: conf?.average ?? null }, fixed, regressed, remaining };
+}
+
+export function buildDeliverables(audit: Audit, ref: Referential, ev: Evaluation, scores: Scores, previous?: PreviousRun): Deliverables {
   if (scores.method !== 'rgaa' && scores.method !== 'raam') {
     throw new Error(`Livrables disponibles pour le RGAA et le RAAM ; ${ref.shortName} viendra ensuite`);
   }
@@ -219,9 +299,13 @@ export function buildDeliverables(audit: Audit, ref: Referential, ev: Evaluation
   const info: DeclarationInfo = audit.declaration ?? { technologies: [], testEnvironment: [], extraTools: [], derogations: [], exemptions: [] };
   const gaps = sampleGaps(audit);
   const who = reviewers(audit);
-  const report = renderReport(audit, ref, scores, conformity, ncs, wins, info, gaps, who);
+  const evo = previous ? evolution(ref, ev, previous) : undefined;
+  const wcag = wcagFromRgaa(ref, ev, audit.targetLevel ?? 'AA');
+  const report = renderReport(audit, ref, scores, conformity, ncs, wins, info, gaps, who, evo, wcag);
   const declaration = renderDeclaration(audit, ref, scores, conformity, ncs, info);
   return {
+    wcag,
+    evolution: evo,
     readiness: ready,
     conformity,
     scores,
@@ -254,6 +338,8 @@ function renderReport(
   info: DeclarationInfo,
   gaps: Deliverables['sampleGaps'],
   who: Deliverables['reviewers'],
+  evo?: Evolution,
+  wcag: WcagLine[] = [],
 ): string {
   const L: string[] = [];
   const service = info.service || audit.name;
@@ -270,6 +356,21 @@ function renderReport(
     L.push(`| ${item.name} | ${pct(p.rate)} | ${p.counts.pass} | ${p.counts.fail} | ${p.counts.inapplicable} |`);
   }
   L.push('');
+
+  if (evo) {
+    L.push(`## Évolution depuis l’audit du ${frDate(evo.previous.date)}`, '');
+    L.push(`- **Taux global** : ${pct(evo.previous.rate)} → ${pct(s.global.rate)}.`);
+    L.push(`- **Taux moyen** : ${pct(evo.previous.average)} → ${pct(s.average)}.`, '');
+    const block = (title: string, items: Evolution['fixed']) => {
+      L.push(`### ${title} (${items.length})`, '');
+      if (!items.length) L.push('- Aucun.');
+      for (const x of items) L.push(`- **${x.number}** ${x.title}`);
+      L.push('');
+    };
+    block('Non-conformités corrigées', evo.fixed);
+    block('Nouvelles non-conformités', evo.regressed);
+    block('Non-conformités toujours présentes', evo.remaining);
+  }
 
   const tpl = wins.filter((w) => w.kind === 'template');
   const one = wins.filter((w) => w.kind === 'one-page');
@@ -313,6 +414,17 @@ function renderReport(
         if (f.recommendation) L.push(`  - Recommandation : ${f.recommendation}`);
       }
     } else for (const p of nc.failingPages) if (p.comment) L.push(`  - ${p.name} : ${p.comment}`);
+  }
+  if (wcag.length) {
+    const n = (st: WcagLine['status']) => wcag.filter((w) => w.status === st).length;
+    L.push('', '## Correspondance WCAG', '');
+    L.push(
+      `Déduite des références WCAG que le RGAA donne pour chacun de ses critères (niveau ${audit.targetLevel ?? 'AA'}) : ${n('pass')} critères de succès satisfaits, ${n('fail')} non satisfaits, ${n('inapplicable')} non applicables, ${n('not-covered')} non couverts par le RGAA (à évaluer à part pour une conformité WCAG).`,
+      '',
+    );
+    L.push('| Critère de succès | Niveau | Statut | Critères RGAA |', '|---|---|---|---|');
+    const label = { pass: 'Satisfait', fail: 'Non satisfait', inapplicable: 'Non applicable', 'not-covered': 'Non couvert' } as const;
+    for (const w of wcag) L.push(`| ${w.id} ${w.title} | ${w.level} | ${label[w.status]} | ${w.from.join(', ') || '—'} |`);
   }
   L.push('', '## Pages auditées', '');
   for (const p of audit.sample) L.push(`- ${p.name}${p.url ? ` : ${p.url}` : ''}`);
@@ -369,6 +481,7 @@ function renderDeclaration(
   L.push('', '## Établissement de cette déclaration', '');
   L.push(`Cette déclaration a été établie le ${info.establishedOn ? frDate(info.establishedOn) : frDate(lastResultDate(audit))}.`);
   if (info.updatedOn) L.push(`Elle a été mise à jour le ${frDate(info.updatedOn)}.`);
+  else if (audit.previous) L.push(`Elle a été mise à jour le ${frDate(lastResultDate(audit))}.`);
   L.push('', '### Technologies utilisées pour la réalisation du site', '');
   L.push(...list(info.technologies, 'technologies : HTML5, CSS, JavaScript…'));
   L.push('', '### Environnement de test', '');

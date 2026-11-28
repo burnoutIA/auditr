@@ -233,7 +233,14 @@ function NewAuditDialog({ ref }: { ref: React.RefObject<HTMLDialogElement | null
               </fieldset>
             )}
             <label className="field">
-              <span>{guided ? 'Pages représentatives et étapes des processus complets' : scope === 'screen' ? 'Écrans de l’échantillon' : 'Pages de l’échantillon'}, une par ligne</span>
+              <span>{guided ? 'Autres pages, une par ligne' : scope === 'screen' ? 'Écrans de l’échantillon, un par ligne' : 'Pages de l’échantillon, une par ligne'}</span>
+              {guided && (
+                <small className="muted" style={{ fontWeight: 400 }}>
+                  Selon la grille officielle : une page par type de service (rubriques principales, recherche), toutes les pages d’un processus (formulaire en plusieurs
+                  étapes), des pages d’aspect ou de contenu différent (tableaux, médias, formulaires), au moins un document téléchargeable par service, et des pages tirées au
+                  hasard pour au moins 10 % de l’échantillon.
+                </small>
+              )}
               <textarea
                 rows={4}
                 value={pages}

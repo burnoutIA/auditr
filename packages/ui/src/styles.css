@@ -8,15 +8,18 @@
   --ink: #19171e;
   --muted: #686474;
   --line: #e2e0e7;
-  --accent: #c93a8e;
+  /* Teintes assombries pour tenir 4,5:1 en petit texte (vérifié par axe dans les tests de l'interface). */
+  --accent: #b02f78;
   --accent-ink: #ffffff;
   --soft: #fbeaf4;
   --wire: #e4e2ea;
-  --pass: #1e8a5a;
-  --fail: #d0412f;
-  --partial: #c98410;
+  --pass: #17734a;
+  --fail: #bb3326;
+  --partial: #9a6408;
   --na: #858191;
   --nt: #bab6c4;
+  /* Texte posé sur une couleur de statut (verdict, statut choisi). */
+  --on-status: #ffffff;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 18px 40px -24px rgb(0 0 0 / 0.3);
   --ff-d: 'Familjen Grotesk', 'Figtree', system-ui, sans-serif;
   --ff-b: 'Figtree', system-ui, sans-serif;
@@ -38,10 +41,11 @@
     --soft: #3a2131;
     --wire: #302e37;
     --pass: #4cc48a;
-    --fail: #f2735f;
+    --fail: #ff8574;
     --partial: #e9aa45;
     --na: #8f8b9b;
     --nt: #4a4754;
+    --on-status: #16141a;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 18px 40px -24px rgb(0 0 0 / 0.7);
     color-scheme: dark;
   }
@@ -764,7 +768,7 @@ dialog::backdrop {
 }
 .pin.fail {
   background: var(--fail);
-  color: #fff;
+  color: var(--on-status);
 }
 .pin.dim {
   opacity: 0.35;
@@ -860,22 +864,22 @@ dialog::backdrop {
 .status-pick button[aria-pressed='true'].pass {
   background: var(--pass);
   border-color: var(--pass);
-  color: #fff;
+  color: var(--on-status);
 }
 .status-pick button[aria-pressed='true'].fail {
   background: var(--fail);
   border-color: var(--fail);
-  color: #fff;
+  color: var(--on-status);
 }
 .status-pick button[aria-pressed='true'].partial {
   background: var(--partial);
   border-color: var(--partial);
-  color: #fff;
+  color: var(--on-status);
 }
 .status-pick button[aria-pressed='true'].inapplicable {
   background: var(--na);
   border-color: var(--na);
-  color: #fff;
+  color: var(--on-status);
 }
 .status-pick button[aria-pressed='true'].untested {
   background: var(--raise);
@@ -977,7 +981,7 @@ dialog::backdrop {
   border-radius: 6px;
   padding: 1px 7px;
   font-size: 11.5px;
-  color: #fff;
+  color: var(--on-status);
 }
 .verdict.pass {
   background: var(--pass);
@@ -1807,4 +1811,85 @@ a.queue-item {
   background: var(--ink);
   color: var(--panel);
   border-color: var(--ink);
+}
+.strip-list {
+  display: contents;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.strip-list li {
+  display: contents;
+}
+.evo-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.evo-cols > div {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.evo-cols h3 {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.evo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.remove-confirm {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--ink);
+}
+.btn.danger {
+  background: var(--fail);
+  border-color: var(--fail);
+  color: var(--on-status);
+}
+.frame-item {
+  display: block !important;
+  position: relative;
+}
+.frame-remove {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.frame-item:hover .frame-remove,
+.frame-remove:focus-visible {
+  opacity: 1;
+}
+.frame-remove:hover {
+  color: var(--on-status);
+  background: var(--fail);
+  border-color: var(--fail);
+}
+@media (hover: none) {
+  .frame-remove {
+    opacity: 1;
+  }
 }

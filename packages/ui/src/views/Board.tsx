@@ -186,6 +186,8 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [pageType, setPageType] = useState<PageType | ''>('');
+  const removeDialog = useRef<HTMLDialogElement>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [guide, setGuide] = useState<{ type: PageType; label: string }[]>([]);
   const service = board.referential.defaultScope === 'service';
   const guided = board.referential.id === 'rgaa';
@@ -198,25 +200,46 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
     if (guided) void api.sampleGuide().then((g) => setGuide(g.expected), () => undefined);
   }, [guided]);
   return (
-    <div className="strip" role="list" aria-label="Échantillon">
+    <div className="strip">
+      <ul className="strip-list" aria-label="Échantillon">
       {board.audit.sample.map((s) => {
         const cap = latestCapture(board, s.id);
         const pending = pendingResults(board, { sampleId: s.id }).length;
         return (
-          <button
-            key={s.id}
-            type="button"
-            role="listitem"
-            className="frame"
-            aria-current={s.id === sampleId}
-            onClick={() => setParams({ p: s.id })}
-            title={s.url ?? s.name}
-          >
-            <Mini auditId={board.audit.id} captureId={cap?.id} flag={pending} />
-            <span>{s.name}</span>
-          </button>
+          <li key={s.id} className="frame-item">
+            {!service && (
+              <button
+                type="button"
+                className="frame-remove"
+                aria-label={`Retirer ${s.name} de l’échantillon`}
+                title="Retirer de l’échantillon"
+                onClick={() => {
+                  setRemoving(s.id);
+                  removeDialog.current?.showModal();
+                }}
+              >
+                <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                  <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+            <button
+              type="button"
+              className="frame"
+              aria-current={s.id === sampleId}
+              onClick={() => setParams({ p: s.id })}
+              title={s.url ?? s.name}
+            >
+              <Mini auditId={board.audit.id} captureId={cap?.id} flag={pending} />
+              <span>
+                {s.name}
+                {pending > 0 && <span className="sr-only">, {pending} proposition{pending > 1 ? 's' : ''} à revoir</span>}
+              </span>
+            </button>
+          </li>
         );
       })}
+      </ul>
       {!service && (
         <button type="button" className="frame add" onClick={() => dialog.current?.showModal()}>
           <div className="mini" aria-hidden="true">
@@ -225,6 +248,12 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
           <span>Ajouter</span>
         </button>
       )}
+      <dialog ref={removeDialog} aria-labelledby="remove-title" onClose={() => setRemoving(null)}>
+        <div className="dialog-body">
+          <h2 id="remove-title">Retirer de l’échantillon</h2>
+          {removing && <RemovePage board={board} sampleId={removing} confirmed onDone={() => removeDialog.current?.close()} />}
+        </div>
+      </dialog>
       <dialog ref={dialog} aria-labelledby="add-title">
         <form
           className="dialog-body"
@@ -361,10 +390,12 @@ function PageView({ board, sampleId, criterionId, focus }: { board: BoardView; s
               leurs propositions apparaîtront ici, en pastilles sur la page.
             </p>
             <ScanButton auditId={board.audit.id} sampleIds={[sampleId]} label="Scanner cette page" />
+            <RemovePage board={board} sampleId={sampleId} />
           </>
         ) : (
           <p>Cet élément n’a pas d’URL : il s’évalue à la main, critère par critère, dans le panneau de droite.</p>
         )}
+        {!sample.url && <RemovePage board={board} sampleId={sampleId} />}
       </div>
     );
   }
@@ -408,6 +439,51 @@ function PageView({ board, sampleId, criterionId, focus }: { board: BoardView; s
   );
 }
 
+/** Retirer une page de l'échantillon, avec confirmation sur place : c'est définitif. */
+function RemovePage({ board, sampleId, confirmed, onDone }: { board: BoardView; sampleId: string; confirmed?: boolean; onDone?: () => void }) {
+  const [confirm, setConfirm] = useState(!!confirmed);
+  if (board.referential.defaultScope === 'service') return null;
+  const sample = board.audit.sample.find((s) => s.id === sampleId);
+  if (!sample) return null;
+  const results = board.audit.results.filter((r) => r.sampleId === sampleId).length;
+  const captures = board.audit.captures.filter((c) => c.sampleId === sampleId).length;
+  if (!confirm) {
+    return (
+      <button type="button" className="btn ghost small" onClick={() => setConfirm(true)}>
+        Retirer de l’échantillon
+      </button>
+    );
+  }
+  const parts = [results && `${results} résultat${results > 1 ? 's' : ''}`, captures && `${captures} capture${captures > 1 ? 's' : ''}`].filter(Boolean);
+  return (
+    <span className="remove-confirm" role="group" aria-label={`Retirer ${sample.name}`}>
+      <span>
+        Retirer « {sample.name} »{parts.length ? ` et ses ${parts.join(', ')}` : ''} ? C’est définitif.
+      </span>
+      <button
+        type="button"
+        className="btn small danger"
+        autoFocus
+        onClick={async () => {
+          const ok = await attempt(async () => {
+            await api.removeSample(board.audit.id, sampleId);
+            return true;
+          }, 'Page retirée de l’échantillon');
+          if (ok) {
+            onDone?.();
+            setParams({ p: undefined });
+          }
+        }}
+      >
+        Retirer
+      </button>
+      <button type="button" className="btn ghost small" onClick={() => (onDone ? onDone() : setConfirm(false))}>
+        Annuler
+      </button>
+    </span>
+  );
+}
+
 function PageMeta({ board, capture, sampleId }: { board: BoardView; capture: Capture; sampleId: string }) {
   const toReview = capture.toReview.length;
   return (
@@ -423,7 +499,13 @@ function PageMeta({ board, capture, sampleId }: { board: BoardView; capture: Cap
           {toReview} point{toReview > 1 ? 's' : ''} qu’axe n’a pas su trancher
         </span>
       )}
+      {capture.hiddenOverlays.length > 0 && (
+        <span className="tag plain" title={`${capture.hiddenOverlays.join(', ')} : masqué pour la capture seulement, toujours audité dans la page.`}>
+          Bandeau cookies masqué sur la capture
+        </span>
+      )}
       <span className="spacer" />
+      <RemovePage board={board} sampleId={sampleId} />
       <ScanButton auditId={board.audit.id} sampleIds={[sampleId]} label="Rescanner" />
     </div>
   );

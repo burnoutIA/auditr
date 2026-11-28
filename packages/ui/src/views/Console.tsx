@@ -123,15 +123,18 @@ export function Console({ board, sampleId, criterionId }: { board: BoardView; sa
                       const pend = r.pendingBySample[s.id] ?? 0;
                       const proposed = pend && kind === 'untested' ? proposedCode(r, s.id) : undefined;
                       const cur = r.id === criterionId && s.id === sampleId;
+                      const shown = proposed ?? (kind === 'untested' ? '–' : codeFor(board, kind));
+                      // L'intitulé commence par le texte visible (commande vocale, WCAG 2.5.3).
+                      const label = `${shown === '–' ? '' : `${shown}, `}${r.number} × ${s.name} : ${KIND_LABEL[kind]}${pend ? `, ${pend} à revoir` : ''}`;
                       return (
                         <td key={s.id}>
                           <button
                             type="button"
                             className={`cell ${kind} ${pend ? 'pending' : ''} ${cur ? 'cur' : ''}`}
                             onClick={() => setParams({ c: r.id, p: s.id })}
-                            aria-label={`${r.number} × ${s.name} : ${KIND_LABEL[kind]}${pend ? `, ${pend} à revoir` : ''}`}
+                            aria-label={label}
                           >
-                            {proposed ?? (kind === 'untested' ? '–' : codeFor(board, kind))}
+                            {shown}
                           </button>
                         </td>
                       );

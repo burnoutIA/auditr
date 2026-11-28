@@ -26,6 +26,11 @@ export const SOURCES: SourceDef[] = [
         name: 'glossaire.json',
         url: 'https://raw.githubusercontent.com/DISIC/accessibilite.numerique.gouv.fr/main/RGAA/glossaire.json',
       },
+      {
+        // Modèle officiel de grille d'audit (kit d'audit DINUM, licence ouverte 2.0) : auditr le remplit pour le livrable « grille ».
+        name: 'grille-audit-4.1.2.ods',
+        url: 'https://accessibilite.numerique.gouv.fr/doc/rgaa4.1.2.modele-de-grille-d-audit.ods',
+      },
     ],
   },
   {

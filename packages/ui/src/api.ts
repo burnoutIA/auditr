@@ -94,6 +94,7 @@ export const api = {
     id: string,
     f: { title: string; description: string; impact: string; recommendation: string; severity?: 'blocking' | 'major' | 'minor'; criterionIds: string[]; sampleIds: string[]; author: Human },
   ) => call<Finding>('POST', `/api/audits/${id}/findings`, f),
+  counterAudit: (id: string) => call<Audit>('POST', `/api/audits/${id}/counter-audit`, {}),
   deliverables: (id: string) => call<Deliverables>('GET', `/api/audits/${id}/deliverables`),
   deliverableUrl: (id: string, doc: 'rapport' | 'declaration') => `/api/audits/${id}/deliverables/${doc}.md`,
   saveDeclaration: (id: string, declaration: DeclarationInfo) => call<Audit>('PATCH', `/api/audits/${id}`, { declaration }),

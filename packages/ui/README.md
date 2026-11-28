@@ -5,6 +5,7 @@ L'interface d'auditr (Vite + React). Elle passe par la même API que l'IA : quan
 ```bash
 npm run dev          # depuis la racine : interface + API
 npm run dev:ui       # l'interface seule (l'API doit tourner sur AUDITR_PORT, 4318 par défaut)
+npm test -w @auditr/ui   # parcours de bout en bout (API en mémoire, Vite, Chromium) ; chaque vue passe par axe
 ```
 
 | Variable | Défaut | Rôle |
@@ -24,6 +25,9 @@ npm run dev:ui       # l'interface seule (l'API doit tourner sur AUDITR_PORT, 43
 - **Livrables** : l'onglet n'apparaît qu'une fois l'audit finalisé (plus de point non testé, plus de proposition en attente).
   - *Restitution* : taux, état de conformité, quick wins (« corriger une fois, gagner partout » pour une même NC sur toutes les pages, en tête quand le même élément est cité partout ; « une seule page en cause »), puis le rapport complet.
   - *Déclaration d'accessibilité* : modèle DINUM. Ce que l'audit sait est rempli ; le reste se complète dans le formulaire (organisme, auteur de l'audit, environnement de test, contact…), et ce qui manque reste entre crochets dans l'aperçu.
+  - *Grille d'audit officielle* : le modèle ODS de la DINUM, rempli (échantillon, statut par page et critère, modifications à apporter).
+  - *Contre-audit* : un nouvel audit sur le même échantillon ; ses livrables montrent l'évolution (taux avant / après, NC corrigées, nouvelles, restantes) et la déclaration est datée « mise à jour le ».
+  - Le rapport inclut la correspondance WCAG, déduite des références officielles du RGAA.
   - Les deux s'impriment (ou s'enregistrent en PDF depuis l'impression) et se téléchargent en Markdown.
 - **Inspecteur** (Planche et Grille, propositions triées par confiance) : statut de la page, propositions à revoir avec leurs preuves et leur confiance, passages de main de l'agent (« Je m'en charge »), non-conformités, tests avec leur méthodologie officielle, historique.
 - **Outils manquants** : ce que les agents disent leur manquer, tous audits confondus.

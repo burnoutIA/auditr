@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DATA_DIR } from './paths.ts';
+import { DATA_DIR, SOURCES_DIR } from './paths.ts';
 import type { Criterion, Crosswalk, CrosswalkEdge, Referential } from './schema.ts';
 
 export * from './schema.ts';
@@ -39,4 +39,14 @@ export function linksFrom(key: string, relation?: CrosswalkEdge['relation']): Cr
 /** Liens entrants (ex. quels critères RGAA implémentent `wcag:1.1.1`). */
 export function linksTo(key: string, relation?: CrosswalkEdge['relation']): CrosswalkEdge[] {
   return getCrosswalk().edges.filter((e) => e.to === key && (!relation || e.relation === relation));
+}
+
+/**
+ * Fichier source officiel tel que téléchargé (avec son empreinte dans le
+ * manifeste) : par exemple le modèle de grille d'audit de la DINUM.
+ */
+export function getSourceFile(id: ReferentialId, name: string): Uint8Array {
+  const manifest = JSON.parse(readFileSync(join(SOURCES_DIR, id, 'manifest.json'), 'utf8')) as { name: string }[];
+  if (!manifest.some((f) => f.name === name)) throw new Error(`Source inconnue : ${id}/${name}`);
+  return new Uint8Array(readFileSync(join(SOURCES_DIR, id, name)));
 }

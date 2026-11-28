@@ -121,7 +121,8 @@ export function toScanInput(scan: PageScan, ref: Referential, opts: ProposeOptio
         tool,
         metrics: scan.metrics,
         sobriety: scan.sobriety,
-        toReview,
+        // RGESN : axe n'a aucune correspondance avec ce référentiel, ses points indécis n'y ont pas de sens.
+        toReview: ref.id === 'rgesn' ? [] : toReview,
         takenAt: scan.takenAt,
       },
       results,

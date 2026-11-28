@@ -4,7 +4,7 @@ import { listReferentials } from '@auditr/referentiels';
 import { z } from 'zod';
 import type { ScanJobs } from './scans.ts';
 import type { InspectSessions } from './inspect.ts';
-import { COLLECTORS, hostingFacts } from '@auditr/scan';
+import { COLLECTORS, hostProtocols, hostingFacts } from '@auditr/scan';
 import { criterionDetail, glossaryEntry, isReferentialId, searchCriteria } from './knowledge.ts';
 
 const RefId = z.enum(['rgaa', 'wcag', 'raam', 'rgesn']);
@@ -372,12 +372,17 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     {
       title: 'Faits sur l’hébergement',
       description:
-        "DNS (adresses, CNAME, serveurs de noms), noms inverses des adresses et en-têtes HTTP révélateurs (server, via, CDN, cache, alt-svc pour HTTP/3) d'une URL. Pour identifier l'hébergeur et le CDN (critères 8.x, 3.3) avant de chercher leurs engagements publiés. Donne url, ou auditId + screenId.",
+        "DNS (adresses, CNAME, serveurs de noms), noms inverses des adresses et en-têtes HTTP révélateurs (server, via, CDN, cache, alt-svc pour HTTP/3) d'une URL. Pour identifier l'hébergeur et le CDN (critères 8.x, 3.3) avant de chercher leurs engagements publiés. Donne url, ou auditId + screenId. Avec auditId, `contacted` donne aussi IPv6 et TLS 1.3 de chaque domaine contacté par les écrans mesurés (3.3 exclut les tiers en IPv4 seul).",
       inputSchema: { url: z.string().optional(), auditId: z.string().optional(), screenId: z.string().optional() },
     },
     ({ url, auditId, screenId }) =>
       run(async () => {
         let target = url;
+        let contactedHosts: string[] = [];
+        if (auditId) {
+          const audit = await service.getAudit(auditId);
+          contactedHosts = audit.captures.flatMap((c) => c.sobriety?.hosts.map((h) => h.host) ?? []);
+        }
         if (!target && auditId) {
           const audit = await service.getAudit(auditId);
           const screens = audit.sample.flatMap((s) => s.screens);
@@ -385,7 +390,8 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
         }
         if (!target) throw new AuditError('invalid', 'Donne une url, ou auditId (+ screenId)');
         try {
-          return await hostingFacts(target);
+          const facts = await hostingFacts(target);
+          return contactedHosts.length ? { ...facts, contacted: await hostProtocols(contactedHosts) } : facts;
         } catch (e) {
           throw new AuditError('invalid', e instanceof Error ? e.message : String(e));
         }

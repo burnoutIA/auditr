@@ -176,7 +176,7 @@ describe('sobriété', () => {
   it('relève réseau, cache, compression, code inutilisé, images, capteurs et défilement', async () => {
     const eco = await scanner.scan(`${base}/eco`, { sobriety: true });
     const s = eco.sobriety!;
-    expect(s.hosts.find((h) => h.host === 'localhost')).toMatchObject({ party: 'third', requests: 1 });
+    expect(s.hosts.find((h) => h.host === 'localhost')).toMatchObject({ party: 'third', requests: 1, protocols: ['http/1.1'] });
     expect(s.uncompressed.map((u) => u.url)).toContain(`${base}/big.css`);
     expect(s.notCached.find((u) => u.url === `${base}/big.css`)).toMatchObject({ cache: 'none' });
     expect(s.notCached.find((u) => u.url === `${base}/unused.js`)).toMatchObject({ cache: 'short' });

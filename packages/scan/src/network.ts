@@ -30,6 +30,8 @@ export interface ResourceEntry {
   lastModified?: boolean;
   /** Lecture des en-têtes de cache. Voir `cachePolicy`. */
   cache: CachePolicy;
+  /** Protocole de la réponse (h2, h3, http/1.1), relevé par CDP : la page ne le voit pas pour les autres origines. */
+  protocol?: string;
   phase: Phase;
 }
 
@@ -81,10 +83,24 @@ const STATIC_TYPES = new Set(['script', 'stylesheet', 'image', 'font', 'media'])
 export class NetworkLog {
   readonly entries: ResourceEntry[] = [];
   private pending: Promise<void>[] = [];
+  private protocols = new Map<string, string>();
   phase: Phase = 'load';
 
   constructor(private readonly page: Page) {
     page.on('requestfinished', (req) => this.pending.push(this.record(req)));
+  }
+
+  /** Relève le protocole de chaque réponse par CDP (Chromium). À appeler avant de charger la page. */
+  async watchProtocols(): Promise<void> {
+    try {
+      const cdp = await this.page.context().newCDPSession(this.page);
+      await cdp.send('Network.enable');
+      cdp.on('Network.responseReceived', (e: { response: { url: string; protocol?: string } }) => {
+        if (e.response.protocol) this.protocols.set(e.response.url, e.response.protocol);
+      });
+    } catch {
+      // Hors Chromium : pas de protocole relevé.
+    }
   }
 
   private async record(req: Request) {
@@ -113,6 +129,7 @@ export class NetworkLog {
       encoding: h['content-encoding'] || undefined,
       ...head,
       cache: cachePolicy({ ...head, date: h['date'] }),
+      protocol: this.protocols.get(url),
       phase: this.phase,
     });
   }
@@ -152,7 +169,7 @@ const sum = (list: { bytes: number }[]) => list.reduce((n, e) => n + e.bytes, 0)
 export interface NetworkSummary {
   site: string;
   /** Domaines contactés, du plus lourd au plus léger. */
-  hosts: { host: string; party: 'first' | 'third'; requests: number; bytes: number; types: string[] }[];
+  hosts: { host: string; party: 'first' | 'third'; requests: number; bytes: number; types: string[]; protocols: string[] }[];
   /** Ressources statiques (scripts, styles, images, polices, médias) par lecture des en-têtes de cache. */
   cache: Record<CachePolicy, number>;
   /** Ressources statiques sans cache durable, les plus lourdes d'abord. */
@@ -170,10 +187,11 @@ export function summarizeNetwork(entries: ResourceEntry[], pageUrl: string, max 
   const site = siteOf(safeHost(pageUrl) ?? '');
   const hosts = new Map<string, NetworkSummary['hosts'][number]>();
   for (const e of entries) {
-    const h = hosts.get(e.host) ?? { host: e.host, party: e.party, requests: 0, bytes: 0, types: [] };
+    const h = hosts.get(e.host) ?? { host: e.host, party: e.party, requests: 0, bytes: 0, types: [], protocols: [] };
     h.requests++;
     h.bytes += e.bytes;
     if (!h.types.includes(e.type)) h.types.push(e.type);
+    if (e.protocol && !h.protocols.includes(e.protocol)) h.protocols.push(e.protocol);
     hosts.set(e.host, h);
   }
   const statics = entries.filter((e) => STATIC_TYPES.has(e.type) && e.status < 400);

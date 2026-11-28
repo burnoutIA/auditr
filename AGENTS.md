@@ -72,7 +72,12 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - Instruments à ajouter : variante mobile portrait / paysage (13.9), contrôle PDF/UA avec veraPDF (13.3, demande Java).
 - Livrables WCAG (WCAG-EM) et RGESN (déclaration d'écoconception).
 - Scanner des pages derrière une connexion, et la vue mobile.
-- Instruments RGESN essayés sur un vrai site le 2026-11-28 (lalandedefronsac.fr, accueil) : constats plausibles, hébergeur trouvé par le nom inverse. Reste la première passe réelle d'un agent sur le RGESN. Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
+- Première passe RGESN réelle faite le 2026-11-28 (lalandedefronsac.fr, 7 écrans) : 58 critères sur 78 proposés, 10 questions au commanditaire couvrant 19 critères, 1 seul passage de main (2.4, navigateurs anciens), 10 non-conformités. Leçons :
+  - beaucoup de critères exigent que la pratique figure « dans la déclaration d'écoconception » ; la déclaration étant le livrable de l'audit, l'agent valide une pratique établie en disant dans le commentaire ce que la déclaration devra reprendre. À confirmer par un auditeur ;
+  - bac à sable de formulaire fait à la main (XHR, fetch et soumission neutralisés dans la page avec `inspect_evaluate`) pour 4.10 et 7.3 : à transformer en instrument ;
+  - processeur ralenti (CDP `Emulation.setCPUThrottlingRate`) fait dans un terminal pour 2.2 : à transformer en variante d'inspection ;
+  - le protocole HTTP par ressource et IPv6 / TLS 1.3 par domaine manquaient : ajoutés (`protocols` dans l'inventaire, `contacted` dans `hosting_facts`).
+- Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.
 - Inspection pour l'instant disponible seulement par le MCP, sans route REST.

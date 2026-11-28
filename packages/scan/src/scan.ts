@@ -122,6 +122,7 @@ export class Scanner {
       if (o.sobriety) await context.addInitScript({ content: PAGE_LIB });
       const page = await context.newPage();
       const log = new NetworkLog(page);
+      await log.watchProtocols();
       if (o.sobriety) await startCoverage(page);
 
       const started = Date.now();

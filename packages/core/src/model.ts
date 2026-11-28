@@ -233,7 +233,17 @@ const CacheLevel = z.enum(['long', 'short', 'revalidate', 'none']);
 export const Sobriety = z.object({
   /** Domaine enregistrable de la page (estimé sans la liste publique des suffixes). */
   site: z.string(),
-  hosts: z.array(z.object({ host: z.string(), party: z.enum(['first', 'third']), requests: z.number(), bytes: Bytes, types: z.array(z.string()) })),
+  hosts: z.array(
+    z.object({
+      host: z.string(),
+      party: z.enum(['first', 'third']),
+      requests: z.number(),
+      bytes: Bytes,
+      types: z.array(z.string()),
+      /** Protocoles des réponses (h2, h3, http/1.1). */
+      protocols: z.array(z.string()).default([]),
+    }),
+  ),
   /** Ressources statiques par durée de cache lue dans les en-têtes. */
   cache: z.record(CacheLevel, z.number()),
   notCached: z.array(z.object({ url: z.string(), type: z.string(), bytes: Bytes, cache: CacheLevel, cacheControl: z.string().optional() })),

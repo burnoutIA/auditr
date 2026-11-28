@@ -1,4 +1,5 @@
 import { promises as dns } from 'node:dns';
+import tls from 'node:tls';
 import { assertWebUrl } from './scan.ts';
 import { siteOf } from './network.ts';
 
@@ -36,6 +37,33 @@ const settle = async <T>(p: Promise<T>, errors: string[], what: string): Promise
     return undefined;
   }
 };
+
+/** IPv6 et TLS 1.3 d'un domaine : le critère 3.3 exclut les services tiers en IPv4 seul. */
+export interface HostProtocols {
+  host: string;
+  ipv6: boolean;
+  /** Négociation forcée en TLS 1.3 : `true` si le serveur l'accepte. */
+  tls13: boolean | null;
+}
+
+export async function hostProtocols(hosts: string[], timeoutMs = 5_000): Promise<HostProtocols[]> {
+  const one = async (host: string): Promise<HostProtocols> => {
+    const ipv6 = await dns.resolve6(host).then((a) => a.length > 0, () => false);
+    const tls13 = await new Promise<boolean | null>((resolve) => {
+      const s = tls.connect({ host, port: 443, servername: host, minVersion: 'TLSv1.3' }, () => {
+        resolve(s.getProtocol() === 'TLSv1.3');
+        s.end();
+      });
+      s.on('error', (e: NodeJS.ErrnoException) => resolve(/ENOTFOUND|ECONNREFUSED|EHOSTUNREACH/.test(e.code ?? '') ? null : false));
+      s.setTimeout(timeoutMs, () => {
+        resolve(null);
+        s.destroy();
+      });
+    });
+    return { host, ipv6, tls13 };
+  };
+  return Promise.all([...new Set(hosts)].slice(0, 40).map(one));
+}
 
 export async function hostingFacts(url: string, opts: { timeoutMs?: number } = {}): Promise<HostingFacts> {
   const u = assertWebUrl(url);

@@ -104,6 +104,7 @@ export class PageSession {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     const s = new PageSession(context, page, cdp, viewport);
+    await s.network.watchProtocols();
     await startCoverage(page);
     await s.goto(url, opts.timeoutMs);
     return s;

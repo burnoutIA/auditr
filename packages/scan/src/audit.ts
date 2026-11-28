@@ -12,6 +12,8 @@ export interface ScanItemReport {
   captureId?: string;
   proposed?: number;
   superseded?: number;
+  /** Propositions ignorées : le point a déjà un résultat validé ou humain. */
+  alreadyDone?: number;
   toReview?: number;
 }
 
@@ -62,6 +64,7 @@ export async function scanAudit(service: AuditService, auditId: string, opts: Sc
           captureId: saved.capture.id,
           proposed: saved.results.length,
           superseded: saved.superseded,
+          alreadyDone: saved.alreadyDone,
           toReview: (saved.capture as Capture).toReview.length,
         });
       } catch (e) {

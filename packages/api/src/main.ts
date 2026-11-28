@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
 import { AuditService, FileStore } from '@auditr/core';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { closeSharedBrowser } from '@auditr/scan';
 import { createApp, createEventBus } from './app.ts';
 import { InspectSessions } from './inspect.ts';
@@ -8,7 +9,10 @@ import { InspectSessions } from './inspect.ts';
 const port = Number(process.env.AUDITR_PORT ?? 4318);
 // Par défaut, écoute uniquement en local : l'API n'a pas d'authentification.
 const host = process.env.AUDITR_HOST ?? '127.0.0.1';
-const dataDir = resolve(process.env.AUDITR_DATA ?? 'audits');
+// Par défaut, `audits/` à la racine du dépôt (ignoré par git), quel que soit
+// le dossier d'où l'API est lancée. AUDITR_DATA relatif part du dossier courant.
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const dataDir = process.env.AUDITR_DATA ? resolve(process.env.AUDITR_DATA) : join(repoRoot, 'audits');
 
 const events = createEventBus();
 const service = new AuditService(new FileStore(dataDir), { onChange: events.publish });

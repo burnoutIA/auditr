@@ -21,15 +21,36 @@ export interface Progress {
   total: number;
 }
 
+/**
+ * Taux RGAA / RAAM.
+ *
+ * Audit terminé : exactement la méthode officielle (taux global sur les
+ * critères agrégés, taux moyen sur les pages).
+ *
+ * En cours d'audit, l'agrégation officielle est faussée vers le bas : un
+ * critère conforme sur les pages déjà faites reste « non testé » (donc exclu)
+ * tant qu'une page ne l'est pas, alors qu'un critère non conforme sur une
+ * seule page compte déjà. Les taux provisoires (global et moyen) portent donc
+ * sur le même ensemble : les critères évalués sur toutes les pages. Une fois
+ * tout évalué, ils rejoignent les taux officiels.
+ */
 export interface ConformityScores {
   method: 'rgaa' | 'raam';
   progress: Progress;
-  /** Taux global : critères agrégés sur l'échantillon. */
-  global: { rate: number | null; counts: KindCounts };
-  /** Taux moyen : moyenne des taux par élément. */
+  global: {
+    /** C / (C + NC) sur les critères évalués sur toutes les pages. */
+    rate: number | null;
+    /** Agrégation officielle de tous les critères (un NC sur une page suffit). */
+    counts: KindCounts;
+    /** Critères évalués sur toutes les pages, sur le total audité. */
+    criteria: { complete: number; total: number };
+  };
+  /** Moyenne des taux par page, chaque page étant notée sur les critères évalués partout. */
   average: number | null;
-  bySample: { sampleId: string; rate: number | null; counts: KindCounts }[];
-  /** Taux provisoire tant que des critères restent non testés. */
+  /** Nombre de pages entrant dans le taux moyen (celles qui ont au moins un C ou NC sur ces critères). */
+  averagePages: number;
+  bySample: { sampleId: string; rate: number | null; counts: KindCounts; complete: boolean }[];
+  /** Taux provisoires tant que des critères restent non testés. */
   provisional: boolean;
 }
 
@@ -74,18 +95,26 @@ export function score(audit: Audit, ref: Referential, ev: Evaluation): Scores {
     case 'rgaa':
     case 'raam': {
       const global = tally(ev.overall.values());
+      // Critères évalués sur toutes les pages : seuls à entrer dans le taux global.
+      const complete = ev.criteria.filter((c) => audit.sample.every((s) => ev.bySample.get(s.id)!.get(c.id) !== 'untested'));
+      const completeCounts = tally(complete.map((c) => ev.overall.get(c.id)!));
       const bySample = audit.sample.map((s) => {
         const c = tally(ev.bySample.get(s.id)!.values());
-        return { sampleId: s.id, rate: rate(c), counts: c };
+        return { sampleId: s.id, rate: rate(c), counts: c, complete: c.untested === 0 };
       });
-      const rates = bySample.map((s) => s.rate).filter((r): r is number => r !== null);
+      // Taux moyen : chaque page notée sur les mêmes critères complets, puis moyenne.
+      const rates = audit.sample
+        .map((s) => rate(tally(complete.map((c) => ev.bySample.get(s.id)!.get(c.id)!))))
+        .filter((r): r is number => r !== null);
       return {
         method: ref.scoring.method,
         progress: progress(ev),
-        global: { rate: rate(global), counts: global },
+        global: { rate: rate(completeCounts), counts: global, criteria: { complete: complete.length, total: ev.criteria.length } },
         average: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null,
+        averagePages: rates.length,
         bySample,
-        provisional: global.untested > 0,
+        // Provisoire tant qu'un point critère × page n'est pas évalué (un NC sur une page masque les NT ailleurs).
+        provisional: complete.length < ev.criteria.length,
       };
     }
 

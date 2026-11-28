@@ -32,7 +32,7 @@ En pratique, on lance un scan depuis l'API (`POST /api/audits/:id/scans`) ou dep
 
 ## Rescanner
 
-Un nouveau scan d'une page remplace les propositions d'axe sur cette page qui n'ont pas encore été revues. Elles passent à l'état `superseded`, gardé dans l'historique. Un problème corrigé entre-temps disparaît donc de la revue. Ce qu'un humain a validé ou rejeté n'est jamais modifié.
+Un nouveau scan d'une page remplace les propositions d'axe sur cette page qui n'ont pas encore été revues. Elles passent à l'état `superseded`, gardé dans l'historique. Un problème corrigé entre-temps disparaît donc de la revue. Ce qu'un humain a validé ou rejeté n'est jamais modifié, et un point déjà validé n'est pas reproposé (compté dans `alreadyDone` du bilan).
 
 ## Limites
 

@@ -1,0 +1,69 @@
+# auditr — consignes pour les agents
+
+Ce fichier vaut pour tous les agents : Copilot (VS Code), Claude Code (via `CLAUDE.md`, qui l'importe), Codex… C'est la seule source des consignes du projet : ne pas les dupliquer ailleurs.
+
+Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024). L'automatisation et l'IA préparent le travail, l'humain décide. Voir [README.md](README.md) pour la structure et les commandes.
+
+## Principes non négociables
+
+- **Sources officielles uniquement.** Les référentiels sont importés depuis les éditeurs : DINUM, W3C, SIP Luxembourg, Arcep (`npm run fetch` / `npm run build -w @auditr/referentiels`). Ne jamais reprendre les données de l'ancien projet `audit-access`.
+- **Ce qui vient d'un outil ou d'une IA est une proposition.** Ça ne compte qu'après validation humaine. Cette règle est imposée dans `@auditr/core`, pas seulement dans les consignes : le MCP ne peut ni valider ni supprimer.
+- **Une table de correspondance faite par auditr doit être signalée comme telle.** C'est le cas de [packages/scan/src/mapping.ts](packages/scan/src/mapping.ts) (axe → tests RGAA), qui est prudente et vérifiée par les tests. Les correspondances déduites du crosswalk sont trop larges pour proposer des résultats.
+
+## Comment l'agent automatise
+
+- **Pas de test conçu à l'avance par critère.** axe fait les vérifications mécaniques, environ 30 % du RGAA au mieux.
+- **Ensuite, une passe par critère restant**, où l'agent se demande « puis-je le tester avec mes instruments ? » :
+  - oui : il propose un résultat (`propose_results`) ;
+  - en partie : il propose, puis passe la main pour le reste ;
+  - non : il passe la main (`defer_to_human`) en disant pourquoi et ce que l'humain doit vérifier.
+- **Passer la main est un dernier recours.** « Ça demande un jugement » n'en est pas une raison : l'agent juge et propose avec une confiance honnête, l'humain valide. Avant de passer la main, il essaie la capture, l'action sur la page (`inspect_act`) et le code (DOM, `document.styleSheets`, code source). `@auditr/core` l'impose : un passage de main exige ce qui a été essayé (`tried`) et un obstacle (`blocker`) parmi `side-effect`, `access`, `scope`, `assistive-tech`, `instrument`. Leçon de la première passe réelle : 17 passages de main, dont 4 seulement étaient justifiés.
+- **En passant la main, l'agent se demande aussi quel outil lui manquerait** (`missingTool`, obligatoire si l'obstacle est `instrument`). Agrégés sur tous les audits (`list_missing_tools`), ces outils forment la feuille de route de l'automatisation.
+- **Faire grandir les instruments génériques plutôt que d'ajouter des règles par critère.** Ces instruments (`packages/scan/src/inspect/`) sont l'arbre d'accessibilité, le parcours clavier, les variantes de la page, les inventaires, et JavaScript dans la page.
+- **Les lecteurs d'écran ne sont pas simulés.** `accessibilityTree()` donne l'arbre calculé par Chromium, c'est-à-dire les faits. L'agent prédit à partir de là, et du code, l'annonce de NVDA, JAWS, VoiceOver ou TalkBack.
+
+## Brancher un agent
+
+- Le serveur MCP d'auditr tourne avec l'API (`npm run dev`) sur `http://127.0.0.1:4318/mcp`. Configuration fournie : `.vscode/mcp.json` (Copilot) et `.mcp.json` (Claude Code).
+- La démarche d'audit (scan, passe par critère, passage de main en dernier recours) est envoyée par le serveur MCP lui-même, dans ses consignes et la description de ses outils ([mcp.ts](packages/api/src/mcp.ts)) : elle vaut pour tout agent connecté, quel que soit l'éditeur. La modifier là, pas dans ce fichier.
+- Les connaissances utiles sur le projet vont dans ce fichier ou la doc du dépôt, pas dans la mémoire propre à un agent : un autre agent ne la verrait pas.
+
+## Données
+
+- Les audits sont dans `audits/` à la racine (un JSON par audit, un dossier `<id>.assets/` pour les captures), ignoré par git. `AUDITR_DATA` change l'emplacement.
+- Ne jamais rien faire pendant un audit qui ait un effet réel hors de la page (envoi d'un vrai formulaire, achat, création de compte) sans accord explicite.
+
+## Interface (`packages/ui`, Vite + React)
+
+- Utilisateurs : souvent des designers, donc la qualité visuelle compte.
+- Direction retenue : **« Planche »** comme base, avec la matrice de **« Console »** en vue dense pour les auditeurs aguerris. Maquettes : https://claude.ai/code/artifact/fbb99f0c-70c7-433d-9402-d7af5554fba6
+  - Planche : pages de l'échantillon en vignettes, pastilles sur la page, preuve encadrée sur la capture, critères en liste façon calques.
+  - Console : matrice critères × pages, raccourcis clavier.
+- `npm run dev` lance l'API et l'interface (`scripts/dev.ts`) ; Vite relaie `/api` et `/mcp` vers l'API, donc même origine et pas de CORS.
+- L'interface lit tout un audit en une requête (`/api/audits/:id/board`) et se recharge sur le flux temps réel (`/api/events`).
+- Routes par fragment : `#/`, `#/a/:id?p=<page>&c=<critère>` (Planche), `#/a/:id/grille` (Grille), `#/a/:id/revue?r=<résultat>` (Revue), `#/outils`.
+- Livrables ([deliverables.ts](packages/core/src/deliverables.ts)) : seulement pour un audit finalisé (aucun point non testé, aucune proposition en attente), refusés sinon. La déclaration suit le modèle DINUM ; ne pas en changer les formules imposées (engagement, état de conformité, voies de recours). Livrables RGAA et RAAM pour l'instant.
+- Revue : groupes de confiance définis une seule fois (`BANDS` dans [lib.ts](packages/ui/src/lib.ts)) ; « Tout valider » passe par la revue par lot (`POST /api/audits/:id/results/review`), une seule écriture.
+- Qui valide : un nom demandé une fois et gardé dans le navigateur ; il signe chaque validation, rejet et statut posé.
+- Le Markdown des référentiels (liens `glossary:`) passe par [Md.tsx](packages/ui/src/components/Md.tsx), jamais affiché brut.
+- Ne pas afficher les règles axe du crosswalk déduit comme si elles étaient liées au critère.
+
+## Conventions
+
+- TypeScript ESM, Node 22, exécuté par `tsx`, sans étape de build. Workspaces npm : `packages/*`. Validation avec zod 4, tests avec vitest.
+- **Textes pour l'utilisateur, documentation et messages d'erreur en français.**
+- **Dans les regex, écrire les plages Unicode en échappements** (`/[\u0300-\u036f]/g`), jamais en caractères littéraux.
+- **Le code passé à `page.evaluate` peut casser sous `tsx`**, qui y injecte `__name`. Une cale est installée par `addInitScript`. Le code lourd côté page vit en JS pur dans [page-lib.js](packages/scan/src/inspect/page-lib.js).
+- Avant de terminer : `npm run typecheck` et `npm test`. Les tests du scan lancent un vrai Chromium : `npx playwright install --only-shell chromium`.
+
+## Pistes ouvertes
+
+- Première passe réelle faite le 2026-11-28 (lalandedefronsac.fr, page d'accueil) : 102 critères sur 106 couverts par une proposition. Reste à la faire sur plusieurs pages pour les critères qui les comparent (12.2).
+- Données sensibles (identifiants, e-mail de test) : un coffre hors du dépôt, et des outils MCP qui utilisent un secret par référence sans que l'agent en voie la valeur ; masquer ces champs sur les captures.
+- Bac à sable de formulaire : soumettre avec les envois réseau coupés par Playwright, pour tester contrôle de saisie et messages sans effet réel.
+- Permettre à un agent de retirer son propre passage de main quand il propose ensuite un résultat sur le même point.
+- Scanner des pages derrière une connexion, et la vue mobile.
+- Ajouter des propositions RGESN à partir des mesures (pour l'instant, mesures seules).
+- Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.
+- Inspection pour l'instant disponible seulement par le MCP, sans route REST.
+- Taux en cours d'audit : réglé le 2026-11-28. Les taux provisoires ne portent que sur les critères évalués sur toutes les pages (voir [scoring.ts](packages/core/src/scoring.ts)).

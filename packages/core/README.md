@@ -34,7 +34,9 @@ await audits.reviewResult(audit.id, p.id, { decision: 'validated', by: { origin:
 3. Pour un critère sur un élément, le statut posé directement sur le critère l'emporte. Si des tests ont été évalués depuis, on reprend l'agrégation des tests.
 4. Agrégation, des tests vers le critère puis des éléments vers l'échantillon : un échec l'emporte, puis un statut partiel, puis un point non testé. Sinon le critère est conforme s'il y a au moins un « conforme », et non applicable sinon.
 5. Scores par méthode :
-   - **RGAA / RAAM** : taux global = C / (C + NC) sur les critères agrégés ; taux moyen = moyenne des taux par élément. Le taux est marqué provisoire tant qu'il reste des points non testés.
+   - **RGAA / RAAM** : taux global = C / (C + NC) sur les critères agrégés ; taux moyen = moyenne des taux par élément. Audit terminé : c'est exactement la méthode officielle.
+     - En cours d'audit, les deux taux sont **provisoires** et ne portent que sur les critères évalués sur toutes les pages (`global.criteria.complete`). Sans cette règle, un critère conforme sur les pages faites serait exclu (non testé ailleurs) alors qu'un critère non conforme sur une seule page compterait déjà, ce qui fausse le taux vers le bas.
+     - `global.counts` garde l'agrégation officielle de tous les critères, et `bySample[].rate` le taux de chaque page sur ce qu'elle a d'évalué.
    - **WCAG-EM** : conformité au niveau visé (`null` tant que l'évaluation est incomplète), avec la liste des critères en échec et les comptes par niveau.
    - **RGESN** : Σ des poids validés / Σ des poids applicables, global et par thématique. C'est la même formule que le tableur Arcep (dénominateur 100,25).
 
@@ -50,3 +52,5 @@ await audits.reviewResult(audit.id, p.id, { decision: 'validated', by: { origin:
 - les propositions de l'outil. Leurs preuves peuvent viser une zone de la capture (`captureId` + `box`).
 
 Les propositions encore non revues du même outil sur le même élément passent à l'état `superseded`. Elles restent dans l'historique, ne comptent plus et ne sont plus « en attente ».
+
+Un point déjà évalué (résultat validé ou posé par un humain, sur le test ou sur le critère entier) n'est pas reproposé : `recordScan` ignore la proposition et la compte dans `alreadyDone`. Un point rejeté peut être reproposé.

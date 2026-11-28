@@ -3,13 +3,14 @@
 Un seul processus sert l'**API REST**, le **serveur MCP** (`/mcp`, Streamable HTTP) et le **flux temps réel** (`/api/events`, SSE). L'IA et l'interface passent donc par le même `AuditService` et écrivent dans les mêmes fichiers sans se gêner. Quand l'IA propose un résultat, l'interface le reçoit aussitôt.
 
 ```bash
-npm run dev            # depuis la racine : http://127.0.0.1:4318
+npm run dev            # depuis la racine : API sur http://127.0.0.1:4318, interface sur :5173
+npm run dev:api        # l'API seule
 AUDITR_DATA=~/audits AUDITR_PORT=4318 npm start
 ```
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `AUDITR_DATA` | `./audits` | dossier des audits (un JSON par audit) |
+| `AUDITR_DATA` | `audits/` à la racine du dépôt | dossier des audits : un JSON par audit et un dossier `<id>.assets/` pour ses captures. Ignoré par git. Un chemin relatif part du dossier courant. |
 | `AUDITR_PORT` | `4318` | port |
 | `AUDITR_HOST` | `127.0.0.1` | interface d'écoute. Il n'y a pas d'authentification : en local, seuls `localhost` et `127.0.0.1` sont acceptés (protection contre le DNS rebinding). |
 
@@ -28,7 +29,7 @@ Les fichiers de configuration sont à la racine du dépôt, une fois le serveur 
 | `get_criterion` (texte officiel, tests, glossaire, WCAG, règles axe candidates, statuts) | `create_audit`, `add_sample_item` | `propose_finding` |
 | `search_criteria`, `get_glossary_term` | `next_to_evaluate`, `get_audit_criterion` | `start_scan`, `get_scan` (axe-core, tâche de fond) |
 | | `get_capture` (l'image de la page, que l'IA peut regarder) | `defer_to_human` (ce que l'agent ne peut pas tester, et l'outil qui lui manquerait) |
-| | | `list_missing_tools` |
+| | | `list_missing_tools`, `get_deliverables` (lecture seule, audit finalisé) |
 
 **Inspection** : `inspect_open`, `inspect_collect`, `inspect_accessibility_tree`, `inspect_keyboard`, `inspect_variant`, `inspect_query`, `inspect_evaluate`, `inspect_act`, `inspect_screenshot`, `inspect_save_capture`, `inspect_goto`, `inspect_close`. Voir [scan](../scan/README.md).
 
@@ -46,10 +47,14 @@ GET    /api/referentials/:ref/criteria/:id       GET  /api/referentials/:ref/glo
 GET    /api/audits                     POST   /api/audits
 GET    /api/audits/:id                 PATCH  /api/audits/:id          DELETE /api/audits/:id
 GET    /api/audits/:id/summary         GET    /api/audits/:id/remaining?sampleId=&limit=
+GET    /api/audits/:id/board           (vue de l'interface : statut effectif et propositions par critère × page, état de finalisation)
+GET    /api/audits/:id/deliverables    (audit finalisé seulement, 409 sinon : taux, quick wins, rapport et déclaration)
+GET    /api/audits/:id/deliverables/rapport.md | declaration.md   (téléchargement Markdown)
 GET    /api/audits/:id/criteria/:cid
 POST   /api/audits/:id/sample          PATCH/DELETE /api/audits/:id/sample/:sid
 POST   /api/audits/:id/results         (objet ou tableau)
 POST   /api/audits/:id/results/:rid/review
+POST   /api/audits/:id/results/review      { ids, decision, by }   (revue par lot, une écriture ; ignore ce qui est déjà revu)
 POST   /api/audits/:id/findings        PATCH/DELETE /api/audits/:id/findings/:fid
 POST   /api/audits/:id/findings/:fid/review
 

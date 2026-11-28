@@ -79,6 +79,33 @@ export const Result = z.object({
 export type Result = z.infer<typeof Result>;
 
 /**
+ * Ce qui empêche l'agent de conclure. « Ça demande un jugement » n'en fait
+ * pas partie : juger est le travail de l'agent, valider celui de l'humain.
+ */
+export const Blocker = z.enum([
+  /** Le test aurait un effet réel hors de la page (envoi d'un formulaire, achat, création de compte). */
+  'side-effect',
+  /** Il faut un accès que l'agent n'a pas (connexion, données de test). */
+  'access',
+  /** Le critère porte sur des pages pas encore examinées (comparaison entre pages). */
+  'scope',
+  /** La restitution réelle par un lecteur d'écran est en jeu et ne se prédit pas depuis l'arbre d'accessibilité. */
+  'assistive-tech',
+  /** Aucun instrument ne permet le test : `missingTool` dit lequel il faudrait. */
+  'instrument',
+]);
+export type Blocker = z.infer<typeof Blocker>;
+
+/** Une tentative de l'agent avant de passer la main. */
+export const Attempt = z.object({
+  /** L'instrument ou la démarche (inspect_screenshot, inspect_act hover + Échap, validateur HTML…). */
+  instrument: z.string().min(1),
+  /** Ce qu'il a donné, et pourquoi ça ne suffit pas. */
+  outcome: z.string().min(1),
+});
+export type Attempt = z.infer<typeof Attempt>;
+
+/**
  * Passage de main : l'agent a examiné un critère et déclare ce qu'il ne peut
  * pas trancher lui-même. C'est le résultat explicite de la question « puis-je
  * tester ce critère ? » quand la réponse est non, ou « en partie ».
@@ -94,6 +121,10 @@ export const Handoff = z.object({
   coverage: z.enum(['none', 'partial']),
   /** Pourquoi l'agent ne peut pas conclure. */
   reason: z.string().min(1),
+  /** Nature de l'obstacle (absent sur les passages de main enregistrés avant son introduction). */
+  blocker: Blocker.optional(),
+  /** Ce que l'agent a essayé avant de passer la main. */
+  tried: z.array(Attempt).default([]),
   /** Ce que l'humain doit vérifier, concrètement. */
   humanCheck: z.string().min(1),
   /** L'outil qui lui permettrait de tester, s'il l'avait. */
@@ -153,6 +184,39 @@ export const Finding = z.object({
 });
 export type Finding = z.infer<typeof Finding>;
 
+/**
+ * Informations de la déclaration d'accessibilité que l'audit ne peut pas
+ * calculer (modèle DINUM). Tout est facultatif : la déclaration générée
+ * laisse un champ à compléter, entre crochets, pour ce qui manque.
+ */
+export const DeclarationInfo = z.object({
+  /** Organisme responsable (« [Nom de l'organisme] s'engage à… »). */
+  organisation: z.string().optional(),
+  /** Nom du service déclaré (site, application). Par défaut, le nom de l'audit. */
+  service: z.string().optional(),
+  url: z.string().optional(),
+  /** Qui a réalisé l'audit (interne, ou nom du prestataire). */
+  auditor: z.string().optional(),
+  /** Liens vers le schéma pluriannuel et le plan d'action de l'année. */
+  multiYearPlanUrl: z.string().optional(),
+  actionPlanUrl: z.string().optional(),
+  technologies: z.array(z.string()).default([]),
+  /** Combinaisons agent utilisateur + technologie d'assistance utilisées par l'humain. */
+  testEnvironment: z.array(z.string()).default([]),
+  /** Outils en plus de ceux que l'audit connaît (axe-core, Chromium…). */
+  extraTools: z.array(z.string()).default([]),
+  /** Dérogations pour charge disproportionnée, et contenus non soumis à l'obligation. */
+  derogations: z.array(z.string()).default([]),
+  exemptions: z.array(z.string()).default([]),
+  contactEmail: z.string().optional(),
+  contactFormUrl: z.string().optional(),
+  contactPageUrl: z.string().optional(),
+  /** Date d'établissement (AAAA-MM-JJ). Par défaut, la date du dernier résultat. */
+  establishedOn: z.string().optional(),
+  updatedOn: z.string().optional(),
+});
+export type DeclarationInfo = z.infer<typeof DeclarationInfo>;
+
 export const Audit = z.object({
   schemaVersion: z.literal(1),
   id: z.string(),
@@ -168,6 +232,7 @@ export const Audit = z.object({
   findings: z.array(Finding).default([]),
   captures: z.array(Capture).default([]),
   handoffs: z.array(Handoff).default([]),
+  declaration: DeclarationInfo.optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -209,7 +274,20 @@ export const ScanInput = z.object({
 });
 export type ScanInput = z.input<typeof ScanInput>;
 
-export const HandoffInput = Handoff.omit({ id: true, closed: true, createdAt: true }).partial({ evidence: true });
+/**
+ * Un passage de main est un dernier recours : l'agent doit dire ce qu'il a
+ * essayé et ce qui l'arrête, et nommer l'outil manquant quand c'est un instrument.
+ */
+export const HandoffInput = Handoff.omit({ id: true, closed: true, createdAt: true })
+  .partial({ evidence: true })
+  .extend({
+    blocker: Blocker,
+    tried: z.array(Attempt).min(1, 'Dis ce que tu as essayé avant de passer la main (au moins un instrument)'),
+  })
+  .refine((h) => h.blocker !== 'instrument' || !!h.missingTool, {
+    message: 'Un obstacle « instrument » doit nommer l’outil manquant (missingTool)',
+    path: ['missingTool'],
+  });
 export type HandoffInput = z.input<typeof HandoffInput>;
 
 export const ReviewInput = z.object({

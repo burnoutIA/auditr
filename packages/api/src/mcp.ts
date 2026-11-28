@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { AuditError, Evidence, Severity, type AuditService } from '@auditr/core';
+import { Attempt, AuditError, Blocker, Evidence, Severity, type AuditService } from '@auditr/core';
 import { listReferentials } from '@auditr/referentiels';
 import { z } from 'zod';
 import type { ScanJobs } from './scans.ts';
@@ -25,12 +25,21 @@ Démarche : une passe par critère restant
    - Oui : teste-le et propose_results.
    - En partie : propose ce que tu as établi, puis defer_to_human (coverage "partial") pour le reste.
    - Non : defer_to_human (coverage "none") avec la raison et ce que l'humain doit vérifier, concrètement.
-   Quand tu passes la main, demande-toi aussi « Quel outil me permettrait de le tester si je l'avais ? » et décris-le dans missingTool.
+   Un critère qui demande un jugement se range dans « Oui » : juge, propose avec une confiance honnête, l'humain validera.
+   defer_to_human exige ce que tu as essayé (tried) et la nature de l'obstacle (blocker). Si l'obstacle est un instrument manquant, décris l'outil dans missingTool.
 4. Continue jusqu'à ce que next_to_evaluate soit vide.
+
+Avant de passer la main, épuise tes moyens
+- « Ça demande un jugement » n'est pas une raison de passer la main. Juger, c'est ton travail : un auditeur tranche la hiérarchie des titres, la pertinence d'une alternative ou d'un regroupement de champs à partir de ce que tu vois. Propose, avec une confiance honnête, et dis dans le commentaire ce qui reste à confirmer.
+- Regarde la page : inspect_screenshot (page ou élément) montre ce que voit l'utilisateur.
+- Agis sur la page : inspect_act survole, change une option, presse des touches (Échap, lettres seules), tabule pas à pas.
+- Lis le code : inspect_evaluate donne le DOM, document.styleSheets (règles CSS déclarées), et fetch(location.href) le code source, que tu peux valider. Avec un terminal, tu peux aussi télécharger la page et la passer à un validateur local.
+- Ne fais rien qui ait un effet réel hors de la page : ne soumets pas un vrai formulaire (envoi de message, commande, compte). C'est une bonne raison de passer la main pour la partie qui en dépend.
+- missingTool : seulement quand aucun de ces moyens ne permet le test (ex. suivre le focus dans un cadre d'une autre origine).
 
 Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angular, React…).
 - inspect_collect : inventaires (images avec vignettes, liens, formulaires, titres, structure, tableaux, cadres, langues, médias), chacun avec ce que le navigateur expose aux technologies d'assistance (ax).
-- inspect_accessibility_tree : l'arbre d'accessibilité calculé par le navigateur (rôles, noms, états), c'est-à-dire ce que reçoivent les lecteurs d'écran. À partir de lui et du code, prédis la restitution par NVDA, JAWS, VoiceOver et TalkBack, et signale les écarts connus entre lecteurs. Si la prédiction est incertaine (composant riche, région live, comportement propre à un lecteur), dis-le et passe la main.
+- inspect_accessibility_tree : l'arbre d'accessibilité calculé par le navigateur (rôles, noms, états), c'est-à-dire ce que reçoivent les lecteurs d'écran. À partir de lui et du code, prédis la restitution par NVDA, JAWS, VoiceOver et TalkBack, et signale les écarts connus entre lecteurs. Si la prédiction est incertaine, propose avec une confiance basse et dis ce qui l'est ; ne passe la main (blocker « assistive-tech ») que si le résultat dépend d'un comportement propre à un lecteur que l'arbre ne permet pas de prédire.
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
 - inspect_variant : 320 px, zoom 200 %, espacements du texte, sans feuilles de style.
 - inspect_query, inspect_evaluate (JavaScript dans la page), inspect_act (cliquer, survoler, remplir…), inspect_screenshot.
@@ -53,7 +62,8 @@ async function run(fn: () => Promise<unknown> | unknown) {
   try {
     return text(await fn());
   } catch (e) {
-    if (e instanceof AuditError || e instanceof z.ZodError) return fail(e.message);
+    if (e instanceof AuditError) return fail(e.message);
+    if (e instanceof z.ZodError) return fail(e.issues.map((i) => (i.path.length ? `${i.path.join('.')} : ${i.message}` : i.message)).join('\n'));
     throw e;
   }
 }
@@ -296,7 +306,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     {
       title: 'Passer la main à un humain',
       description:
-        "À utiliser quand tu ne peux pas tester un critère (coverage « none ») ou seulement en partie (« partial », après avoir proposé ce que tu as établi). Dis pourquoi, ce que l'humain doit vérifier concrètement et, si tu en vois un, l'outil qui te permettrait de le tester.",
+        "Dernier recours, quand aucun de tes instruments ne permet de conclure. « Ça demande un jugement » n'est pas une raison : juge et propose (propose_results) avec une confiance honnête. Avant d'appeler cet outil, essaie la capture (inspect_screenshot), l'action sur la page (inspect_act : survol, Échap, touches, options) et le code (inspect_evaluate : DOM, document.styleSheets, code source). Indique ce que tu as essayé (tried), la nature de l'obstacle (blocker), pourquoi tu ne peux pas conclure et ce que l'humain doit vérifier concrètement.",
       inputSchema: {
         auditId: z.string(),
         agent: z.string(),
@@ -304,6 +314,13 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
         testId: z.string().optional(),
         sampleId: z.string().optional().describe('Absent : vaut pour tout l’échantillon'),
         coverage: z.enum(['none', 'partial']),
+        blocker: Blocker.describe(
+          "side-effect : le test aurait un effet réel hors de la page (envoi, achat, compte) ; access : connexion ou données de test manquantes ; scope : d'autres pages à examiner d'abord ; assistive-tech : restitution propre à un lecteur d'écran, imprévisible depuis l'arbre ; instrument : aucun instrument ne le permet (missingTool obligatoire)",
+        ),
+        tried: z
+          .array(Attempt)
+          .min(1)
+          .describe('Ce que tu as essayé avant de passer la main : instrument et ce qu’il a donné'),
         reason: z.string().min(1),
         humanCheck: z.string().min(1),
         missingTool: z.object({ name: z.string().min(1), description: z.string().min(1) }).optional(),
@@ -311,6 +328,17 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
       },
     },
     ({ auditId, agent, ...h }) => run(() => service.addHandoff(auditId, { ...h, author: { origin: 'ai', name: agent } })),
+  );
+
+  server.registerTool(
+    'get_deliverables',
+    {
+      title: 'Livrables d’un audit finalisé',
+      description:
+        "Rapport de restitution (taux, quick wins, non-conformités) et déclaration d'accessibilité (modèle DINUM), en Markdown. Seulement pour un audit finalisé : plus aucun point non testé ni proposition en attente ; sinon, l'erreur dit ce qui manque. Lecture seule.",
+      inputSchema: { auditId: z.string() },
+    },
+    ({ auditId }) => run(() => service.getDeliverables(auditId)),
   );
 
   server.registerTool(

@@ -6,10 +6,12 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @auditr/api",
+    "dev": "tsx scripts/dev.ts",
     "start": "npm start -w @auditr/api",
     "test": "npm test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:api": "npm run dev -w @auditr/api",
+    "dev:ui": "npm run dev -w @auditr/ui"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

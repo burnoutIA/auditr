@@ -3,6 +3,7 @@ import {
   AddSampleInput,
   AuditError,
   CreateAuditInput,
+  DeclarationInfo,
   FindingInput,
   RecordResultInput,
   ReviewInput,
@@ -52,6 +53,7 @@ const PatchAudit = z.object({
   description: z.string().optional(),
   targetLevel: z.enum(['A', 'AA', 'AAA']).optional(),
   criteriaSubset: z.array(z.string()).optional(),
+  declaration: DeclarationInfo.optional(),
 });
 
 async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
@@ -133,6 +135,18 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
     return c.body(null, 204);
   });
   app.get('/api/audits/:id/summary', async (c) => c.json(await service.getSummary(c.req.param('id'))));
+  app.get('/api/audits/:id/board', async (c) => c.json(await service.getBoard(c.req.param('id'))));
+  // Livrables d'un audit finalisé (409 sinon, avec ce qui manque).
+  app.get('/api/audits/:id/deliverables', async (c) => c.json(await service.getDeliverables(c.req.param('id'))));
+  app.get('/api/audits/:id/deliverables/:doc{(rapport|declaration)\\.md}', async (c) => {
+    const id = c.req.param('id');
+    const d = await service.getDeliverables(id);
+    const doc = c.req.param('doc').replace(/\.md$/, '');
+    return c.body(doc === 'rapport' ? d.report : d.declaration, 200, {
+      'content-type': 'text/markdown; charset=utf-8',
+      'content-disposition': `attachment; filename="${doc === 'rapport' ? 'rapport-audit' : 'declaration-accessibilite'}-${id}.md"`,
+    });
+  });
   app.get('/api/audits/:id/remaining', async (c) =>
     c.json(
       await service.remaining(c.req.param('id'), {
@@ -162,6 +176,11 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
     const input = await body(c, z.union([RecordResultInput, z.array(RecordResultInput).min(1)]));
     const created = await service.recordResults(c.req.param('id'), Array.isArray(input) ? input : [input]);
     return c.json(Array.isArray(input) ? created : created[0], 201);
+  });
+  // Revue par lot (« tout valider »), en une seule écriture.
+  app.post('/api/audits/:id/results/review', async (c) => {
+    const { ids, ...review } = await body(c, ReviewInput.extend({ ids: z.array(z.string()).min(1).max(1000) }));
+    return c.json(await service.reviewResults(c.req.param('id'), ids, review));
   });
   app.post('/api/audits/:id/results/:resultId/review', async (c) =>
     c.json(await service.reviewResult(c.req.param('id'), c.req.param('resultId'), await body(c, ReviewInput))),

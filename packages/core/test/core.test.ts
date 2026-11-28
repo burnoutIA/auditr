@@ -76,11 +76,50 @@ describe('RGAA : taux', () => {
     expect(s.global.counts.pass).toBe(1);
     expect(s.global.counts.fail).toBe(1);
     expect(s.global.rate).toBe(0.5);
-    // Accueil : 1 C / 1 NC → 50 % ; Contact : 1 C (NA exclu) → 100 % ; moyenne 75 %.
+    // Accueil : 1 C / 1 NC → 50 % ; Contact : 1 C (NA exclu) → 100 %.
     expect(s.bySample.map((p) => p.rate)).toEqual([0.5, 1]);
+    // 1.1 et 1.2 sont évalués sur les deux pages : moyenne de 50 % et 100 %.
     expect(s.average).toBe(0.75);
+    expect(s.global.criteria).toEqual({ complete: 2, total: 106 });
     expect(s.provisional).toBe(true);
     expect(s.progress).toEqual({ evaluated: 4, total: 212 });
+  });
+
+  it('en cours d’audit, ne compte que ce qui est complet ; une fois fini, rejoint la méthode officielle', async () => {
+    const { audit, home, contact } = await rgaaAudit();
+    const crits = getReferential('rgaa').criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
+    // Accueil entièrement évaluée : 1.2 NC, tout le reste C.
+    await service.recordResults(
+      audit.id,
+      crits.map((c) => ({ criterionId: c.id, sampleId: home, status: c.id === '1.2' ? 'NC' : 'C', author: alice })),
+    );
+    // Contact : seulement 1.1 (C) et 1.3 (NC).
+    await service.recordResults(audit.id, [
+      { criterionId: '1.1', sampleId: contact, status: 'C', author: alice },
+      { criterionId: '1.3', sampleId: contact, status: 'NC', author: alice },
+    ]);
+    let s = (await service.getSummary(audit.id)).scores as ConformityScores;
+    // Agrégation officielle : 1.1 C, 1.2 et 1.3 NC, le reste NT → 33 %. 1.2 compte alors
+    // qu'il n'est pas évalué sur Contact, et les C de l'Accueil sont exclus : faussé vers le bas.
+    expect(s.global.counts).toMatchObject({ pass: 1, fail: 2 });
+    // Provisoire : seuls 1.1 (C partout) et 1.3 (NC sur Contact) sont complets → 50 %.
+    expect(s.global.criteria.complete).toBe(2);
+    expect(s.global.rate).toBe(0.5);
+    // Taux moyen sur ces mêmes critères : Accueil 100 % (1.1 et 1.3 C), Contact 50 %.
+    expect(s.averagePages).toBe(2);
+    expect(s.average).toBe(0.75);
+
+    // On termine Contact : les taux provisoires deviennent les taux officiels.
+    await service.recordResults(
+      audit.id,
+      crits.filter((c) => !['1.1', '1.3'].includes(c.id)).map((c) => ({ criterionId: c.id, sampleId: contact, status: 'C', author: alice })),
+    );
+    s = (await service.getSummary(audit.id)).scores as ConformityScores;
+    expect(s.provisional).toBe(false);
+    expect(s.global.criteria.complete).toBe(crits.length);
+    expect(s.global.rate).toBe(s.global.counts.pass / (s.global.counts.pass + s.global.counts.fail));
+    expect(s.global.counts.fail).toBe(2);
+    expect(s.averagePages).toBe(2);
   });
 
   it('déduit le statut du critère de ses tests', async () => {
@@ -338,6 +377,24 @@ describe('scans', () => {
     expect((await service.getSummary(audit.id)).pending).toBe(0);
   });
 
+  it('ne repropose pas ce qui a déjà été évalué', async () => {
+    const { audit, home } = await rgaaAudit();
+    const first = await service.recordScan(audit.id, { sampleId: home, capture: capture(1), results: [nc('1.1', '1.1.1'), nc('3.2')] });
+    // 1.1.1 validé ; 3.2 rejeté (ne compte pas) ; 8.1 posé à la main sur le critère entier.
+    await service.reviewResult(audit.id, first.results[0].id, { decision: 'validated', by: alice });
+    await service.reviewResult(audit.id, first.results[1].id, { decision: 'rejected', by: alice });
+    await service.recordResult(audit.id, { criterionId: '8.1', sampleId: home, status: 'C', author: alice });
+
+    const again = await service.recordScan(audit.id, {
+      sampleId: home,
+      capture: capture(2),
+      results: [nc('1.1', '1.1.1'), nc('3.2'), nc('8.1'), nc('1.2', '1.2.1')],
+    });
+    expect(again.alreadyDone).toBe(2); // 1.1.1 (validé) et 8.1 (humain, critère entier)
+    expect(again.results.map((r) => r.testId ?? r.criterionId)).toEqual(['3.2', '1.2.1']);
+    expect((await service.getSummary(audit.id)).pending).toBe(2);
+  });
+
   it("refuse un scan qui ne vient pas d'un outil", async () => {
     const { audit, home } = await rgaaAudit();
     await expect(service.recordScan(audit.id, { sampleId: home, capture: { ...capture(), tool: claude } })).rejects.toThrow(/outil/);
@@ -365,6 +422,8 @@ describe('passages de main', () => {
       criterionId: '13.7',
       author: claude,
       coverage: 'none',
+      blocker: 'instrument',
+      tried: [{ instrument: 'inspect_screenshot', outcome: 'une image fixe ne montre pas les flashs' }],
       reason: 'Les flashs se jugent sur la vidéo en mouvement ; je ne vois que des images fixes.',
       humanCheck: 'Lire la vidéo d’accueil et compter les flashs par seconde.',
       missingTool: { name: 'Analyse de flashs vidéo', description: 'Mesurer la fréquence des flashs (PEAT)' },
@@ -372,7 +431,7 @@ describe('passages de main', () => {
     expect(h.id).toMatch(/^h_/);
 
     // Le même agent reformule : la déclaration est remplacée, pas dupliquée.
-    await service.addHandoff(audit.id, { criterionId: '13.7', author: claude, coverage: 'none', reason: 'idem', humanCheck: 'idem' });
+    await service.addHandoff(audit.id, { criterionId: '13.7', author: claude, coverage: 'none', blocker: 'assistive-tech', tried: [{ instrument: 'inspect_screenshot', outcome: 'image fixe' }], reason: 'idem', humanCheck: 'idem' });
     expect((await service.getAudit(audit.id)).handoffs).toHaveLength(1);
     expect((await service.getSummary(audit.id)).handoffs).toBe(1);
 
@@ -388,18 +447,123 @@ describe('passages de main', () => {
     const b = await service.createAudit({ name: 'Autre', referential: 'rgaa', sample: [{ name: 'P' }] });
     const tool = { name: 'Lecteur d’écran réel', description: 'Piloter NVDA et lire ses annonces' };
     for (const [id, crit] of [[a.audit.id, '7.1'], [b.id, '7.5'], [b.id, '7.1']] as const) {
-      await service.addHandoff(id, { criterionId: crit, author: claude, coverage: 'partial', reason: 'r', humanCheck: 'h', missingTool: tool });
+      await service.addHandoff(id, { criterionId: crit, author: claude, coverage: 'partial', blocker: 'instrument', tried: [{ instrument: 'inspect_screenshot', outcome: 'image fixe' }], reason: 'r', humanCheck: 'h', missingTool: tool });
     }
     const list = await service.missingTools();
     expect(list[0]).toMatchObject({ name: tool.name, count: 3, criteria: ['rgaa:7.1', 'rgaa:7.5'] });
   });
 
+  it('exige ce que l’agent a essayé et la nature de l’obstacle', async () => {
+    const { audit } = await rgaaAudit();
+    const base = { criterionId: '9.1', author: claude, coverage: 'none' as const, reason: 'r', humanCheck: 'h' };
+    // Sans tentative ni obstacle : refusé.
+    await expect(service.addHandoff(audit.id, base as never)).rejects.toThrow();
+    await expect(service.addHandoff(audit.id, { ...base, blocker: 'scope', tried: [] })).rejects.toThrow(/essayé/);
+    // « Ça demande un jugement » n'est pas un obstacle.
+    await expect(service.addHandoff(audit.id, { ...base, blocker: 'judgment' as never, tried: [{ instrument: 'x', outcome: 'y' }] })).rejects.toThrow();
+    // Un instrument manquant doit être nommé.
+    await expect(service.addHandoff(audit.id, { ...base, blocker: 'instrument', tried: [{ instrument: 'x', outcome: 'y' }] })).rejects.toThrow(/missingTool/);
+    const ok = await service.addHandoff(audit.id, { ...base, blocker: 'scope', tried: [{ instrument: 'inspect_collect structure', outcome: 'une seule page examinée' }] });
+    expect(ok).toMatchObject({ blocker: 'scope', tried: [{ instrument: 'inspect_collect structure' }] });
+  });
+
   it('refuse un passage de main humain et permet à un humain de le clore', async () => {
     const { audit } = await rgaaAudit();
-    await expect(service.addHandoff(audit.id, { criterionId: '1.1', author: alice, coverage: 'none', reason: 'r', humanCheck: 'h' })).rejects.toThrow(/agent/);
-    const h = await service.addHandoff(audit.id, { criterionId: '1.1', author: claude, coverage: 'none', reason: 'r', humanCheck: 'h' });
+    await expect(service.addHandoff(audit.id, { criterionId: '1.1', author: alice, coverage: 'none', blocker: 'access', tried: [{ instrument: 'inspect_screenshot', outcome: 'image fixe' }], reason: 'r', humanCheck: 'h' })).rejects.toThrow(/agent/);
+    const h = await service.addHandoff(audit.id, { criterionId: '1.1', author: claude, coverage: 'none', blocker: 'access', tried: [{ instrument: 'inspect_screenshot', outcome: 'image fixe' }], reason: 'r', humanCheck: 'h' });
     const closed = await service.closeHandoff(audit.id, h.id, { origin: 'human', name: 'Alice' });
     expect(closed.closed?.by.name).toBe('Alice');
     expect((await service.getSummary(audit.id)).handoffs).toBe(0);
+  });
+});
+
+describe('livrables', () => {
+  async function finished() {
+    const { audit, home, contact } = await rgaaAudit();
+    const crits = getReferential('rgaa').criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
+    const status = (id: string, page: 'home' | 'contact') => {
+      if (id === '1.2') return 'NC'; // même défaut sur les deux pages : gabarit
+      if (id === '1.3') return page === 'home' ? 'NC' : 'C'; // une seule page en cause
+      if (id === '2.1') return page === 'home' ? 'NC' : 'NC'; // NC partout, mais éléments différents
+      if (id.startsWith('4.')) return 'NA';
+      return 'C';
+    };
+    const sel = (id: string, page: 'home' | 'contact') =>
+      id === '1.2' ? '#logo' : id === '2.1' ? (page === 'home' ? 'iframe.map' : 'iframe.video') : `#x-${id}`;
+    await service.recordResults(
+      audit.id,
+      (['home', 'contact'] as const).flatMap((page) =>
+        crits.map((c) => ({
+          criterionId: c.id,
+          sampleId: page === 'home' ? home : contact,
+          status: status(c.id, page),
+          author: alice,
+          comment: status(c.id, page) === 'NC' ? `Défaut ${c.id} sur ${page}` : undefined,
+          evidence: [{ kind: 'selector' as const, value: sel(c.id, page) }],
+        })),
+      ),
+    );
+    return { audit, home, contact };
+  }
+
+  it('ne produit rien tant que l’audit n’est pas finalisé, et dit ce qui manque', async () => {
+    const { audit, home } = await rgaaAudit();
+    await service.recordResult(audit.id, { criterionId: '1.1', sampleId: home, status: 'C', author: alice });
+    await expect(service.getDeliverables(audit.id)).rejects.toThrow(/non testé/);
+    const board = await service.getBoard(audit.id);
+    expect(board.readiness.ready).toBe(false);
+    expect(board.readiness.untested).toBe(211);
+  });
+
+  it('propose les quick wins : gabarit d’abord, puis une seule page', async () => {
+    const { audit } = await finished();
+    // Point non testé masqué par une NC ailleurs : le taux reste provisoire.
+    const partial = await rgaaAudit();
+    await service.recordResult(partial.audit.id, { criterionId: '1.1', sampleId: partial.home, status: 'NC', author: alice });
+    expect(((await service.getSummary(partial.audit.id)).scores as ConformityScores).provisional).toBe(true);
+    expect(((await service.getSummary(audit.id)).scores as ConformityScores).provisional).toBe(false);
+
+    // Une proposition en attente bloque aussi les livrables.
+    await service.recordResult(audit.id, { criterionId: '8.1', sampleId: audit.sample[0].id, status: 'NC', author: claude });
+    await expect(service.getDeliverables(audit.id)).rejects.toThrow(/en attente/);
+    const pending = (await service.getAudit(audit.id)).results.find((r) => r.review.state === 'proposed')!;
+    await service.reviewResult(audit.id, pending.id, { decision: 'rejected', by: alice });
+
+    const d = await service.getDeliverables(audit.id);
+    expect(d.readiness.ready).toBe(true);
+    expect(d.nonConformities.map((n) => n.criterionId)).toEqual(['1.2', '1.3', '2.1']);
+    expect(d.quickWins.map((w) => [w.criterionId, w.kind])).toEqual([
+      ['1.2', 'template'],
+      ['2.1', 'template'],
+      ['1.3', 'one-page'],
+    ]);
+    // 1.2 : même élément sur les deux pages ; 2.1 : éléments différents.
+    expect(d.quickWins[0].sameElement).toEqual(['#logo']);
+    expect(d.quickWins[1].sameElement).toEqual([]);
+    // Corriger un gabarit fait gagner plus sur le taux moyen qu'une seule page.
+    expect(d.quickWins[0].gain.average).toBeGreaterThan(d.quickWins[2].gain.average);
+    expect(d.quickWins[0].gain.global).toBeCloseTo(d.quickWins[2].gain.global);
+    expect(d.conformity).toBe('partielle');
+    expect(d.report).toContain('Corriger une fois, gagner partout');
+    expect(d.report).toContain('Une seule page en cause');
+  });
+
+  it('rédige la déclaration selon le modèle, avec des champs à compléter', async () => {
+    const { audit } = await finished();
+    let d = await service.getDeliverables(audit.id);
+    expect(d.declaration).toContain('[Nom de l’organisme] s’engage à rendre Site de la mairie accessible');
+    expect(d.declaration).toContain('est **partiellement conforme**');
+    expect(d.declaration).toContain('Critère 1.2');
+    expect(d.declaration).toContain('Libre réponse 71120');
+    expect(d.declaration).toContain('- Accueil : https://example.org/');
+
+    await service.updateAudit(audit.id, {
+      declaration: { organisation: 'Mairie de Test', auditor: 'Camille Martin (interne)', contactEmail: 'mairie@example.org', technologies: ['HTML5'], testEnvironment: ['Firefox 128 et NVDA 2024.4'], extraTools: [], derogations: [], exemptions: [] },
+    });
+    d = await service.getDeliverables(audit.id);
+    expect(d.declaration).toContain('Mairie de Test s’engage à rendre');
+    expect(d.declaration).toContain('réalisé par Camille Martin (interne)');
+    expect(d.declaration).toContain('- Firefox 128 et NVDA 2024.4');
+    expect(d.declaration).not.toContain('[Nom de l’organisme]');
   });
 });

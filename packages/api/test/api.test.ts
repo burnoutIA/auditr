@@ -110,6 +110,79 @@ describe('REST', () => {
     expect(events.map((e) => e.type)).toEqual(['created', 'updated', 'updated']);
   });
 
+  it('donne la planche : statut effectif et propositions en attente par critère et par page', async () => {
+    const audit = await createRgaa();
+    const sampleId = audit.sample[0].id;
+    await app.request(
+      `/api/audits/${audit.id}/results`,
+      json('POST', [
+        { criterionId: '1.1', sampleId, status: 'NC', author: { origin: 'ai', name: 'claude' }, confidence: 0.6 },
+        { criterionId: '3.1', sampleId, status: 'C', author: alice },
+      ]),
+    );
+    const board = await (await app.request(`/api/audits/${audit.id}/board`)).json();
+    expect(board.referential.shortName).toBe('RGAA');
+    expect(board.referential.themes.length).toBeGreaterThan(0);
+    const byId = Object.fromEntries(board.criteria.map((c: { id: string }) => [c.id, c]));
+    // La proposition de l'IA reste en attente : elle ne compte pas.
+    expect(byId['1.1']).toMatchObject({ overall: 'untested', pending: 1, pendingBySample: { [sampleId]: 1 } });
+    expect(byId['3.1']).toMatchObject({ overall: 'pass', bySample: { [sampleId]: 'pass' }, pending: 0 });
+    expect(board.summary.pending).toBe(1);
+  });
+
+  it('valide un lot de propositions en une écriture et ignore celles déjà revues', async () => {
+    const audit = await createRgaa();
+    const sampleId = audit.sample[0].id;
+    const ai = { origin: 'ai', name: 'claude' };
+    const created = await (
+      await app.request(
+        `/api/audits/${audit.id}/results`,
+        json('POST', [
+          { criterionId: '8.1', sampleId, status: 'C', author: ai, confidence: 0.95 },
+          { criterionId: '8.3', sampleId, status: 'C', author: ai, confidence: 0.9 },
+        ]),
+      )
+    ).json();
+    await app.request(`/api/audits/${audit.id}/results/${created[1].id}/review`, json('POST', { decision: 'rejected', by: alice }));
+    events.length = 0;
+    const res = await app.request(
+      `/api/audits/${audit.id}/results/review`,
+      json('POST', { ids: created.map((r: { id: string }) => r.id), decision: 'validated', by: alice }),
+    );
+    expect(res.status).toBe(200);
+    const out = await res.json();
+    expect(out.reviewed.map((r: { id: string }) => r.id)).toEqual([created[0].id]);
+    expect(out.skipped).toEqual([created[1].id]);
+    expect(events).toHaveLength(1);
+    // Un agent ne peut pas valider, même par lot.
+    const bot = await app.request(`/api/audits/${audit.id}/results/review`, json('POST', { ids: [created[0].id], decision: 'validated', by: ai }));
+    expect(bot.status).toBe(400);
+  });
+
+  it('ne sert les livrables qu’une fois l’audit finalisé, en JSON ou en Markdown à télécharger', async () => {
+    const audit = await createRgaa();
+    const sampleId = audit.sample[0].id;
+    const refused = await app.request(`/api/audits/${audit.id}/deliverables`);
+    expect(refused.status).toBe(409);
+    expect((await refused.json()).message).toMatch(/non testé/);
+
+    const ref = await (await app.request('/api/referentials/rgaa')).json();
+    const crits = ref.criteria.filter((c: { obsolete: boolean; level?: string }) => !c.obsolete && c.level !== 'AAA');
+    await app.request(
+      `/api/audits/${audit.id}/results`,
+      json('POST', crits.map((c: { id: string }) => ({ criterionId: c.id, sampleId, status: c.id === '1.1' ? 'NC' : 'C', author: alice }))),
+    );
+    const d = await (await app.request(`/api/audits/${audit.id}/deliverables`)).json();
+    expect(d.conformity).toBe('partielle');
+    expect(d.quickWins).toHaveLength(1);
+
+    const md = await app.request(`/api/audits/${audit.id}/deliverables/declaration.md`);
+    expect(md.headers.get('content-type')).toMatch(/markdown/);
+    expect(md.headers.get('content-disposition')).toMatch(/attachment; filename="declaration-accessibilite-/);
+    expect(await md.text()).toMatch(/^# Déclaration d’accessibilité/);
+    expect((await app.request(`/api/audits/${audit.id}/deliverables/autre.md`)).status).toBe(404);
+  });
+
   it('traduit les erreurs métier en codes HTTP', async () => {
     const audit = await createRgaa();
     expect((await app.request('/api/audits/inconnu-0000')).status).toBe(404);
@@ -193,6 +266,7 @@ describe('MCP', () => {
       'get_audit_criterion',
       'get_capture',
       'get_criterion',
+      'get_deliverables',
       'get_glossary_term',
       'get_scan',
       'inspect_accessibility_tree',
@@ -282,6 +356,8 @@ describe('MCP', () => {
           agent: 'claude',
           criterionId: '4.4',
           coverage: 'none',
+          blocker: 'instrument',
+          tried: [{ instrument: 'inspect_collect media', outcome: 'la vidéo est repérée, mais pas sa bande son' }],
           reason: 'Je ne peux pas écouter la bande son pour juger la pertinence des sous-titres.',
           humanCheck: 'Lire la vidéo et comparer les sous-titres au discours.',
           missingTool: { name: 'Transcription audio', description: 'Transcrire la piste son pour la comparer aux sous-titres' },
@@ -289,6 +365,12 @@ describe('MCP', () => {
       }),
     );
     expect(h.author).toEqual({ origin: 'ai', name: 'claude' });
+    // Sans tentative ni obstacle, l'outil refuse et explique.
+    const refused = await client.callTool({
+      name: 'defer_to_human',
+      arguments: { auditId: audit.id, agent: 'claude', criterionId: '9.1', coverage: 'none', reason: 'Juger la hiérarchie', humanCheck: 'Lire les titres' },
+    });
+    expect(refused.isError).toBe(true);
     const next = parse(await client.callTool({ name: 'next_to_evaluate', arguments: { auditId: audit.id, agent: 'claude', limit: 100 } }));
     expect(next.some((r: { criterionId: string }) => r.criterionId === '4.4')).toBe(false);
     const tools = parse(await client.callTool({ name: 'list_missing_tools', arguments: {} }));

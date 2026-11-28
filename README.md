@@ -20,7 +20,7 @@ packages/
   core/           ✅ modèle d'audit (échantillon, résultats, NC, preuves, revue) + calculs par norme
   scan/           ✅ axe-core (vérifications mécaniques) + instruments d'inspection pour l'agent
   api/            ✅ API REST + serveur MCP (HTTP) + flux temps réel, sur le même cœur
-  ui/             ⏳ interface (Vite), direction « Planche » + vue dense pour les auditeurs aguerris
+  ui/             ✅ interface (Vite + React) : « Planche » + « Grille », vue dense pour les auditeurs aguerris
 ```
 
 ## Démarrer
@@ -31,7 +31,8 @@ Prérequis : Node 22 ou plus récent.
 npm install
 npx playwright install --only-shell chromium   # navigateur du scan
 npm test
-npm run dev                              # API + MCP sur http://127.0.0.1:4318
+npm run dev                              # interface http://127.0.0.1:5173, API + MCP sur http://127.0.0.1:4318
+                                         # données dans audits/ à la racine (non suivi par git)
 npm run build -w @auditr/referentiels   # régénère data/ depuis sources/
 npm run fetch -w @auditr/referentiels   # met à jour sources/ depuis les sites officiels
 ```

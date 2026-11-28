@@ -18,6 +18,7 @@ import {
   type SampleItem,
 } from './model.ts';
 import { score, type Scores } from './scoring.ts';
+import { buildDeliverables, readiness, type Deliverables, type Readiness } from './deliverables.ts';
 import type { AuditStore } from './store.ts';
 
 export class AuditError extends Error {
@@ -51,6 +52,8 @@ export interface AuditSummary {
   /** Passages de main ouverts : points que l'agent laisse à un humain. */
   handoffs: number;
   scores: Scores;
+  /** Dernière capture des premiers éléments scannés (vignettes de l'interface). */
+  previews: { sampleId: string; captureId: string }[];
   updatedAt: string;
 }
 
@@ -61,6 +64,35 @@ export interface CriterionView {
   results: Result[];
   findings: Finding[];
   handoffs: Handoff[];
+}
+
+/** Ligne de la planche : un critère, son statut effectif et ce qui l'attend. */
+export interface BoardCriterion {
+  id: string;
+  number: string;
+  themeId: string;
+  title: string;
+  level?: string;
+  tests: { id: string; number: string }[];
+  overall: StatusKind;
+  /** Statut effectif par élément d'échantillon. */
+  bySample: Record<string, StatusKind>;
+  /** Propositions (outil / IA) en attente de revue, par élément d'échantillon. */
+  pendingBySample: Record<string, number>;
+  pending: number;
+  /** Passages de main encore ouverts. */
+  handoffs: number;
+  findings: number;
+}
+
+/** Tout ce dont l'interface a besoin pour afficher un audit, en une requête. */
+export interface BoardView {
+  audit: Audit;
+  referential: Pick<Referential, 'id' | 'version' | 'name' | 'shortName' | 'statuses' | 'themes' | 'defaultScope' | 'domain'>;
+  criteria: BoardCriterion[];
+  summary: AuditSummary;
+  /** Audit finalisé ? Les livrables ne sont proposés qu'à cette condition. */
+  readiness: Readiness;
 }
 
 export interface AuditEvent {
@@ -145,6 +177,66 @@ export class AuditService {
     };
   }
 
+  /** Vue d'ensemble d'un audit pour l'interface : statuts effectifs par critère et par élément. */
+  async getBoard(auditId: string): Promise<BoardView> {
+    const audit = await this.getAudit(auditId);
+    const ref = this.referentialOf(audit);
+    const { evaluation: ev } = this.evaluation(audit);
+    const openHandoffs = audit.handoffs.filter((h) => !h.closed);
+    const criteria = ev.criteria.map((c): BoardCriterion => {
+      const bySample: Record<string, StatusKind> = {};
+      const pendingBySample: Record<string, number> = {};
+      for (const s of audit.sample) {
+        bySample[s.id] = ev.bySample.get(s.id)?.get(c.id) ?? 'untested';
+        pendingBySample[s.id] = 0;
+      }
+      let pending = 0;
+      for (const r of ev.pending) {
+        if (r.criterionId !== c.id || !(r.sampleId in pendingBySample)) continue;
+        pendingBySample[r.sampleId]++;
+        pending++;
+      }
+      return {
+        id: c.id,
+        number: c.number,
+        themeId: c.themeId,
+        title: c.title,
+        level: c.level,
+        tests: c.tests.map((t) => ({ id: t.id, number: t.number })),
+        overall: ev.overall.get(c.id) ?? 'untested',
+        bySample,
+        pendingBySample,
+        pending,
+        handoffs: openHandoffs.filter((h) => h.criterionId === c.id).length,
+        findings: audit.findings.filter((f) => f.criterionIds.includes(c.id)).length,
+      };
+    });
+    const { id, version, name, shortName, statuses, themes, defaultScope, domain } = ref;
+    return {
+      audit,
+      referential: { id, version, name, shortName, statuses, themes, defaultScope, domain },
+      criteria,
+      summary: this.summarize(audit),
+      readiness: readiness(ev),
+    };
+  }
+
+  /**
+   * Livrables (rapport de restitution, déclaration d'accessibilité), seulement
+   * pour un audit finalisé : plus de point non testé, plus de proposition en attente.
+   */
+  async getDeliverables(auditId: string): Promise<Deliverables> {
+    const audit = await this.getAudit(auditId);
+    const ref = this.referentialOf(audit);
+    const { evaluation, scores } = this.evaluation(audit);
+    const ready = readiness(evaluation);
+    if (!ready.ready) throw new AuditError('conflict', `L’audit n’est pas finalisé : ${ready.blockers.join(' ; ')}.`);
+    if (scores.method !== 'rgaa' && scores.method !== 'raam') {
+      throw new AuditError('invalid', `Les livrables sont disponibles pour le RGAA et le RAAM ; ${ref.shortName} n’est pas encore pris en charge.`);
+    }
+    return buildDeliverables(audit, ref, evaluation, scores);
+  }
+
   /** Points restant à évaluer, dans l'ordre du référentiel. Sert de « fil » à l'IA comme à l'humain. */
   async remaining(auditId: string, opts: { sampleId?: string; limit?: number; agent?: string } = {}) {
     const audit = await this.getAudit(auditId);
@@ -205,7 +297,7 @@ export class AuditService {
 
   async updateAudit(
     id: string,
-    patch: Partial<Pick<Audit, 'name' | 'description' | 'targetLevel' | 'criteriaSubset'>>,
+    patch: Partial<Pick<Audit, 'name' | 'description' | 'targetLevel' | 'criteriaSubset' | 'declaration'>>,
   ): Promise<Audit> {
     return this.mutate(id, (audit, ref) => {
       if (patch.criteriaSubset) {
@@ -290,7 +382,17 @@ export class AuditService {
    * corrigé entre-temps disparaît de la revue. Ce qu'un humain a déjà validé
    * ou rejeté n'est pas touché.
    */
-  async recordScan(auditId: string, input: ScanInput, image?: Uint8Array): Promise<{ capture: Capture; results: Result[]; superseded: number }> {
+  /**
+   * Enregistre un scan : la capture, et les propositions de l'outil.
+   * - Les propositions encore en attente du même outil sur cette page sont remplacées (`superseded`).
+   * - Un point déjà évalué (résultat validé ou posé par un humain, sur le test ou sur le critère entier)
+   *   n'est pas reproposé : la proposition est ignorée et comptée dans `alreadyDone`.
+   */
+  async recordScan(
+    auditId: string,
+    input: ScanInput,
+    image?: Uint8Array,
+  ): Promise<{ capture: Capture; results: Result[]; superseded: number; alreadyDone: number }> {
     const data = ScanInput.parse(input);
     if (data.capture.tool.origin !== 'tool') throw new AuditError('invalid', 'Un scan est produit par un outil (origin "tool")');
     const captureId = shortId('c_', 6);
@@ -298,7 +400,9 @@ export class AuditService {
     let capture!: Capture;
     const results: Result[] = [];
     let superseded = 0;
+    let alreadyDone = 0;
     await this.mutate(auditId, (audit, ref) => {
+      const done = latestResults(audit);
       this.sampleOf(audit, data.sampleId);
       capture = { ...data.capture, id: captureId, sampleId: data.sampleId, image: imageName };
       audit.captures.push(capture);
@@ -310,6 +414,11 @@ export class AuditService {
       }
       for (const raw of data.results) {
         if (raw.author.origin !== 'tool') throw new AuditError('invalid', 'Les résultats d’un scan viennent de l’outil');
+        const point = { sampleId: data.sampleId, criterionId: raw.criterionId };
+        if (done.has(resultKey({ ...point, testId: raw.testId })) || done.has(resultKey(point))) {
+          alreadyDone++;
+          continue;
+        }
         const evidence = (raw.evidence ?? []).map((e) => (e.captureId === '$capture' ? { ...e, captureId } : e));
         results.push(this.addResult(audit, ref, { ...raw, sampleId: data.sampleId, evidence }));
       }
@@ -317,7 +426,7 @@ export class AuditService {
       // L'image est écrite avant le JSON qui la référence.
       if (image && imageName) await this.store.putAsset(auditId, imageName, image);
     });
-    return { capture, results, superseded };
+    return { capture, results, superseded, alreadyDone };
   }
 
   // ── Passages de main ─────────────────────────────────────────────────────
@@ -418,6 +527,31 @@ export class AuditService {
     return result;
   }
 
+  /**
+   * Revue d'un lot de propositions en une écriture (« tout valider »). Les
+   * résultats qui ne sont plus en attente (revus entre-temps) sont ignorés
+   * et listés dans `skipped` ; un identifiant inconnu fait échouer le lot.
+   */
+  async reviewResults(auditId: string, resultIds: string[], input: ReviewInput): Promise<{ reviewed: Result[]; skipped: string[] }> {
+    const review = this.parseReview(input);
+    const reviewed: Result[] = [];
+    const skipped: string[] = [];
+    await this.mutate(auditId, (audit) => {
+      const at = this.now().toISOString();
+      for (const id of new Set(resultIds)) {
+        const result = audit.results.find((r) => r.id === id);
+        if (!result) throw new AuditError('not_found', `Résultat introuvable : ${id}`);
+        if (result.review.state !== 'proposed') {
+          skipped.push(id);
+          continue;
+        }
+        result.review = { state: review.decision, by: review.by, at, comment: review.comment };
+        reviewed.push(result);
+      }
+    });
+    return { reviewed, skipped };
+  }
+
   async reviewResult(auditId: string, resultId: string, input: ReviewInput): Promise<Result> {
     const review = this.parseReview(input);
     let result!: Result;
@@ -504,6 +638,13 @@ export class AuditService {
       pending: evaluation.pending.length,
       handoffs: audit.handoffs.filter((h) => !h.closed).length,
       scores,
+      previews: audit.sample
+        .map((s) => {
+          const last = audit.captures.filter((c) => c.sampleId === s.id && c.image).sort((a, b) => b.takenAt.localeCompare(a.takenAt))[0];
+          return last && { sampleId: s.id, captureId: last.id };
+        })
+        .filter((p): p is { sampleId: string; captureId: string } => !!p)
+        .slice(0, 3),
       updatedAt: audit.updatedAt,
     };
   }

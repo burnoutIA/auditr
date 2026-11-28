@@ -1,0 +1,9 @@
+[
+  {
+    "name": "wcag.json",
+    "url": "https://www.w3.org/WAI/WCAG22/wcag.json",
+    "sha256": "b6bedebc86e96c4989722dd7ebb49eb604f8b832de04f7a570430c5ebee097e6",
+    "bytes": 516695,
+    "retrievedAt": "2026-11-27T18:32:34.014Z"
+  }
+]

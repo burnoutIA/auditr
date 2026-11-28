@@ -1,0 +1,42 @@
+[
+  {
+    "id": "rgaa",
+    "version": "4.1.2",
+    "shortName": "RGAA",
+    "name": "Référentiel général d'amélioration de l'accessibilité",
+    "domain": "accessibility",
+    "defaultScope": "page",
+    "criteria": 106,
+    "file": "rgaa.json"
+  },
+  {
+    "id": "wcag",
+    "version": "2.2",
+    "shortName": "WCAG",
+    "name": "Web Content Accessibility Guidelines",
+    "domain": "accessibility",
+    "defaultScope": "page",
+    "criteria": 86,
+    "file": "wcag.json"
+  },
+  {
+    "id": "raam",
+    "version": "1.1",
+    "shortName": "RAAM",
+    "name": "Référentiel d'évaluation de l'accessibilité des applications mobiles",
+    "domain": "accessibility",
+    "defaultScope": "screen",
+    "criteria": 108,
+    "file": "raam.json"
+  },
+  {
+    "id": "rgesn",
+    "version": "2024",
+    "shortName": "RGESN",
+    "name": "Référentiel général de l'écoconception des services numériques",
+    "domain": "ecodesign",
+    "defaultScope": "service",
+    "criteria": 78,
+    "file": "rgesn.json"
+  }
+]

@@ -1,0 +1,2031 @@
+{
+  "schemaVersion": 1,
+  "id": "rgesn",
+  "version": "2024",
+  "name": "Référentiel général de l'écoconception des services numériques",
+  "shortName": "RGESN",
+  "publisher": "Arcep / Arcom",
+  "domain": "ecodesign",
+  "lang": "fr",
+  "homepage": "https://www.arcep.fr/mes-demarches-et-services/entreprises/fiches-pratiques/referentiel-general-ecoconception-services-numeriques.html",
+  "license": {
+    "name": "Licence Ouverte 2.0",
+    "url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+  },
+  "sources": [
+    {
+      "name": "rgesn_2024_outil_declaration_ecoconception.xlsx",
+      "url": "https://www.arcep.fr/fileadmin/user_upload/nos-sujets/environnement/rgesn_2024_outil_declaration_ecoconception.xlsx",
+      "sha256": "709b8098f51b7f90144cd037bd75c526165cb452be9a42af31d4a48ee3e37d9a",
+      "retrievedAt": "2026-11-27T18:32:34.865Z"
+    }
+  ],
+  "defaultScope": "service",
+  "statuses": [
+    {
+      "code": "valide",
+      "label": "Validé",
+      "kind": "pass"
+    },
+    {
+      "code": "en-cours",
+      "label": "En cours",
+      "kind": "partial"
+    },
+    {
+      "code": "non-valide",
+      "label": "Non validé",
+      "kind": "fail"
+    },
+    {
+      "code": "non-applicable",
+      "label": "Non applicable",
+      "kind": "inapplicable"
+    },
+    {
+      "code": "a-evaluer",
+      "label": "À évaluer",
+      "kind": "untested"
+    }
+  ],
+  "scoring": {
+    "method": "rgesn",
+    "description": "Score d'avancement = Σ pondérations des critères validés / Σ pondérations des critères applicables (Prioritaire 1,5 · Recommandé 1,25 · Modéré 1). « En cours » compte 0."
+  },
+  "themes": [
+    {
+      "id": "1",
+      "number": "1",
+      "title": "Stratégie"
+    },
+    {
+      "id": "2",
+      "number": "2",
+      "title": "Spécifications"
+    },
+    {
+      "id": "3",
+      "number": "3",
+      "title": "Architecture"
+    },
+    {
+      "id": "4",
+      "number": "4",
+      "title": "Expérience et interface utilisateur"
+    },
+    {
+      "id": "5",
+      "number": "5",
+      "title": "Contenus"
+    },
+    {
+      "id": "6",
+      "number": "6",
+      "title": "Frontend"
+    },
+    {
+      "id": "7",
+      "number": "7",
+      "title": "Backend"
+    },
+    {
+      "id": "8",
+      "number": "8",
+      "title": "Hébergement"
+    },
+    {
+      "id": "9",
+      "number": "9",
+      "title": "Algorithmie"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "1.1",
+      "number": "1.1",
+      "themeId": "1",
+      "title": "Le service numérique a-t-il été évalué favorablement en termes d’utilité en tenant compte de ses impacts environnementaux ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Afficher dans la déclaration d’écoconception du service numérique comment a été évalué le service, par exemple dans quels objectifs de développement durable il s’inscrit, quelles sont les réponses apportées aux enjeux de limites planétaires ou autre référentiel utilisé (préciser lequel), et leur pertinence.\nUn service numérique valide ce critère s’il fait l’objet d’une étude visant à évaluer et justifier les impacts environnementaux et sociaux.",
+      "declarationTemplate": "Le service [à compléter] a été évalué favorablement en termes d’utilité en tenant compte de [référence : norme/standard/politique publique].\nEn effet, le service devrait permettre de : [à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.2",
+      "number": "1.2",
+      "themeId": "1",
+      "title": "Le service numérique a-t-il défini ses cibles utilisatrices, les besoins métiers et les attentes réelles des utilisateurs-cibles ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Pour valider ce critère, le profil des cibles utilisatrices ainsi que l’analyse des besoins métiers et des attentes des utilisateurs devraient être clairement renseignés dans la déclaration d’écoconception du service numérique ainsi que les choix effectués en ce sens.",
+      "declarationTemplate": "Les cibles utilisatrices du service [à compléter] ont été identifiées en procédant à [détailler la méthodologie].\nAinsi, les cibles utilisatrices du service sont [à détailler].\nEn cohérence, le service numérique répond à leurs besoins puisque présentant les fonctionnalités suivantes : [détailler en quoi les fonctionnalités du service répondent à la cible utilisatrice]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.3",
+      "number": "1.3",
+      "themeId": "1",
+      "title": "Le service numérique a-t-il au moins un référent identifié en écoconception numérique ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si un contact (nominal ou générique) est précisé dans la déclaration d’écoconception du service ou tout autre document public aisément accessible.",
+      "declarationTemplate": "Personnes référentes en écoconception numérique pour le service :\n- Nom(s) [à compléter]\n- Titre [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.4",
+      "number": "1.4",
+      "themeId": "1",
+      "title": "Le service numérique réalise-t-il régulièrement des revues pour s’assurer du respect de sa démarche d’écoconception ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Pour valider ce critère, il convient de mettre en œuvre une revue ou autoévaluation régulière appliquant ce référentiel et d’en rendre compte dans la déclaration d’écoconception du service. Des audits de performance et des tests de charge réguliers devront également être effectués.",
+      "declarationTemplate": "Pour ce faire, des audits réguliers sont réalisés tous les [à compléter] pour améliorer en continu la performance environnementale du service.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.5",
+      "number": "1.5",
+      "themeId": "1",
+      "title": "Le service numérique s’est-il fixé des objectifs en matière de réduction ou de limitation de ses propres impacts environnementaux ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si l’empreinte environnementale du service a été évaluée – avec une méthodologie reconnue, si possible une ACV (multicritère) évaluant les impacts du service sur tout son cycle de vie – et si le service s’est fixé des objectifs de réduction d’impact. Ces éléments doivent faire l’objet d’un suivi régulier et être renseignés dans un document public et auditable, par exemple la déclaration d’écoconception du service.",
+      "declarationTemplate": "L’empreinte environnementale du service [à compléter] a été évaluée le [renseigner la date de l’évaluation] en suivant la méthode de quantification d'impact [à compléter]. Ainsi, les indicateurs environnementaux suivants ont pu être calculés :\n- Empreinte carbone [à compléter]\n- Consommation d’énergie : [à compléter]\n- Consommation en ressources abiotiques minérales/métaux [à compléter]\n- Consommation en eau bleue : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.6",
+      "number": "1.6",
+      "themeId": "1",
+      "title": "Le service numérique collecte-t-il la donnée de façon responsable et raisonnée ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Pour l’ensemble des données collectées (y compris non personnelles), justifier dans la déclaration d’écoconception du service le besoin de cette collecte au regard des cibles utilisatrices du service (critère 1.2), la limitation de leur traitement et de la durée de conservation, et documenter les outils de recueil du consentement le cas échéant. En ce qui concerne les données personnelles, un renvoi pourra être fait au registre de traitements des données personnelles tel que prévu par le RGPD.\nNe pas collecter des métadonnées servant au profilage de l’utilisateur, sauf si cette collecte est essentielle aux besoins et cibles utilisatrices du service (critère 1.2) ou au fonctionnement de ce dernier, et si l’utilisateur a donné son consentement explicite et éclairé et qu’il peut désactiver cette collecte à tout moment. Le cas échéant, ces éléments devront être documentés dans la déclaration d’écoconception du service numérique.",
+      "declarationTemplate": "Le service numérique collecte des données afin de répondre aux besoins de [à compléter].\nIl ne comporte pas de collecte de métadonnées à des fins publicitaires / Il collecte des métadonnées à des fins publicitaires, sous réserve du consentement explicite et éclairé de l’utilisateur, puisqu’il s’agit d’une démarche essentielle pour les fonctionnalités suivantes [à compléter]\n[insérer un renvoi vers les mentions légales si pertinent]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.7",
+      "number": "1.7",
+      "themeId": "1",
+      "title": "Le service numérique a-t-il recours à un niveau de chiffrement adapté à ses besoins ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’a pas recours à un mécanisme de chiffrement",
+      "verification": "Si le service repose sur des mécanismes de chiffrement, documenter dans la déclaration d’écoconception du service la pertinence du choix de mise en œuvre des mécanismes cryptographiques en fonction des risques de sécurité informatique du service et de la minimisation de l’empreinte environnementale associée.",
+      "declarationTemplate": "Afin d’assurer la sécurité des données du service, des mécanismes cryptographiques sont mis en place.\nLe choix s’est orienté vers les technologies [à compléter] après une analyse des risques de sécurité informatique du service et de l’empreinte environnementale associée, dont voici les contours publics : [à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.8",
+      "number": "1.8",
+      "themeId": "1",
+      "title": "Le service numérique a-t-il mis en place des efforts d’open source ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si le code du service est publié en licence libre ou si les choix et efforts effectués en la matière sont justifiés dans la déclaration d’écoconception du service numérique.",
+      "declarationTemplate": "Le service numérique publie [tout/une partie] de son code en opensource, sous la licence [à compléter].\nDes efforts sont déployés pour favoriser l’ouverture et le partage des ressources du service en opensource comme le montre les actions suivantes : [à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.9",
+      "number": "1.9",
+      "themeId": "1",
+      "title": "Le service numérique a-t-il été conçu avec des technologies standard interopérables plutôt que des technologies spécifiques et fermées ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Vérifier que le service numérique est utilisable par une même interface sur l’ensemble des terminaux pertinents (par exemple : une Web App). Si le service numérique est une application native, évaluer la nécessité d’avoir choisi de développer une application native : contraintes techniques, matériel cible maîtrisé ?\nLe critère est validé si le service s’appuie sur des standards interopérables communs aux principaux écosystèmes (terminaux, systèmes d’exploitation, navigateurs...).",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "1.10",
+      "number": "1.10",
+      "themeId": "1",
+      "title": "Le service numérique repose-t-il sur des API documentées et ouvertes pour interagir avec le matériel ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur un objet connecté ou un périphérique matériel",
+      "verification": "Si le service numérique repose sur l’utilisation d’un terminal, équipement, appareil, le fournisseur doit rendre disponibles les API nécessaires à l’exploitation de l’objet connecté. Les API du périphérique doivent être documentées et d’usage libre, afin qu’un programme ou pilote alternatif puisse être créé pour prolonger la durée de vie de l’objet ou du périphérique.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.1",
+      "number": "2.1",
+      "themeId": "2",
+      "title": "Le service numérique a-t-il défini la liste des profils de matériels que les utilisateurs vont pouvoir employer pour y accéder ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si le profil des matériels supportés par le service est établi de façon à privilégier les équipements aussi anciens que possible et le profil matériel minimum est affiché dans la déclaration d’écoconception du service. Si certaines fonctionnalités requièrent une version plus récente, indiquer les versions minimales avec et sans support de ces fonctionnalités. Il convient également d’indiquer les éventuelles évolutions à venir sur la configuration matérielle minimum.",
+      "declarationTemplate": "- Processeur minimum : [à compléter]\n- Mémoire vive minimum :  [à compléter]\n- Évolution à venir sur la configuration matérielle minimum à partir de [date + 2 ans] : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.2",
+      "number": "2.2",
+      "themeId": "2",
+      "title": "Le service numérique est-il utilisable sur d’anciens modèles de terminaux ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "- Si le service numérique est une application native : il convient de tester les fonctionnalités critiques du service numérique sur un équipement ancien (par exemple un smartphone, une tablette ou TV connectée), c’est-à-dire mis sur le marché il y a sept ans ou plus, dans la dernière version du système d’exploitation proposé par cet équipement.\n- Si le service numérique fonctionne sur un navigateur web : les fonctionnalités critiques doivent fonctionner sur un PC portable – ou un autre terminal, tant que cela est cohérent avec les terminaux qui sont majoritairement utilisés par les cibles utilisatrices du service définies en suivant le critère 1.2 – équipé d’un microprocesseur mis sur le marché il y a dix ans ou plus.\n- Pour les autres services numériques : tester les fonctionnalités critiques du service sur un terminal (exemple : équipements connectés) mis sur le marché il y a sept ans ou plus.\nSont à indiquer dans la déclaration d’écoconception du service les caractéristiques matérielles et logicielles de l’équipement ancien qui permet de faire fonctionner le service.",
+      "declarationTemplate": "- Caractéristiques matérielles et logicielles de l’équipement ancien qui permet de faire fonctionner le service : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.3",
+      "number": "2.3",
+      "themeId": "2",
+      "title": "Le service numérique est-il utilisable via une connexion bas débit ou hors connexion ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "L’utilisabilité du service devra être testée avec des connexions bas débit (3G en mobilité et 512 Kbit/s en fixe) ou hors connexion. Le critère est validé si le service numérique est utilisable sans connexion au réseau ou avec une connexion bas débit. Le débit minimum sera présenté dans la déclaration d’écoconception.",
+      "declarationTemplate": "- Connexion internet minimum : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.4",
+      "number": "2.4",
+      "themeId": "2",
+      "title": "Le service numérique est-il utilisable sur d’anciennes versions de système d’exploitation et de navigateurs web ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur un système d’exploitation ou un navigateur web",
+      "verification": "- Si le service numérique est une application native : tester les fonctionnalités critiques du service numérique sur les systèmes d’exploitation supportés ayant cinq ans, en prenant en compte la première date de mise à disposition en version stable.\n- Si le service numérique fonctionne sur un navigateur web : s’assurer que les fonctionnalités critiques fonctionnent sur les principaux navigateurs web dans une version datée d’au moins deux ans, en prenant en compte la première date de mise à disposition en version stable.\nLa déclaration d’écoconception du service numérique devrait spécifier :\n- Si le service numérique est une application native : les versions minimales des systèmes d’exploitation supportés.\n- Si le service numérique fonctionne sur un navigateur web : lister les prérequis logiciels et les versions minimales des navigateurs web compatibles et leur année de sortie. Il est pertinent de rajouter la cause de l’incompatibilité de la version précédente, s’il est possible d’en diagnostiquer la cause.",
+      "declarationTemplate": "- Prérequis logiciels / Configuration logicielle minimum : [à compléter]\n- Évolutions à venir sur la configuration logicielle minimum : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.5",
+      "number": "2.5",
+      "themeId": "2",
+      "title": "Le service numérique s’adapte-t-il à différents types de terminaux d’affichage ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne propose d’interface utilisateur sur écran",
+      "verification": "- Le service doit adapter son mode d’affichage de manière dynamique selon la taille de l’écran (« responsive web design »).\n- Vérifier que les différents composants de type menus soient accessibles via tout type d’interface, y compris tactile ou non, avec ou sans souris.\n- S’assurer de l’affichage complet du service dans une zone de visualisation de 1 200 pixels de large.\n- Pour les interfaces qui ne permettent pas de faire défiler de haut en bas l’affichage, vérifier l’affichage complet du service dans une zone de visualisation de 720 pixels de hauteur.\nLe critère est validé si les conditions susmentionnées sont remplies. Les tests effectués sont à documenter dans la déclaration d’écoconception.",
+      "declarationTemplate": "- Le service numérique s’appuie sur un affichage dynamique [à détailler]\n- Type d’interface compatible : [à compléter]\n- Tailles d’affichage supportées par le service : [à compléter]\n- Détail des tests réalisés : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.6",
+      "number": "2.6",
+      "themeId": "2",
+      "title": "Le service numérique a-t-il été conçu avec une revue de conception et une revue de code comprenant parmi ses objectifs la réduction des impacts environnementaux de chaque fonctionnalité ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Quel est le processus de développement mis en place ? Le critère est validé si :\n- Une revue de conception prenant en compte l’empreinte environnementale du service a été réalisée : dès sa conception, l’équipe projet devrait pouvoir définir un arbre des conséquences du service numérique en représentant, par fonctionnalité, les impacts directs et indirects du service numérique pour que toute l’équipe valide les fonctionnalités en connaissance des impacts environnementaux potentiels.\n- Une revue de code visant à minimiser le coût environnemental du service a été produite en aval de la conception pour les services reposant sur du code informatique.\nCes revues sont – le cas échéant – référencées dans la déclaration d’écoconception du service.",
+      "declarationTemplate": "Le service numérique [à compléter] a procédé à une revue de code et de conception pour réduire le coût environnemental du service.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.7",
+      "number": "2.7",
+      "themeId": "2",
+      "title": "Le service numérique a-t-il prévu une stratégie de maintenance et de décommissionnement ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Lister les fonctionnalités, les composants et les environnements actifs, en précisant leur état d'utilisation. Le critère est validé si une stratégie de maintenance et de décommissionnement est définie pour le service incluant des dates de rappel pour les éléments non utilisés et les actions prévues pour optimiser la seconde vie ou fin de vie des ressources libérées en cas de décommissionnement. Les résultats doivent être documentés dans la déclaration d’écoconception. En cas de fin de vie de tout ou partie du service, la gestion des données non personnelles et des équipements utilisés pour leur service devra être planifiée, de manière à diminuer les impacts environnementaux associés.",
+      "declarationTemplate": "Les fonctionnalités du service sont adaptées de façon dynamique dans le cadre de la politique de maintenance et de décommissionnement mis en œuvre pour assurer l’adéquation entre ces fonctionnalités et les besoins utilisateurs.\n[à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.8",
+      "number": "2.8",
+      "themeId": "2",
+      "title": "Le service numérique impose-t-il à ses fournisseurs de garantir une démarche de réduction de leurs impacts environnementaux ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur l’appel à des fournisseurs extérieurs",
+      "verification": "Le critère est validé si les caractéristiques environnementales des fournisseurs pour la conception du service numérique sont prises en compte dans la politique d’achat ou de partenariat du service, en vue des impacts environnementaux associés et documentés dans la déclaration d’écoconception.",
+      "declarationTemplate": "En cohérence avec le Guide pratique pour des achats numériques responsables, il a été demandé aux fournisseurs à qui il est fait appel pour l’opération du service de respecter les dispositions suivantes [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.9",
+      "number": "2.9",
+      "themeId": "2",
+      "title": "Le service numérique a-t-il pris en compte les impacts environnementaux des composants d’interface prêts à l’emploi utilisés ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur des composants d’interface prêts à l’emploi",
+      "verification": "Le critère est validé si la majorité des composants d’interfaces utilisés par le service sont estimés performants écologiquement, en prenant notamment en compte les critères susmentionnés lorsque applicables à la fonctionnalité visée. Les choix effectués et la minimisation de l’empreinte environnementale des composants devrait également être documentée dans la déclaration d’écoconception.",
+      "declarationTemplate": "Le service numérique a recours à des composants prêts à l’emploi pour les fonctionnalités suivantes [à compléter avec la description des composants et des fonctionnalités visés].\nLe choix de ces composants a été effectué afin de minimiser leur l’empreinte environnementale, comme l’atteste les éléments suivants : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "2.10",
+      "number": "2.10",
+      "themeId": "2",
+      "title": "Le service numérique a-t-il pris en compte les impacts environnementaux des services tiers utilisés lors de leur sélection ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur des services tiers",
+      "verification": "Vérifier si les services tiers sur lesquels le service numérique repose valident les critères suivants :\n- Pour tous les services tiers fournis, validation des critères 1.4 et 1.5\n- Si le service tiers analysé est une vidéo, validation des critères 4.4, 4.11, 4.12, 4.15, 5.3, 5.4 et 5.5\n- Si le service tiers analysé est un réseau social, validation des critères 4.1, 4.6, 4.9, 4.12, 4.13 et 4.15\n- Si le service tiers analysé est un générateur d’image, validation des critères 4.6, 4.11, 4.12, 4.13 et 4.15\nLes services tiers utilisés sont à lister, en renseignant leur avancement au regard de ces critères (si applicables), dans la déclaration d’écoconception.",
+      "declarationTemplate": "Le service numérique repose sur les services tiers suivants [à compléter].\nD’après les informations [fournies par la société XX] [accessibles publiquement au lien *renvoi vers page dédiée*], le service tiers [à compléter] respecte les critères d’écoconception suivants : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "3.1",
+      "number": "3.1",
+      "themeId": "3",
+      "title": "Le service numérique repose-t-il sur une architecture, des ressources ou des composants conçus pour réduire leurs propres impacts environnementaux ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service ne repose pas sur des composants",
+      "verification": "Le critère est validé si le choix de frameworks et composants de l’architecture a été fait en prenant en compte leur empreinte environnementale et l’écoconception, et qu’il est documenté dans la déclaration d’écoconception du service.",
+      "declarationTemplate": "Le développement du backend et frontend du service numérique repose sur le(s) framework [à compléter].\nCes frameworks s’inscrivent dans la droite ligne de la démarche d’écoconception du service, comme le montre les éléments suivants : [à compléter].\nLes composants de l’architecture, internes [à compléter] et externes [à compléter] respectent également les principes d’écoconception que sont [à compléter].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "3.2",
+      "number": "3.2",
+      "themeId": "3",
+      "title": "Le service numérique fonctionne-t-il sur une architecture pouvant adapter la quantité de ressources utilisées à la consommation du service ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service ne repose pas sur des ressources serveurs",
+      "verification": "Le service numérique fonctionne sur une architecture qui peut adapter les ressources allouées à la demande. Démontrer dans la déclaration d’écoconception l’adaptation de la consommation en ressources de l’architecture en fonction des besoins du service.",
+      "declarationTemplate": "Tests effectués démontrant l’adaptation de la consommation en ressource de l’architecture en fonction des besoins du service : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "3.3",
+      "number": "3.3",
+      "themeId": "3",
+      "title": "Le service numérique est-il en mesure de supporter l’évolution technique des protocoles ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’utilise pas de connexion réseau internet",
+      "verification": "Vérifier la mise en œuvre en s’assurant :\n- Que les différents composants du service numérique fonctionnent bien :\n   ◦ En IPv6 et ne font appel à aucun service tiers IPv4-only ;\n   ◦ En HTTPS et non en HTTP.\n- Que la dernière version de TLS (au moment de la rédaction de ce référentiel : TLS v1.3) est bien supportée.\n- De l’adéquation du protocole utilisé par rapport au contenu transféré en tenant compte de son empreinte environnementale.\nLe critère est validé si le choix des protocoles nécessaires au fonctionnement du service en assure sa pérennité, en respectant, selon ses fonctionnalités, les conditions susmentionnées. Documenter les protocoles utilisés dans la déclaration d’écoconception.",
+      "declarationTemplate": "Afin de prévenir les risques d’obsolescence et de limiter le besoin en mise à jour ou modernisation, le service numérique repose sur des protocoles pérennes et adaptés à ses fonctionnalités. En particulier :\n- Le service numérique est accessible en IPV6 (et en IPV4)\n- Le service numérique repose sur le protocole HTTPS\n- La version de TLS utilisée doit prendre en charge la version la plus récente, c’est-à-dire [à compléter - à l’heure de rédaction de ce document, il s’agit de : TLS v1.3]\n[etc]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "3.4",
+      "number": "3.4",
+      "themeId": "3",
+      "title": "Le service numérique garantit-il la mise à disposition de mises à jour correctives pendant toute la durée de vie prévue des équipements et des logiciels liés au service ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A pour les services numériques qui ne sont pas commercialisés avec un terminal associé",
+      "verification": "Pour valider ce critère, indiquer la durée de maintenance du service dans la déclaration d’écoconception et vérifier que les mises à jour sont effectivement disponibles tout au long de la durée de vie des équipements associés.",
+      "declarationTemplate": "La politique de mises à jour du service numérique [à compléter] intègre également des principes d’écoconception afin de prévenir tout risque d’obsolescence logicielle et de limiter les mises à jour aux stricts besoins du service. Les actions suivantes sont en particulier mises en place : [exemples]\n- Le service numérique commercialisé avec le terminal [à compléter] sera mis à jour pendant toute la durée de vie du produit matériel, estimée à [à compléter]\n- Les mises à jour évolutives non nécessaire à la conformité du service [ou du terminal associé] sont proposées indépendamment des mises à jour essentielles, et de façon transparente. Celles-ci n’ont pas d’incidences négatives sur le fonctionnement du service. [si pertinent] Le service propose également une version « Long Term support ».\n- Le service numérique propose comme principaux types de mises à jour : [à compléter]. Il favorise ainsi les mises à jour incrémentielles / la séparation du code binaire.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "3.5",
+      "number": "3.5",
+      "themeId": "3",
+      "title": "Le service numérique propose-t-il d’installer des mises à jour correctives indépendamment des mises à jour évolutives de façon transparente ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne propose pas de mises à jour évolutives (non essentielles)",
+      "verification": "Pour valider ce critère :\n- Indiquer, dans la description des mises à jour d’une application (changelog ou journal des modifications), s’il s’agit d’une mise à jour de sécurité/maintenance (« corrective ») ou s’il s’agit d’une mise à jour évolutive ajoutant des fonctionnalités.\n- S’assurer que les mises à jour évolutives non essentielles à la conformité du service n’empêchent pas le service de fonctionner pendant toute la durée de maintenance des systèmes d’exploitation supportés.\n- Garantir, lorsque cela est possible, la possibilité d’installer de façon dissociée les mises à jour essentielles à la conformité et à la sécurité du service numérique ou du terminal de l’utilisateur aux mises à jour évolutives non nécessaires à la conformité du bien.\n- Si possible, vérifier la présence d'une stratégie de gestion des versions du service visant à l’optimisation des mises à jour à effectuer, avec par exemple la fourniture de versions du service « Long-term support ».",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "3.6",
+      "number": "3.6",
+      "themeId": "3",
+      "title": "Le service numérique propose-t-il les mises à jour incrémentielles, afin de ne pas remplacer tout le code à chaque mise à jour ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne propose pas de mise à jour",
+      "verification": "Il faut utiliser, lorsque cela est possible, un mécanisme de mise à jour qui ne nécessite pas de remplacer tout le code du programme à chaque mise à jour. Le cas échéant, il est possible de proposer une mise à jour complète du code du programme pour les fonctionnalités de « réinitialisation » ou « d’autoréparation ».\nLe critère est validé si les mises à jour incrémentielles sont favorisées pour le service numérique, en dehors des fonctionnalités de « réinitialisation » et « d’autoréparation ».",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "3.7",
+      "number": "3.7",
+      "themeId": "3",
+      "title": "Le service numérique optimise-t-il la sollicitation des environnements de développement, de préproduction ou de test en fonction de ses besoins ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur l’utilisation de serveur",
+      "verification": "Le critère est validé si le service s’appuie sur des environnements de développement / préproduction / tests mutualisés, ou bien si ces environnements sont désactivés sur les plages horaires où ils sont inutilisés.\nIndiquer dans la déclaration d’écoconception du service numérique les choix réalisés pour limiter les ressources utilisées par les environnements de développement, de préproduction ou de test.",
+      "declarationTemplate": "Les environnements de développement, de préproduction ou de test sont désactivés la nuit, sur les plages horaires où ils sont inutilisés / Le service numérique utilise des environnements de développement, de préproduction ou de test mutualisés.\n[à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.1",
+      "number": "4.1",
+      "themeId": "4",
+      "title": "Le service numérique comporte-t-il uniquement des animations, vidéos et sons dont la lecture automatique est désactivée ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si le service ne repose pas sur une fonctionnalité de lecture automatique par défaut et incontrôlée, limite le recours à des animations visuelles, clignotements ou défilements automatiques non contrôlables, en suivant les conditions du critère.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.2",
+      "number": "4.2",
+      "themeId": "4",
+      "title": "Le service numérique affiche-t-il uniquement des contenus sans défilement infini ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne comporte pas d’interaction homme-machine (IHM)",
+      "verification": "Le critère est validé si le design du service numérique repose sur un chargement à la demande du contenu proportionné au contexte d’utilisation (notamment la mise en place d’un bouton « Voir plus » pour continuer la navigation ou une pagination), ou peut s’afficher en entier sur un écran.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.3",
+      "number": "4.3",
+      "themeId": "4",
+      "title": "Le service numérique optimise-t-il le parcours de navigation pour chaque fonctionnalité principale ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service ne repose pas sur un parcours de navigation",
+      "verification": "Le critère est validé si (conditions cumulatives) :\n- Les parcours de navigation sont optimisés et recentrés autour des fonctionnalités essentielles d’après les outils UX et les statistiques d’usages effectuées ;\n- Des indicateurs techniques pour les parcours identifiés ont été ou sont en cours de mise en place pour assurer l’optimisation dans le temps du parcours de navigation, à la lumière des retours récoltés.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.4",
+      "number": "4.4",
+      "themeId": "4",
+      "title": "Le service numérique permet-il à l’utilisateur de décider de l’activation d’un service tiers ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service ne repose pas sur un service tiers",
+      "verification": "Le critère est validé si l’activation des services tiers intégrés au service numérique est conditionnée au consentement clair et explicite de l’utilisateur, du point de vue de la protection des données lorsque applicable, avec également une information spécifique sur le possible coût environnemental.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.5",
+      "number": "4.5",
+      "themeId": "4",
+      "title": "Le service numérique utilise-t-il majoritairement des composants fonctionnels natifs du système d’exploitation, du navigateur ou du langage utilisé ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si le service favorise le recours à des composants fonctionnels natifs lorsque cela est possible.\nDe plus, dans l’éventualité du recours à des composants non natifs, il convient d’évaluer la nécessité d’utiliser ces composants (contraintes techniques par exemple) et, le cas échéant, de documenter dans la déclaration d’écoconception les raisons de les utiliser. Leur recours devra être régulièrement suivi en vérifiant le contenu des ressources chargées et leur utilisation effective.",
+      "declarationTemplate": "L’interface du service numérique s’appuie majoritairement sur des composants fonctionnels.\nL’utilisation des composants non natifs est justifiée au regard de [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.6",
+      "number": "4.6",
+      "themeId": "4",
+      "title": "Le service numérique utilise-t-il uniquement du contenu vidéo, audio et animé porteur d’informations ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si le service ne contient pas de contenu vidéo, audio ou d’animation à but purement décoratif, c’est-à-dire ne concernant pas les fonctions critiques du service. Dans la déclaration d’écoconception du service, il faudra documenter le motif d’utilisation des contenus vidéo, animés et audio afin de démontrer qu’ils servent les fonctions critiques du service et/ou apportent de l’information à l’utilisateur.",
+      "declarationTemplate": "Le service numérique n’intègre pas de contenu vidéo, audio et animé à titre purement décoratif.\n[à détailler si pertinent]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.7",
+      "number": "4.7",
+      "themeId": "4",
+      "title": "Le service numérique opte-t-il pour les choix les plus sobres entre le texte, l’image, l’audio ou la vidéo, selon les besoins utilisateurs ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Le critère est validé si le service n’utilise pas de contenu vidéo, audio ou animé, ou si le recours à la vidéo, à l’audio ou à l’animation a été décidé en optant pour le choix de la solution la plus sobre disponible, au regard des besoins et des fonctionnalités essentiels du service. Les choix effectués sont à justifier dans un document public (par exemple, dans la déclaration d’écoconception). La justification prendra en compte les besoins des cibles utilisatrices (voir le critère 1.2.) et à l’impact environnemental du contenu audiovisuel choisi.",
+      "declarationTemplate": "En cohérence avec les cibles utilisatrices identifiées [si besoin, renvoyer à la section dédiée de la déclaration] et l’impact environnemental différencié des contenus audiovisuels, les choix suivants de recours au texte, à l’image, l’audio ou la vidéo ont été effectués : [à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.8",
+      "number": "4.8",
+      "themeId": "4",
+      "title": "Le service numérique limite-t-il le nombre des polices de caractères téléchargées ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne comporte pas texte",
+      "verification": "Le critère est validé si les polices téléchargées pour le service respectent au moins l’une de ces conditions :\n- Le nombre de polices téléchargées est limité à deux (avec au maximum quatre variantes au total) par page ou « unité d’affichage » (si la pagination n’est pas utilisée pour le service) ;\n- La taille des polices téléchargées ne dépasse pas 400 Ko par page ou « unité d’affichage ».",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.9",
+      "number": "4.9",
+      "themeId": "4",
+      "title": "Le service numérique limite-t-il les requêtes serveur lors de la saisie utilisateur ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne comporte pas d’IHM",
+      "verification": "Pour valider le critère, s’assurer que le service ne propose pas d’autocomplétion ; dans le cas contraire, vérifier que l’autocomplétion est justifiée du point de vue de l’utilisateur et contrôler périodiquement que l’autocomplétion attend un délai d’au moins 500 ms avant de s’activer et au moins 3 caractères saisis. L’interface utilisateur permet de désactiver l’autocomplétion.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.10",
+      "number": "4.10",
+      "themeId": "4",
+      "title": "Le service numérique informe-t-il l’utilisateur du format de saisie attendu, en évitant les requêtes serveur inutiles pour la soumission d’un formulaire ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur un formulaire",
+      "verification": "Le critère est validé si l’utilisateur est informé des formats de saisie attendus avant la soumission du formulaire. Les saisies et les formats de données obligatoires du service devront également être validés d’abord côté client avant la soumission du formulaire.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.11",
+      "number": "4.11",
+      "themeId": "4",
+      "title": "Le service numérique informe-t-il l’utilisateur, avant le transfert, des poids et formats de fichier attendus ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur un transfert de fichier client/serveur dans le cadre d’un formulaire",
+      "verification": "Le critère est validé si :\n- Fichiers téléchargés : les informations sur les poids et formats de fichier attendus pour le service sont correctement affichées à l'utilisateur avant le transfert, au minimum pour les fichiers de plus de 10 Mo.\n- Fichiers téléversés ou upload : des limitations de poids et de formats de fichiers sont mises en œuvre et sont affichées clairement pour l’utilisateur du service numérique (hors situation spécifique où de telles limitations nuiraient à l’utilisation du service).",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.12",
+      "number": "4.12",
+      "themeId": "4",
+      "title": "Le service numérique indique-t-il à l’utilisateur que l’utilisation d’une fonctionnalité a des impacts environnementaux importants ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne comporte pas d’IHM",
+      "verification": "Le critère est validé si le service ne comprend pas de fonctionnalités ayant un impact environnemental significatif ou si les informations relatives aux impacts environnementaux sont correctement affichées pour les fonctionnalités spécifiques identifiées comme ayant des conséquences significatives en termes de consommation de bande passante, énergétique ou de ressources informatiques. L’ajout d’une équivalence avec des indicateurs environnementaux dans l’affichage à l’utilisateur n’est pas obligatoire pour valider le critère.",
+      "declarationTemplate": "L’évaluation environnementale du service met en lumière ces fonctionnalités comme ayant un impact environnemental le plus significatif : [à compléter]\nAinsi, lorsque l’utilisateur demande l’accès à ces fonctionnalités par son interface, il est informé de l’impact environnemental de cette fonctionnalité aux moyens de [à compléter], qui met les indicateurs environnementaux suivants : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.13",
+      "number": "4.13",
+      "themeId": "4",
+      "title": "Le service numérique limite-t-il le recours aux notifications, tout en laissant la possibilité à l’utilisateur de les désactiver ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne comporte pas d’IHM",
+      "verification": "Le critère est validé si le service numérique :\n- Ne propose pas de notification ou propose par défaut un nombre de notifications limité (un seuil inférieur à cinq par jour devrait être visé) ;\n- Donne à l’utilisateur la possibilité de désactiver et de réduire, via son interface, les notifications proposées par le service de façon simple et rapide (par exemple, un bouton directement visible sur l’interface utilisateur). Les possibilités de suppression ou de réduction des notifications doivent être mises en évidence dans le service numérique.",
+      "declarationTemplate": "En matière de notifications, le service par défaut prévoit [à compléter avec la fréquence et nombre de notifications]\nL’utilisateur a bien la possibilité de désactiver ou de réduire les notifications du service : [à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.14",
+      "number": "4.14",
+      "themeId": "4",
+      "title": "Le service numérique évite-t-il le recours à des procédés manipulatoires dans son interface utilisateur ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne comporte pas d’IHM",
+      "verification": "Ne pas inclure de dark patterns dans le design du service et effectuer une évaluation régulière de l'interface utilisateur pour détecter et prévenir leur présence. Cette évaluation doit prendre en compte les travaux de la Commission européenne (y compris les lignes directrices publiées en application de l’article 25 du règlement 2022/2065). Le critère est validé si l'interface utilisateur ne contient pas de dark patterns.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "4.15",
+      "number": "4.15",
+      "themeId": "4",
+      "title": "Le service numérique fournit-il à l’utilisateur un moyen de contrôle sur ses usages afin de suivre et de réduire les impacts environnementaux associés ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne comporte pas d’IHM",
+      "verification": "Le critère est validé si le service numérique respecte les conditions cumulatives suivantes :\n- Le service affiche sur son interface une information à destination des utilisateurs sur l’empreinte environnementale de l’usage du service.\n- Le service numérique propose un mode d’affichage et d’usage sobre, par défaut ou dont l’activation est laissée à la discrétion de l’utilisateur, pour diminuer l’empreinte environnementale associée à son usage. L’utilisateur pourra avoir accès à une information détaillant les paramètres de ce mode « sobriété énergétique » et les gains environnementaux associés.\nDocumenter les actions mises en place dans la déclaration d’écoconception, en particulier l’information environnementale délivrée à l’utilisateur et le paramétrage du mode de « sobriété énergétique », y compris les gains environnementaux associés.",
+      "declarationTemplate": "Le service numérique permet également à l’utilisateur de connaître l’impact environnemental de son usage, en lien avec les recommandations [de la recommandation de l’Arcom quant à l'information des consommateurs par les services de télévision, les services de médias audiovisuels à la demande et les services de plateforme de partage de vidéos / du « Référentiel par catégorie de produit » de l’ADEME / autre référentiel reconnu par la puissance publique].\nL’utilisateur a accès à un mode [d’usage/d’affichage] de type « sobriété énergétique » [par défaut / via son interface utilisateur principale] qui comprend les caractéristiques suivantes [à détailler].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.1",
+      "number": "5.1",
+      "themeId": "5",
+      "title": "Le service numérique utilise-t-il un format de fichier adapté au contenu et au contexte de visualisation de chaque image ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’utilise pas d’image matricielle (ou images bitmap)",
+      "verification": "Vérifier périodiquement que les images matricielles ne sont plus dans les formats JPEG, PNG ou GIF. Utiliser WebP, AVIF, JPEG XL ou un format d’image plus performant pour les images matricielles. Le critère est validé si plus de 75 % des images matricielles utilisées pour le service numérique sont dans un format efficace (WebP, AVIF, JPEG XL ou un format d’image plus performant).",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.2",
+      "number": "5.2",
+      "themeId": "5",
+      "title": "Le service numérique propose-t-il des images dont le niveau de compression est adapté au contenu et au contexte de visualisation ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’utilise pas d’image matricielle (ou images bitmap)",
+      "verification": "Évaluer la qualité et le poids des images matricielles affichées sur différents types de terminaux.\nPour le mode de compression avec perte, documenter dans la déclaration d’écoconception la politique de paramétrage de la qualité lors de la génération ou conversion des images.",
+      "declarationTemplate": "- Présence de résolutions multiples : [à compléter]\n- Politique de paramétrage de la qualité, lors de l’enregistrement des images : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.3",
+      "number": "5.3",
+      "themeId": "5",
+      "title": "Le service numérique utilise-t-il, pour chaque vidéo, une définition adaptée au contenu et au contexte de visualisation ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A pour la diffusion de vidéos par multicast/broadcast",
+      "verification": "Tester, y compris périodiquement, la lecture des vidéos sur différents terminaux afin de vérifier que ces vidéos en mode « qualité standard » et « sobriété énergétique » ont un format adapté à ces terminaux.\nPour valider ce critère, documenter dans la déclaration d’écoconception les définitions proposées selon les types de terminaux, l’action du mode « sobriété énergétique », son emplacement et sa capacité à mémoriser le choix de l’utilisateur.",
+      "declarationTemplate": "- Définitions proposées selon les types de terminaux : [à compléter]\n- Description mode « économie de données » / « sobriété énergétique » : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.4",
+      "number": "5.4",
+      "themeId": "5",
+      "title": "Le service numérique propose-t-il des vidéos dont le mode de compression est efficace et adapté au contenu et au contexte de visualisation ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne propose pas de vidéos",
+      "verification": "Le critère est validé si le service remplit les conditions suivantes :\n- Les vidéos sont encodées avec un débit variable, quel que soit le codec vidéo utilisé. Ce mode d’encodage peut dans certains cas être associé à un plafond pour le débit maximal afin d’assurer que les contenus plus complexes restent lisibles avec une connexion internet à bas débit.\n- Les vidéos disponibles sur le service numérique ont une définition inférieure à 720p ou sont proposées avec un codec vidéo efficace, à date AV1, VP9 ou HEVC.\n- Le ou les codecs utilisés sont accélérés matériellement par la majorité du parc des terminaux.\n- Sont documentés dans la déclaration d’écoconception du service numérique le(s) codec(s) vidéo et audio utilisé(s) pour chaque définition vidéo, le type d’encodage vidéo : débit fixe, variable, variable avec débit maximum/présence de HDR, et le type d’encodage audio : débit, nombre de canaux.",
+      "declarationTemplate": "- Codec(s) vidéo et audio utilisé(s) pour chaque définition vidéo : [à compléter]\n- Type d’encodage vidéo : [à compléter]\n- Type d’encodage audio : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.5",
+      "number": "5.5",
+      "themeId": "5",
+      "title": "Le service numérique propose-t-il un mode « écoute seule » pour ses vidéos ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne propose pas de contenu vidéo avec piste audio",
+      "verification": "Le critère est validé si :\n- Le service propose un mode « écoute seule » sur les vidéos, activable à la demande de l’utilisateur et qui s’enclenche lorsqu’il peut être détecté que la vidéo n’est pas affichée sur le terminal (par exemple : changement d’onglet dans un navigateur ou d’application sur un terminal, fermeture d’écran, etc.). Dans l’éventualité où les vidéos du service sont déjà hébergées par un service tiers qui ne propose pas ce mode « écoute seule », il est possible de valider le critère en proposant un enregistrement « écoute seule » sous chaque vidéo (sans préchargement de la vidéo associée).\n- Sont documentés dans la déclaration d’écoconception du service numérique l’emplacement et le fonctionnement du mode « écoute seule ».",
+      "declarationTemplate": "- Emplacement et fonctionnement du mode « écoute seule » : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.6",
+      "number": "5.6",
+      "themeId": "5",
+      "title": "Le service numérique propose-t-il des contenus audios dont le mode de compression est adapté au contenu et au contexte d’écoute ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne propose pas de contenu audio",
+      "verification": "Le critère est validé si le service remplit les conditions suivantes :\n- Les contenus audio disponibles sur le service numérique sont proposés avec un codec audio efficace, à date Opus, AAC, HE-AAC, HE-AAC v2, HD-AAC, Dolby E-AC-3 ou Dolby AC-4 (un codec non efficace peut être proposé en fallback, à condition qu’un codec plus performant soit proposé aux terminaux compatibles).\n- Le(s) codec(s) audio utilisé(s) et le type d’encodage audio (débit, nombre de canaux) sont documentés dans la déclaration d’écoconception du service numérique.",
+      "declarationTemplate": "- Codec(s) audio utilisé(s) : [à compléter]\n- Type d’encodage audio : débit, nombre de canaux : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.7",
+      "number": "5.7",
+      "themeId": "5",
+      "title": "Le service numérique utilise-t-il un format de fichier adapté au contenu et au contexte d’utilisation pour chaque document ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur l’utilisation de fichiers",
+      "verification": "Le critère est validé si les documents utilisés pour l’opération du service numérique sont compressés de façon à réduire leur poids et à s’adapter au contexte de visualisation, d’utilisation, et à leur contenu. La stratégie de compression des documents doit être documentée et auditable par un tiers, par exemple en étant détaillée dans la déclaration d’écoconception du service numérique.",
+      "declarationTemplate": "- Stratégie de compression des documents : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "5.8",
+      "number": "5.8",
+      "themeId": "5",
+      "title": "Le service numérique a-t-il une stratégie d’archivage et de suppression, automatique ou manuelle, des contenus obsolètes ou périmés ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service ne gère pas de contenu",
+      "verification": "Pour valider ce critère, vérifier l’existence d’une stratégie d’archivage et de suppression clairement définie, l’existence de mécanismes automatiques et de processus manuels pour les contenus dont le traitement requiert une intervention humaine. Le suivi de cette stratégie pourra être réalisé en évaluant régulièrement le taux d’occupation des bases de données et des serveurs physiques.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "6.1",
+      "number": "6.1",
+      "themeId": "6",
+      "title": "Le service numérique s’astreint-il à un poids maximum et une limite de requête par écran ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur l’utilisation d’un écran",
+      "verification": "Afficher dans la déclaration d’écoconception :\n- Le poids maximum par écran défini et proportionné, et respecter cette limite ;\n- Le nombre de requêtes maximum par écran défini, en précisant si la limitation du nombre de requêtes porte sur le seul chargement de la page web ou également sur son fonctionnement.",
+      "declarationTemplate": "- Poids des ressources maximum astreint par écran : [à compléter]\n- Nombre de requêtes serveurs maximum astreinte par écran : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "6.2",
+      "number": "6.2",
+      "themeId": "6",
+      "title": "Le service numérique utilise-t-il des mécanismes de mise en cache pour la totalité des contenus transférés dont il a le contrôle ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur l’utilisation d’un serveur",
+      "verification": "Pour valider ce critère, un mécanisme de cache côté utilisateur est mis en place, quand la solution est pertinente. Expliciter dans la déclaration d’écoconception du service la stratégie de cache frontend, y compris son optimisation au regard du type de contenu, du contexte d’application et des scénarios d’usage.",
+      "declarationTemplate": "Le service numérique a mis en place une stratégie de cache, optimisée au regard du type de contenu, du contexte d’application et des scénarios d’usage.\nEn voici les principaux contours côté terminal [à compléter].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "6.3",
+      "number": "6.3",
+      "themeId": "6",
+      "title": "Le service numérique a-t-il mis en place des techniques de compression pour les ressources transférées dont il a le contrôle ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’utilise pas de connexion réseau internet",
+      "verification": "Le critère est validé si les requêtes du service numérique utilisent un mécanisme de compression des données au niveau du frontend. Pour le protocole HTTP et la compression HTML, les mécanismes de compression Brotli ou GZIP sont conseillés.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "6.4",
+      "number": "6.4",
+      "themeId": "6",
+      "title": "Le service numérique affiche-t-il majoritairement des images dont les dimensions d’origine correspondent aux dimensions du contexte d’affichage ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’inclut pas de graphiques et/ou médias",
+      "verification": "Pour être valider ce critère, les images doivent entrer dans une des trois catégories suivantes :\n- Images vectorielles ;\n- Images matricielles, affichées dans leur taille d’origine (pas de redimensionnement) ;\n- Dans le cas d'images fluides (l'image occupe un pourcentage de la largeur du parent), plusieurs variantes d'images existent avec des définitions différentes, et la meilleure est proposée à l'écran, en fonction du contexte d’affichage.\nSi le service numérique permet à un contributeur d’ajouter des images, un redimensionnement doit être réalisé côté serveur pour les images qui dépasseraient une certaine taille ou définition d’image.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "6.5",
+      "number": "6.5",
+      "themeId": "6",
+      "title": "Le service numérique évite-t-il de déclencher le chargement de ressources et de contenus inutilisés pour chaque fonctionnalité ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’utilise pas d’interface graphique",
+      "verification": "Vérifier le contenu des ressources chargées et leur utilisation effective en s'assurant qu'elles correspondent aux fonctionnalités effectivement utilisées : pour valider ce critère, il ne doit pas y avoir de ressources chargées inutilement.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "6.6",
+      "number": "6.6",
+      "themeId": "6",
+      "title": "Le service numérique restreint-il l’usage des capteurs des terminaux utilisateurs au besoin du service ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique fonctionne sans l’usage de capteurs des terminaux des utilisateurs",
+      "verification": "Le critère est validé si un mécanisme d’alerte et de consentement s’enclenche pour tout déclenchement de capteur du terminal.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "6.7",
+      "number": "6.7",
+      "themeId": "6",
+      "title": "Le service numérique héberge-t-il toutes les ressources statiques transférées dont il est l’émetteur sur un même domaine ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’utilise pas le protocole HTTP",
+      "verification": "Le critère est validé si (conditions cumulatives) :\n- L’ensemble de ses ressources prennent en charge HTTP/2 ou HTTP/3 ;\n- Les ressources statiques, hors services tiers, sont transférées via un seul nom de domaine à un instant « t ».",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "7.1",
+      "number": "7.1",
+      "themeId": "7",
+      "title": "Le service numérique a-t-il recours à un système de cache serveur pour les données les plus utilisées ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service repose sur des requêtes ne pouvant être mises en cache ou s’il ne s’appuie pas sur la réponse d’un serveur",
+      "verification": "Pour valider ce critère :\n- Vérifier la configuration des systèmes de cache serveurs utilisés et s’assurer que les ressources les plus utilisées sont mises en cache ;\n- Examiner la présence et les règles d’expiration qui doivent être correctement paramétrées en fonction des caractéristiques de chaque fonctionnalité ;\n- S’assurer de la présence d’un mécanisme de rafraîchissement du cache.\n- Expliquer la stratégie de gestion de cache côté serveur dans la déclaration d’écoconception du service.",
+      "declarationTemplate": "Le service numérique a mis en place une stratégie de cache, optimisée au regard du type de contenu, du contexte d’application et des scénarios d’usage.\nEn voici les principaux contours côté serveurs [à compléter].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "7.2",
+      "number": "7.2",
+      "themeId": "7",
+      "title": "Le service numérique met-il en place des durées de conservation sur les données et documents en vue de leur suppression ou archivage passé ce délai ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne repose pas sur l’utilisation d’un serveur",
+      "verification": "Pour valider ce critère, définir des dates d’expiration pour les informations obsolètes et mettre en place un mécanisme d’archivage ou de suppression des données dépassant la durée de conservation définie. Un suivi de l’évolution du poids des fichiers stockés et des bases de données.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "7.3",
+      "number": "7.3",
+      "themeId": "7",
+      "title": "Le service numérique informe-t-il l’utilisateur d’un traitement en cours en arrière-plan ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique ne fait pas de traitement en arrière-plan",
+      "verification": "Réaliser des tests fonctionnels permettant de vérifier que lorsqu'une action est en cours de traitement, le bouton ou l'élément déclencheur est désactivé et qu'un indicateur visuel ou un message d'attente est présent pour informer l'utilisateur.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "7.4",
+      "number": "7.4",
+      "themeId": "7",
+      "title": "Le service numérique s’appuie-t-il sur un mécanisme de consensus qui minimise sa consommation de ressources ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service ne repose pas sur un mécanisme de consensus",
+      "verification": "Si le service repose sur une blockchain ayant recours à la preuve de travail ou à un algorithme de consensus reposant sur le minage et, de façon générale, associée à une consommation énergétique et en ressources élevée, le critère n’est pas validé.\nLe choix de la blockchain et la pertinence de l’algorithme de consensus choisi au regard des enjeux environnementaux devront être documentés dans la déclaration d’écoconception.",
+      "declarationTemplate": "Le service repose sur une blockchain qui utilise l’algorithme de consensus suivant : [à compléter].\nLe choix de la technologie utilisée minimise l’impact environnemental du service puisque [à détailler].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.1",
+      "number": "8.1",
+      "themeId": "8",
+      "title": "Le service numérique utilise-t-il un hébergement ayant une démarche de réduction de son empreinte environnementale ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service ne repose pas sur l’activité d’un centre de données",
+      "verification": "Vérifier ou demander des engagements à l’hébergeur pour diminuer son empreinte environnementale – a minima concernant les indicateurs suivants : émissions de GES (market-based et location-based), consommation en énergie, en eau, en ressources abiotiques (minérales/métalliques). S’assurer de la ratification du Code de conduite sur les centres de données par l’hébergeur et des actions associées.\nDocumenter dans la déclaration d’écoconception du service l’empreinte environnementale de l’hébergement et la mise en place d’engagements environnementaux pour la minimiser.",
+      "declarationTemplate": "L’hébergement du service est assuré par [à compléter].\nCet hébergeur est signataire du Code de Conduite sur les Datacentres.\nIl a par ailleurs pris les engagements suivant pour diminuer son empreinte environnementale : [à compléter]\n[possibilité de renvoyer vers le site de l’hébergeur si nécessaire]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.2",
+      "number": "8.2",
+      "themeId": "8",
+      "title": "Le service numérique utilise-t-il un hébergement qui fournit une politique de gestion durable des équipements ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’utilise pas d’hébergement",
+      "verification": "Vérifier la mise en place d’un plan de gestion durable des équipements informatiques par l’hébergeur. Le plan devra couvrir des informations sur la durée de vie des équipements, la politique d’achat durable et les actions mises en place pour minimiser l’empreinte environnementale du cycle de vie du matériel utilisé par l’hébergeur. Pour valider le critère, ce plan devra être référencé dans la déclaration d’écoconception du service numérique.",
+      "declarationTemplate": "L’engagement écologique de l’hébergeur repose également sur une politique de gestion durable des équipements.\n[Possibilité de renvoyer directement à la politique de gestion des équipements de l’hébergeur]\nAfin de diminuer l’impact environnemental des équipements nécessaires à l’hébergement, les actions suivantes ont été entreprises :\n- Communication sur la durée de vie moyenne de son parc d’équipements : [à détailler]\n- Informations sur l’impact environnemental de l’achat de ces équipements : [à détailler]\n- Politique d’achat durable : [à détailler]\n- Actions pour optimiser la phase d’usage des équipements : [à détailler]\n- Actions pour optimiser la fin de vie des équipements (recyclage, réutilisation, reconditionnement) : [à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.3",
+      "number": "8.3",
+      "themeId": "8",
+      "title": "Le service numérique utilise-t-il un hébergement dont le PUE (Power Usage Effectiveness) est minimisé ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’utilise pas d’hébergement",
+      "verification": "Pour valider le critère, il faut choisir un hébergeur avec un PUE inférieur à 1,5 en réel (ou un PUE by design inférieur ou égal à 1,3 si les installations de l’hébergeur sont entrées en activité depuis moins de deux ans – en conséquence, le critère devra être réévalué passé ce délai de deux ans d’activité des installations –).\nSi possible, fournir un lien ou justificatif incluant le PUE de l'hébergement dans la déclaration d’écoconception du service.",
+      "declarationTemplate": "L’hébergement fournit les indicateurs suivants sur son efficacité énergétique :\n- PUE (Power Usage Effectiveness) réel [PUE by design si l’hébergement est activité depuis moins de 2 ans]: [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.4",
+      "number": "8.4",
+      "themeId": "8",
+      "title": "Le service numérique utilise-t-il un hébergement dont son WUE (Water Usage Effectiveness) est minimisé ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’utilise pas d’hébergement",
+      "verification": "Le critère est validé si l’hébergeur du service numérique démontre une démarche de minimisation de sa consommation d’eau en suivant les indicateurs pertinents, en particulier son WUE. L’objectif d’un WUE inférieur ou égal à 0,4 L/kWh peut être visé (calculer en réel si possible et sinon, considérer le WUE by design, en particulier pour les centres de données qui sont en activité depuis moins de deux ans – le critère est donc à réévaluer passé ce délai de deux ans d’activité des installations –).\nLa méthodologie de calcul et le type de WUE – réel ou by design – calculé sont précisés avec la valeur communiquée. Si possible, il faut fournir un lien ou justificatif incluant le WUE de l'hébergement dans la déclaration d’écoconception du service.",
+      "declarationTemplate": "L’hébergement fournit les indicateurs suivants sur son utilisation d’eau :\n- WUE (Water Usage Effectiveness) réel [WUE by design si l’hébergement est activité depuis moins de 2 ans]: [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.5",
+      "number": "8.5",
+      "themeId": "8",
+      "title": "Le service numérique utilise-t-il un hébergement dont l’origine de consommation d’électricité est documentée et majoritairement d’origine renouvelable ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’utilise pas d’hébergement",
+      "verification": "Le critère est validé si l’hébergeur du service numérique est transparent sur son mix énergétique et documente une politique de recours majoritaire aux énergies renouvelables, ayant un impact effectif sur la réduction de la demande en énergie fossile. Au-delà de l’indicateur REF, l’hébergeur devra renseigner la quantité annuelle d’énergie contractualisée telle que décrite dans la section « Mise en œuvre » pour documenter sa politique de recours aux énergies renouvelables.\nLa provenance de l’électricité consommée par l'hébergement sera documentée dans la déclaration d’écoconception du service, par exemple en renvoyant vers la documentation détaillée du fournisseur.",
+      "declarationTemplate": "Le mix énergétique de l’hébergement du service numérique est documenté et présente une consommation d’énergie renouvelable majoritaire comme l’attestent les données suivantes :\n- Quantité annuelle d’énergie contractualisée : [à compléter]\n         ◦ part de PPA sur le réseau français, mais hors site : [à compléter]\n         ◦ part autoconsommation (potentiellement par PPA ou support complet des coûts de capital et autres) : [à compléter]\n         ◦ part des garanties d’origines : [à compléter]\n- REF (Renewable Energy Factor) : [à compléter]\n- Part d’énergie part carbone : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.6",
+      "number": "8.6",
+      "themeId": "8",
+      "title": "Le service numérique utilise-t-il un hébergement dont la localisation géographique est cohérente avec ses activités et qui minimise son empreinte environnementale ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’utilise pas d’hébergement",
+      "verification": "Par valider ce critère, il conviendra de vérifier que l’hébergeur du service numérique est situé dans un pays où l’intensité carbone de la consommation électrique est minimale. Pour cela, vérifier que cette intensité est en dessous du seuil annuel de 100 gCO₂eq/kWh, en lien avec la trajectoire de réduction des émissions de gaz à effet de serre telle que définie par l’initiative Science-Based Targets (SBTi) et conformément aux objectifs de l’Accord de Paris (à partir de 2030, le seuil à respecter est de 80 gCO₂eq/kWh puis 0 gCO₂eq/kWh à partir de 2050). De façon complémentaire (pas nécessaire pour la validation de ce critère), favoriser le choix d’un hébergement dans le pays où la majorité de ses utilisateurs sont localisés.\nDocumenter dans la déclaration d’écoconception, la localisation (pays, ville) de l’hébergement du service numérique.",
+      "declarationTemplate": "L’hébergement du service est situé dans les villes : [à compléter]\nL’intensité carbone du mix énergétique du pays où sont localisés l’hébergement est estimé à [à compléter] CO₂eq/kWh d’après [source].\nIl s’agit d’une valeur conforme à la trajectoire SBTi (Science-based Target Initiative) de réduction des émissions de gaz à effet de serre requise par l’accord de Paris.\nIl s’agit également du pays où la majorité des utilisateurs du service sont situés.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.7",
+      "number": "8.7",
+      "themeId": "8",
+      "title": "Le service numérique utilise-t-il un hébergement qui traite efficacement la chaleur produite par les serveurs ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’utilise pas d’hébergement",
+      "verification": "Le critère est validé si l’hébergeur a mis en place des initiatives assurant la récupération et la réutilisation de la chaleur fatale générée par son installation, et que celles-ci sont documentées dans la déclaration d’écoconception du service numérique. Il est nécessaire que le bilan environnemental global de la réutilisation de la chaleur produite soit positif, en tenant compte de l’investissement initial pour la construction ou de l’adaptation des installations pour la validation du critère.\nDe façon alternative, le critère peut être validé si le centre de données utilisé pour le service a un PUE inférieur à 1,3 en réel (ou un PUE by design inférieur ou égal à 1,2 si les installations de l’hébergeur sont entrées en activité depuis moins de deux ans – le critère est donc à réévaluer passé ce délai de deux ans d’activité des installations –). Un centre de données avec un PUE faible – bien qu’efficient énergétiquement – peut rendre impossible ou compliquée cette réutilisation de la chaleur fatale.",
+      "declarationTemplate": "[pas nécessaire si le PUE de l’hébergeur est inférieur ou égal à 1,2]\nL’hébergeur du service numérique a mis en place un système de récupération et de réutilisation de la chaleur fatale.\nCe système permet de récupérer [à compléter] Wh en pleine capacité.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.8",
+      "number": "8.8",
+      "themeId": "8",
+      "title": "Le service numérique héberge-t-il de façon distincte les données « chaudes » et « froides » ?",
+      "priority": {
+        "code": "modere",
+        "label": "Modéré",
+        "weight": 1
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique repose sur l’hébergement de moins de l’équivalent de 10 To de données",
+      "verification": "Pour valider ce critère, s'assurer que des stratégies de stockage appropriées sont mises en place pour les données froides, en prenant en compte leur empreinte environnementale.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.9",
+      "number": "8.9",
+      "themeId": "8",
+      "title": "Le service numérique duplique-t-il les données uniquement lorsque cela est nécessaire ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service n’utilise pas d’hébergement",
+      "verification": "Pour valider ce critère, vérifier la présence d’un SLA (Service Level Agreement) ajusté selon les besoins.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "8.10",
+      "number": "8.10",
+      "themeId": "8",
+      "title": "Le service numérique tient-il compte des contraintes externes pour minimiser l’impact environnemental des calculs et transferts de données asynchrones ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n’inclut pas de calculs ou transferts de données asynchrones",
+      "verification": "Le service numérique justifie dans la déclaration d’écoconception de la mise en œuvre de méthodes pour décaler les calculs et transferts de données asynchrones en fonction de la disponibilité de l’énergie électrique (éviter les pics quotidiens de consommation électrique qui impliquent une électricité plus carbonée), de la charge des infrastructures internet, et éventuellement en fonction de la disponibilité des ressources de calcul quand cela est pertinent.",
+      "declarationTemplate": "Le service numérique [à compléter] décale les (sauvegarde, mises à jour, entraînement…) en fonction de la disponibilité de l’énergie électrique et de sa carbonation, de la charge du réseau internet et éventuellement en fonction de la disponibilité des ressources de calcul quand cela est pertinent. Plus en détails, les paramétrages suivants ont été mis en place :\n- Prise en compte des tensions sur l’approvisionnement énergétique : [à détailler]\n- Prise en compte de la disponibilité des ressources calculs : [à détailler]\n- Prise en compte des pics de sollicitation des réseaux : [à détailler]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "9.1",
+      "number": "9.1",
+      "themeId": "9",
+      "title": "Le service numérique a-t-il interrogé la nécessité d’une phase d’entraînement pour éviter un usage non justifié et déraisonné ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "Applicable à tous les services",
+      "verification": "Justifier dans la déclaration d’écoconception le lien avec les fonctionnalités du service et les raisons expliquant la nécessité (si pertinent) de l’inclusion d’une phase d’entraînement dans le service numérique, en particulier en termes de valeur ajoutée pour l’utilisateur. Si les besoins sont clairement établis, il conviendra de définir un niveau de satisfaction suffisant et de choisir une fréquence d’entraînement proportionnée.\nLe critère est validé si le service n’intègre pas d’apprentissage non justifié et suit donc, dans l’éventualité de la mise en place d’une phase d’apprentissage, les critères de documentation susmentionnés démontrant l’utilité de la phase d’entraînement et son caractère proportionnel au regard de ses cibles ainsi que des fonctionnalités concernées.",
+      "declarationTemplate": "L’inclusion d’une phase d’entraînement pour le service numérique [à compléter] est justifiée par le besoin des cibles utilisatrices [à détailler].\nAinsi, les fonctionnalités [à compléter] pour y répondre ne pouvaient être développées de façon optimale avec la recherche classique sans phase d’entraînement\nLes principaux gains pour les utilisateurs sont : [à compléter].\nEn conséquence, la fréquence d’entraînement ne dépassera pas : [à compléter] tous les [à compléter] ans/mois.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "9.2",
+      "number": "9.2",
+      "themeId": "9",
+      "title": "Le service numérique utilise-t-il une phase d’apprentissage avec un niveau de complexité minimisé et proportionné à l’usage effectif du service ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n'inclut pas de phase d’entraînement",
+      "verification": "Si le service ne repose pas sur des méthodes de régression ou autres méthodes peu coûteuses (low-complex, low-cost), justifier dans la déclaration d’écoconception du service le besoin de méthodes plus consommatrices par une référence à un état de l’art précisant la nécessité de méthodes plus complexes pour le cas d’usage cible.\nLe critère est validé si le choix de la méthode d’apprentissage est l’alternative la plus sobre disponible selon l’état de l’art et les caractéristiques du service, et que ces choix sont documentés dans la déclaration d’écoconception associée ainsi qu’auditables par un tiers.",
+      "declarationTemplate": "Un état de l’art a été réalisé pour choisir la méthode d’apprentissage la plus sobre dont voici les principaux contours publics [à compléter].\nEn cohérence, la méthode d’entraînement choisie comprend les caractéristiques suivantes [à compléter].\nIl s’agit de la méthode la plus sobre disponible pour réponse au besoin actuel selon les connaissances et l’état de la recherche actuel.",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "9.3",
+      "number": "9.3",
+      "themeId": "9",
+      "title": "Le service numérique a-t-il mis en place des mécanismes visant à limiter la quantité d’entraînement nécessaire à son fonctionnement ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n'inclut pas de phase d’entraînement",
+      "verification": "Avant la conception du service, faire un état de l’art des modèles existants pouvant s’apparenter à la fonctionnalité visée. Utiliser un modèle pré-entraîné, si nécessaire en ajoutant des composants complémentaires (fine-tuning). Si le service n’utilise pas un modèle préexistant (déjà entraîné ou pré-entraîné), justifier dans la déclaration d’écoconception en quoi le cas d’usage est différent de ce qui existe dans l’état de l’art.\nPar ailleurs, pour valider le critère, le service devrait avoir mis en place le suivi d’indicateurs de consommation de ressources et de qualité des fonctions de la phase d’apprentissage pour assurer l’optimisation de la quantité d’entraînement sous-jacente au fonctionnement du service.",
+      "declarationTemplate": "Sur la base de l’état de l’art des modèles d’entraînement existant, le service numérique s’appuie sur un modèle pré-entraîné, ce qui œuvre à rationaliser la quantité de ressources nécessaires pour le fonctionnement du service / n’utilise pas un modèle préexistant (déjà entraîné ou pré-entraîné), en raison de [à justifier].\nPar ailleurs, les indicateurs suivants ont été mis en place pour adapter et jauger la quantité d’entraînement nécessaire aux réels besoins : [à lister]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "9.4",
+      "number": "9.4",
+      "themeId": "9",
+      "title": "Le service numérique limite-il la quantité de données utilisées pour la phase d’apprentissage au strict nécessaire ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n'inclut pas de phase d’entraînement",
+      "verification": "Utiliser des bases de données existantes pour l’entraînement de son service numérique. Vérifier que la collecte de données est minimisée et mentionner les méthodes mises en œuvre dans la déclaration d’écoconception du service numérique.\nLe critère est validé si le service utilise, dès que cela est possible, des bases de données existantes et applique les critères 7.1. et 7.2 pour la phase d’apprentissage tout en documentant sa gestion de données, et l’inclusion des enjeux de sobriété, dans sa déclaration d’écoconception.",
+      "declarationTemplate": "Le service numérique [à compléter] intègre les enjeux de sobriété pour la gestion des données nécessaire à la phase d’entraînement\nAinsi, les actions suivantes sont mises en place :\n- Utilisation de bases de données existantes : [à compléter]\n- Limitation de la captation de nouvelles données : [à compléter]\n- Système de mise en cache et de compression : [à compléter]",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "9.5",
+      "number": "9.5",
+      "themeId": "9",
+      "title": "Le service numérique optimise-t-il l’occurrence de mise à jour et de réentraînement des modèles en fonction de ses besoins et des cibles utilisatrices ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n'inclut pas de phase d’entraînement",
+      "verification": "Fixer les conditions de déclenchement du réentraînement ou de la mise à jour des modèles algorithmiques du service en se basant sur les besoins réels des utilisateurs ou sur d’éventuelles contraintes légales. Minimiser la fréquence de ces opérations dans une démarche de sobriété. Documenter ces périmètres et les choix effectués dans la déclaration d’écoconception du service, en justifiant la prise en compte des principes d’écoconception.\nLe critère est validé s’il est démontré que la fréquence de réentraînement est proportionnelle aux besoins du service et des cibles utilisatrices et est, autant que possible, minimisée grâce au suivi d’indicateurs (de performance, de satisfaction et de consommation en ressources).",
+      "declarationTemplate": "Le service a défini les paramètres suivants de déclenchement des mises à jour des modèles algorithmiques : [à compléter].\nDes indicateurs de suivi ont été mis en place pour ajuster ces fréquences : [à compléter].\nIl s’agit de l’option la plus frugale puisque : [à détailler].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "9.6",
+      "number": "9.6",
+      "themeId": "9",
+      "title": "Le service numérique utilise-t-il des techniques de compression pour les modèles utilisés lors de la phase d’entraînement ?",
+      "priority": {
+        "code": "recommande",
+        "label": "Recommandé",
+        "weight": 1.25
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n'inclut pas de phase d’entraînement",
+      "verification": "Le critère est validé si le service numérique justifie de la mise en œuvre de méthodes de compression de modèles, en indiquant les gains réalisés dans la déclaration d’écoconception du service numérique.",
+      "declarationTemplate": "Les modèles utilisés pour l’entraînement sous-jacent au service numérique s’appuie sur les méthodes de compression suivantes : [à compléter].\nCeux-ci permettent des gains d’efficacité en termes de : [à détailler].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    },
+    {
+      "id": "9.7",
+      "number": "9.7",
+      "themeId": "9",
+      "title": "Le service numérique utilise-t-il une stratégie d’inférence optimisée en termes de consommation de ressources et des cibles utilisatrices ?",
+      "priority": {
+        "code": "prioritaire",
+        "label": "Prioritaire",
+        "weight": 1.5
+      },
+      "scope": "service",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "applicability": "N/A si le service numérique n'inclut pas de phase d’inférence",
+      "verification": "La stratégie d’inférence du service est adaptée aux cibles utilisatrices en minimisant les ressources nécessaires à son fonctionnement et les requêtes inutiles. Des indicateurs de suivi de consommation en ressources et de satisfaction des utilisateurs sont mis en place pour ajuster la phase d’inférence, avec pour objectif la frugalité du modèle sous-jacent au service.\nLe critère est validé si le service numérique démontre dans sa déclaration d’écoconception la mise en place de principes d’écoconception dans sa phase d’inférence, adaptée aux besoins des utilisateurs.",
+      "declarationTemplate": "La phase d’inférence du service numérique est adaptée aux cibles utilisatrices, comme le montre les éléments suivants : [à compléter].\nDes indicateurs de satisfaction sont mis en place : [à détailler].\nLa consommation de ressources représenterait : [à détailler].\nCes valeurs seront minimisées pour atteindre [à compléter].\nLes actions suivantes ont été mises en place pour atteindre cet objectif : [à détailler].",
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "obsolete": false
+    }
+  ],
+  "glossary": []
+}

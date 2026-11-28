@@ -1,0 +1,30 @@
+[
+  {
+    "name": "package.json",
+    "url": "https://raw.githubusercontent.com/accessibility-luxembourg/ReferentielAccessibiliteMobile/main/package.json",
+    "sha256": "67fbd2825f805e0d14fdd9cad017ea71a5b03d014146e8299d94949bbc6d4b3c",
+    "bytes": 1032,
+    "retrievedAt": "2026-11-27T18:32:34.191Z"
+  },
+  {
+    "name": "criteres.json",
+    "url": "https://raw.githubusercontent.com/accessibility-luxembourg/ReferentielAccessibiliteMobile/main/fr/json/criteres.json",
+    "sha256": "6684209bca368a95dc66bd5ffd6f75351a1c5438116ab895593fc34deeb86de9",
+    "bytes": 118466,
+    "retrievedAt": "2026-11-27T18:32:34.371Z"
+  },
+  {
+    "name": "methodologies.json",
+    "url": "https://raw.githubusercontent.com/accessibility-luxembourg/ReferentielAccessibiliteMobile/main/fr/json/methodologies.json",
+    "sha256": "c0a39eb2dc170a7a47ffe9cb10717062c8c5b76fbe3c6fd882a4b418c4c24711",
+    "bytes": 128009,
+    "retrievedAt": "2026-11-27T18:32:34.551Z"
+  },
+  {
+    "name": "glossaire.json",
+    "url": "https://raw.githubusercontent.com/accessibility-luxembourg/ReferentielAccessibiliteMobile/main/fr/json/glossaire.json",
+    "sha256": "c6a817a6a17b55cae8ca0e79c44d739707eccb545d93503112aff48de70a6575",
+    "bytes": 68785,
+    "retrievedAt": "2026-11-27T18:32:34.731Z"
+  }
+]

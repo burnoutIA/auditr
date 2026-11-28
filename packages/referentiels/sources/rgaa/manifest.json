@@ -1,0 +1,23 @@
+[
+  {
+    "name": "criteres.json",
+    "url": "https://raw.githubusercontent.com/DISIC/accessibilite.numerique.gouv.fr/main/RGAA/criteres.json",
+    "sha256": "25f71c18150d15514253badd883d0c62e329bc3928814779dc4b41497002a13a",
+    "bytes": 243156,
+    "retrievedAt": "2026-11-27T18:32:33.511Z"
+  },
+  {
+    "name": "methodologies.json",
+    "url": "https://raw.githubusercontent.com/DISIC/accessibilite.numerique.gouv.fr/main/RGAA/methodologies.json",
+    "sha256": "199dcd99b3c9783465c74936e721f2d905bfbd286ff6a3197358912e2ba1b84d",
+    "bytes": 141352,
+    "retrievedAt": "2026-11-27T18:32:33.733Z"
+  },
+  {
+    "name": "glossaire.json",
+    "url": "https://raw.githubusercontent.com/DISIC/accessibilite.numerique.gouv.fr/main/RGAA/glossaire.json",
+    "sha256": "6855035e03fd9c47aee743976897f9958539e5b2be88996a41a1b273e29e01a4",
+    "bytes": 124611,
+    "retrievedAt": "2026-11-27T18:32:33.914Z"
+  }
+]

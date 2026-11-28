@@ -1,0 +1,3452 @@
+{
+  "schemaVersion": 1,
+  "id": "wcag",
+  "version": "2.2",
+  "name": "Web Content Accessibility Guidelines",
+  "shortName": "WCAG",
+  "publisher": "W3C",
+  "domain": "accessibility",
+  "lang": "en",
+  "homepage": "https://www.w3.org/TR/WCAG22/",
+  "license": {
+    "name": "W3C Document License",
+    "url": "https://www.w3.org/copyright/document-license/"
+  },
+  "sources": [
+    {
+      "name": "wcag.json",
+      "url": "https://www.w3.org/WAI/WCAG22/wcag.json",
+      "sha256": "b6bedebc86e96c4989722dd7ebb49eb604f8b832de04f7a570430c5ebee097e6",
+      "retrievedAt": "2026-11-27T18:32:34.014Z"
+    }
+  ],
+  "defaultScope": "page",
+  "statuses": [
+    {
+      "code": "passed",
+      "label": "Satisfait",
+      "kind": "pass"
+    },
+    {
+      "code": "failed",
+      "label": "Non satisfait",
+      "kind": "fail"
+    },
+    {
+      "code": "cantTell",
+      "label": "Indéterminé",
+      "kind": "partial"
+    },
+    {
+      "code": "inapplicable",
+      "label": "Non applicable",
+      "kind": "inapplicable"
+    },
+    {
+      "code": "untested",
+      "label": "Non testé",
+      "kind": "untested"
+    }
+  ],
+  "scoring": {
+    "method": "wcag-em",
+    "description": "WCAG-EM : pas de taux officiel. Conformité au niveau visé (A, AA) si tous les critères de succès de ce niveau sont satisfaits ou non applicables sur l'échantillon."
+  },
+  "themes": [
+    {
+      "id": "1",
+      "number": "1",
+      "title": "Perceivable",
+      "description": "Information and user interface components must be presentable to users in ways they can perceive."
+    },
+    {
+      "id": "1.1",
+      "number": "1.1",
+      "title": "Text Alternatives",
+      "parentId": "1",
+      "description": "Provide text alternatives for any non-text content so that it can be changed into other forms people need, such as large print, braille, speech, symbols or simpler language."
+    },
+    {
+      "id": "1.2",
+      "number": "1.2",
+      "title": "Time-based Media",
+      "parentId": "1",
+      "description": "Provide alternatives for time-based media."
+    },
+    {
+      "id": "1.3",
+      "number": "1.3",
+      "title": "Adaptable",
+      "parentId": "1",
+      "description": "Create content that can be presented in different ways (for example simpler layout) without losing information or structure."
+    },
+    {
+      "id": "1.4",
+      "number": "1.4",
+      "title": "Distinguishable",
+      "parentId": "1",
+      "description": "Make it easier for users to see and hear content including separating foreground from background."
+    },
+    {
+      "id": "2",
+      "number": "2",
+      "title": "Operable",
+      "description": "User interface components and navigation must be operable."
+    },
+    {
+      "id": "2.1",
+      "number": "2.1",
+      "title": "Keyboard Accessible",
+      "parentId": "2",
+      "description": "Make all functionality available from a keyboard."
+    },
+    {
+      "id": "2.2",
+      "number": "2.2",
+      "title": "Enough Time",
+      "parentId": "2",
+      "description": "Provide users enough time to read and use content."
+    },
+    {
+      "id": "2.3",
+      "number": "2.3",
+      "title": "Seizures and Physical Reactions",
+      "parentId": "2",
+      "description": "Do not design content in a way that is known to cause seizures or physical reactions."
+    },
+    {
+      "id": "2.4",
+      "number": "2.4",
+      "title": "Navigable",
+      "parentId": "2",
+      "description": "Provide ways to help users navigate, find content, and determine where they are."
+    },
+    {
+      "id": "2.5",
+      "number": "2.5",
+      "title": "Input Modalities",
+      "parentId": "2",
+      "description": "Make it easier for users to operate functionality through various inputs beyond keyboard."
+    },
+    {
+      "id": "3",
+      "number": "3",
+      "title": "Understandable",
+      "description": "Information and the operation of the user interface must be understandable."
+    },
+    {
+      "id": "3.1",
+      "number": "3.1",
+      "title": "Readable",
+      "parentId": "3",
+      "description": "Make text content readable and understandable."
+    },
+    {
+      "id": "3.2",
+      "number": "3.2",
+      "title": "Predictable",
+      "parentId": "3",
+      "description": "Make web pages appear and operate in predictable ways."
+    },
+    {
+      "id": "3.3",
+      "number": "3.3",
+      "title": "Input Assistance",
+      "parentId": "3",
+      "description": "Help users avoid and correct mistakes."
+    },
+    {
+      "id": "4",
+      "number": "4",
+      "title": "Robust",
+      "description": "Content must be robust enough that it can be interpreted by a wide variety of user agents, including assistive technologies."
+    },
+    {
+      "id": "4.1",
+      "number": "4.1",
+      "title": "Compatible",
+      "parentId": "4",
+      "description": "Maximize compatibility with current and future user agents, including assistive technologies."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "1.1.1",
+      "number": "1.1.1",
+      "themeId": "1.1",
+      "title": "Non-text Content",
+      "description": "All [non-text content](glossary:dfn-non-text-content) that is presented to the user has a [text alternative](glossary:dfn-text-alternative) that serves the equivalent purpose, except for the situations listed below.\n\n**Controls, Input**\n\nIf non-text content is a control or accepts user input, then it has a [name](glossary:dfn-name) that describes its purpose. (Refer to [Success Criterion 4.1.2](https://www.w3.org/TR/WCAG22/#name-role-value) for additional requirements for controls and content that accepts user input.)\n\n**Time-Based Media**\n\nIf non-text content is time-based media, then text alternatives at least provide descriptive identification of the non-text content. (Refer to [Guideline 1.2](https://www.w3.org/TR/WCAG22/#time-based-media) for additional requirements for media.)\n\n**Test**\n\nIf non-text content is a test or exercise that would be invalid if presented in [text](glossary:dfn-text), then text alternatives at least provide descriptive identification of the non-text content.\n\n**Sensory**\n\nIf non-text content is primarily intended to create a [specific sensory experience](glossary:dfn-specific-sensory-experience), then text alternatives at least provide descriptive identification of the non-text content.\n\n**[CAPTCHA](https://www.w3.org/TR/WCAG22/#dfn-captcha \"initialism for \\\"Completely Automated Public Turing test to tell Computers and Humans Apart\\\"\")**\n\nIf the purpose of non-text content is to confirm that content is being accessed by a person rather than a computer, then text alternatives that identify and describe the purpose of the non-text content are provided, and alternative forms of CAPTCHA using output modes for different types of sensory perception are provided to accommodate different disabilities.\n\n**Decoration, Formatting, Invisible**\n\nIf non-text content is [pure decoration](glossary:dfn-pure-decoration), is used only for visual formatting, or is not presented to users, then it is implemented in a way that it can be ignored by [assistive technology](glossary:dfn-assistive-technologies).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G94",
+          "ARIA6",
+          "ARIA10",
+          "G196",
+          "H2",
+          "H37",
+          "H53",
+          "H86",
+          "PDF1",
+          "G95",
+          "ARIA15",
+          "G73",
+          "G74",
+          "G92",
+          "G82",
+          "ARIA9",
+          "H24",
+          "H30",
+          "H36",
+          "H44",
+          "H65",
+          "G68",
+          "G100",
+          "G143",
+          "G144",
+          "C9",
+          "H67",
+          "PDF4",
+          "C18",
+          "F3",
+          "F13",
+          "F20",
+          "F30",
+          "F38",
+          "F39",
+          "F65",
+          "F67",
+          "F71",
+          "F72"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-non-text-content",
+        "dfn-text-alternative",
+        "dfn-name",
+        "dfn-text",
+        "dfn-specific-sensory-experience",
+        "dfn-pure-decoration",
+        "dfn-assistive-technologies"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#non-text-content",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.1",
+      "number": "1.2.1",
+      "themeId": "1.2",
+      "title": "Audio-only and Video-only (Prerecorded)",
+      "description": "For [prerecorded](glossary:dfn-prerecorded) [audio-only](glossary:dfn-audio-only) and prerecorded [video-only](glossary:dfn-video-only) media, the following are true, except when the audio or video is a [media alternative for text](glossary:dfn-media-alternative-for-text) and is clearly labeled as such:\n\n**Prerecorded Audio-only**\n\nAn [alternative for time-based media](glossary:dfn-alternative-for-time-based-media) is provided that presents equivalent information for prerecorded audio-only content.\n\n**Prerecorded Video-only**\n\nEither an alternative for time-based media or an audio track is provided that presents equivalent information for prerecorded video-only content.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G158",
+          "G159",
+          "G166",
+          "H96",
+          "F30",
+          "F67"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-prerecorded",
+        "dfn-audio-only",
+        "dfn-video-only",
+        "dfn-media-alternative-for-text",
+        "dfn-alternative-for-time-based-media"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#audio-only-and-video-only-prerecorded",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.2",
+      "number": "1.2.2",
+      "themeId": "1.2",
+      "title": "Captions (Prerecorded)",
+      "description": "[Captions](glossary:dfn-captions) are provided for all [prerecorded](glossary:dfn-prerecorded) [audio](glossary:dfn-audio) content in [synchronized media](glossary:dfn-synchronized-media), except when the media is a [media alternative for text](glossary:dfn-media-alternative-for-text) and is clearly labeled as such.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G93",
+          "G87",
+          "SM11",
+          "SM12",
+          "H95",
+          "F8",
+          "F75",
+          "F74"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-captions",
+        "dfn-prerecorded",
+        "dfn-audio",
+        "dfn-synchronized-media",
+        "dfn-media-alternative-for-text"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#captions-prerecorded",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.3",
+      "number": "1.2.3",
+      "themeId": "1.2",
+      "title": "Audio Description or Media Alternative (Prerecorded)",
+      "description": "An [alternative for time-based media](glossary:dfn-alternative-for-time-based-media) or [audio description](glossary:dfn-audio-descriptions) of the [prerecorded](glossary:dfn-prerecorded) [video](glossary:dfn-video) content is provided for [synchronized media](glossary:dfn-synchronized-media), except when the media is a [media alternative for text](glossary:dfn-media-alternative-for-text) and is clearly labeled as such.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G69",
+          "G58",
+          "H53",
+          "G78",
+          "G173",
+          "SM6",
+          "SM7",
+          "G226",
+          "G8",
+          "SM1",
+          "SM2",
+          "G203",
+          "H96"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-alternative-for-time-based-media",
+        "dfn-audio-descriptions",
+        "dfn-prerecorded",
+        "dfn-video",
+        "dfn-synchronized-media",
+        "dfn-media-alternative-for-text"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#audio-description-or-media-alternative-prerecorded",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.4",
+      "number": "1.2.4",
+      "themeId": "1.2",
+      "title": "Captions (Live)",
+      "description": "[Captions](glossary:dfn-captions) are provided for all [live](glossary:dfn-live) [audio](glossary:dfn-audio) content in [synchronized media](glossary:dfn-synchronized-media).",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G9",
+          "G93",
+          "G87",
+          "SM11",
+          "SM12"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-captions",
+        "dfn-live",
+        "dfn-audio",
+        "dfn-synchronized-media"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#captions-live",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.5",
+      "number": "1.2.5",
+      "themeId": "1.2",
+      "title": "Audio Description (Prerecorded)",
+      "description": "[Audio description](glossary:dfn-audio-descriptions) is provided for all [prerecorded](glossary:dfn-prerecorded) [video](glossary:dfn-video) content in [synchronized media](glossary:dfn-synchronized-media).",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G78",
+          "G173",
+          "SM6",
+          "SM7",
+          "G226",
+          "G8",
+          "SM1",
+          "SM2",
+          "G203",
+          "H96",
+          "F113"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-audio-descriptions",
+        "dfn-prerecorded",
+        "dfn-video",
+        "dfn-synchronized-media"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#audio-description-prerecorded",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.6",
+      "number": "1.2.6",
+      "themeId": "1.2",
+      "title": "Sign Language (Prerecorded)",
+      "description": "[Sign language interpretation](glossary:dfn-sign-language-interpretation) is provided for all [prerecorded](glossary:dfn-prerecorded) [audio](glossary:dfn-audio) content in [synchronized media](glossary:dfn-synchronized-media).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G54",
+          "G81",
+          "SM13",
+          "SM14"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-sign-language-interpretation",
+        "dfn-prerecorded",
+        "dfn-audio",
+        "dfn-synchronized-media"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#sign-language-prerecorded",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.7",
+      "number": "1.2.7",
+      "themeId": "1.2",
+      "title": "Extended Audio Description (Prerecorded)",
+      "description": "Where pauses in foreground audio are insufficient to allow [audio descriptions](glossary:dfn-audio-descriptions) to convey the sense of the video, [extended audio description](glossary:dfn-extended-audio-description) is provided for all [prerecorded](glossary:dfn-prerecorded) [video](glossary:dfn-video) content in [synchronized media](glossary:dfn-synchronized-media).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G8",
+          "SM1",
+          "SM2",
+          "H96"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-audio-descriptions",
+        "dfn-extended-audio-description",
+        "dfn-prerecorded",
+        "dfn-video",
+        "dfn-synchronized-media"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#extended-audio-description-prerecorded",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.8",
+      "number": "1.2.8",
+      "themeId": "1.2",
+      "title": "Media Alternative (Prerecorded)",
+      "description": "An [alternative for time-based media](glossary:dfn-alternative-for-time-based-media) is provided for all [prerecorded](glossary:dfn-prerecorded) [synchronized media](glossary:dfn-synchronized-media) and for all prerecorded [video-only](glossary:dfn-video-only) media.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G69",
+          "G58",
+          "H53",
+          "G159",
+          "F74"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-alternative-for-time-based-media",
+        "dfn-prerecorded",
+        "dfn-synchronized-media",
+        "dfn-video-only"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#media-alternative-prerecorded",
+      "obsolete": false
+    },
+    {
+      "id": "1.2.9",
+      "number": "1.2.9",
+      "themeId": "1.2",
+      "title": "Audio-only (Live)",
+      "description": "An [alternative for time-based media](glossary:dfn-alternative-for-time-based-media) that presents equivalent information for [live](glossary:dfn-live) [audio-only](glossary:dfn-audio-only) content is provided.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G151",
+          "G150",
+          "G157"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-alternative-for-time-based-media",
+        "dfn-live",
+        "dfn-audio-only"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#audio-only-live",
+      "obsolete": false
+    },
+    {
+      "id": "1.3.1",
+      "number": "1.3.1",
+      "themeId": "1.3",
+      "title": "Info and Relationships",
+      "description": "Information, [structure](glossary:dfn-structure), and [relationships](glossary:dfn-relationships) conveyed through [presentation](glossary:dfn-presentation) can be [programmatically determined](glossary:dfn-programmatically-determinable) or are available in text.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "ARIA11",
+          "H101",
+          "ARIA12",
+          "ARIA13",
+          "ARIA16",
+          "ARIA17",
+          "ARIA20",
+          "G115",
+          "H49",
+          "G117",
+          "G140",
+          "ARIA24",
+          "ARIA26",
+          "G138",
+          "H51",
+          "PDF6",
+          "PDF20",
+          "H39",
+          "H63",
+          "H43",
+          "H44",
+          "H65",
+          "PDF10",
+          "PDF12",
+          "H71",
+          "H85",
+          "H48",
+          "H42",
+          "PDF9",
+          "PDF11",
+          "PDF17",
+          "PDF21",
+          "H97",
+          "T1",
+          "T2",
+          "T3",
+          "C22",
+          "G162",
+          "ARIA1",
+          "ARIA2",
+          "G141",
+          "F2",
+          "F33",
+          "F34",
+          "F42",
+          "F43",
+          "F46",
+          "F48",
+          "F90",
+          "F91",
+          "F92",
+          "F111"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-structure",
+        "dfn-relationships",
+        "dfn-presentation",
+        "dfn-programmatically-determinable"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#info-and-relationships",
+      "obsolete": false
+    },
+    {
+      "id": "1.3.2",
+      "number": "1.3.2",
+      "themeId": "1.3",
+      "title": "Meaningful Sequence",
+      "description": "When the sequence in which content is presented affects its meaning, a [correct reading sequence](glossary:dfn-correct-reading-sequence) can be [programmatically determined](glossary:dfn-programmatically-determinable).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G57",
+          "H34",
+          "H56",
+          "C6",
+          "C8",
+          "C27",
+          "PDF3",
+          "F34",
+          "F33",
+          "F32",
+          "F49",
+          "F1"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-correct-reading-sequence",
+        "dfn-programmatically-determinable"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#meaningful-sequence",
+      "obsolete": false
+    },
+    {
+      "id": "1.3.3",
+      "number": "1.3.3",
+      "themeId": "1.3",
+      "title": "Sensory Characteristics",
+      "description": "Instructions provided for understanding and operating content do not rely solely on sensory characteristics of components such as shape, color, size, visual location, orientation, or sound.\n\nNote\n\nFor requirements related to color, refer to [Guideline 1.4](https://www.w3.org/TR/WCAG22/#distinguishable).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G96",
+          "F13",
+          "F14",
+          "F26"
+        ]
+      },
+      "glossaryRefs": [],
+      "url": "https://www.w3.org/TR/WCAG22/#sensory-characteristics",
+      "obsolete": false
+    },
+    {
+      "id": "1.3.4",
+      "number": "1.3.4",
+      "themeId": "1.3",
+      "title": "Orientation",
+      "description": "Content does not restrict its view and operation to a single display orientation, such as portrait or landscape, unless a specific display orientation is [essential](glossary:dfn-essential).\n\nNote\n\nExamples where a particular display orientation may be essential are a bank check, a piano application, slides for a projector or television, or virtual reality content where content is not necessarily restricted to landscape or portrait display orientation.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G214",
+          "F97",
+          "F100"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#orientation",
+      "obsolete": false
+    },
+    {
+      "id": "1.3.5",
+      "number": "1.3.5",
+      "themeId": "1.3",
+      "title": "Identify Input Purpose",
+      "description": "The purpose of each input field collecting information about the user can be [programmatically determined](glossary:dfn-programmatically-determinable) when:\n\n-   The input field serves a purpose identified in the [Input Purposes for user interface components section](https://www.w3.org/TR/WCAG22/#input-purposes); and\n-   The content is implemented using technologies with support for identifying the expected meaning for form input data.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "H98",
+          "F107"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-programmatically-determinable"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#identify-input-purpose",
+      "obsolete": false
+    },
+    {
+      "id": "1.3.6",
+      "number": "1.3.6",
+      "themeId": "1.3",
+      "title": "Identify Purpose",
+      "description": "In content implemented using markup languages, the purpose of [user interface components](glossary:dfn-user-interface-components), icons, and [regions](glossary:dfn-regions) can be [programmatically determined](glossary:dfn-programmatically-determinable).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "ARIA11"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-user-interface-components",
+        "dfn-regions",
+        "dfn-programmatically-determinable"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#identify-purpose",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.1",
+      "number": "1.4.1",
+      "themeId": "1.4",
+      "title": "Use of Color",
+      "description": "Color is not used as the only visual means of conveying information, indicating an action, prompting a response, or distinguishing a visual element.\n\nNote\n\nThis success criterion addresses color perception specifically. Other forms of perception are covered in [Guideline 1.3](https://www.w3.org/TR/WCAG22/#adaptable) including programmatic access to color and other visual presentation coding.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G14",
+          "G205",
+          "G182",
+          "G183",
+          "G111",
+          "C15",
+          "F13",
+          "F73",
+          "F81"
+        ]
+      },
+      "glossaryRefs": [],
+      "url": "https://www.w3.org/TR/WCAG22/#use-of-color",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.2",
+      "number": "1.4.2",
+      "themeId": "1.4",
+      "title": "Audio Control",
+      "description": "If any audio on a web page plays automatically for more than 3 seconds, either a [mechanism](glossary:dfn-mechanism) is available to [pause](glossary:dfn-pause) or stop the audio, or a mechanism is available to control audio volume independently from the overall system volume level.\n\nNote\n\nSince any content that does not meet this success criterion can interfere with a user's ability to use the whole page, all content on the web page (whether or not it is used to meet other success criteria) must meet this success criterion. See [Conformance Requirement 5: Non-Interference](https://www.w3.org/TR/WCAG22/#cc5).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G60",
+          "G170",
+          "G171",
+          "F23",
+          "F93"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-mechanism",
+        "dfn-pause"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#audio-control",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.3",
+      "number": "1.4.3",
+      "themeId": "1.4",
+      "title": "Contrast (Minimum)",
+      "description": "The visual presentation of [text](glossary:dfn-text) and [images of text](glossary:dfn-images-of-text) has a [contrast ratio](glossary:dfn-contrast-ratio) of at least 4.5:1, except for the following:\n\n**Large Text**\n\n[Large-scale](glossary:dfn-large-scale) text and images of large-scale text have a contrast ratio of at least 3:1;\n\n**Incidental**\n\nText or images of text that are part of an inactive [user interface component](glossary:dfn-user-interface-components), that are [pure decoration](glossary:dfn-pure-decoration), that are not visible to anyone, or that are part of a picture that contains significant other visual content, have no contrast requirement.\n\n**Logotypes**\n\nText that is part of a logo or brand name has no contrast requirement.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G18",
+          "G148",
+          "G174",
+          "G145",
+          "G156",
+          "F24",
+          "F83"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-text",
+        "dfn-images-of-text",
+        "dfn-contrast-ratio",
+        "dfn-large-scale",
+        "dfn-user-interface-components",
+        "dfn-pure-decoration"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#contrast-minimum",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.4",
+      "number": "1.4.4",
+      "themeId": "1.4",
+      "title": "Resize Text",
+      "description": "Except for [captions](glossary:dfn-captions) and [images of text](glossary:dfn-images-of-text), [text](glossary:dfn-text) can be resized without [assistive technology](glossary:dfn-assistive-technologies) up to 200 percent without loss of content or functionality.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G142",
+          "C28",
+          "C12",
+          "C13",
+          "C14",
+          "SCR34",
+          "G146",
+          "G178",
+          "G179",
+          "C17",
+          "C20",
+          "C22",
+          "F69",
+          "F80",
+          "F94"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-captions",
+        "dfn-images-of-text",
+        "dfn-text",
+        "dfn-assistive-technologies"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#resize-text",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.5",
+      "number": "1.4.5",
+      "themeId": "1.4",
+      "title": "Images of Text",
+      "description": "If the technologies being used can achieve the visual presentation, [text](glossary:dfn-text) is used to convey information rather than [images of text](glossary:dfn-images-of-text) except for the following:\n\n**Customizable**\n\nThe image of text can be [visually customized](glossary:dfn-visually-customized) to the user's requirements;\n\n**Essential**\n\nA particular presentation of text is [essential](glossary:dfn-essential) to the information being conveyed.\n\nNote\n\nLogotypes (text that is part of a logo or brand name) are considered essential.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C22",
+          "C30",
+          "G140",
+          "PDF7",
+          "C12",
+          "C13",
+          "C14",
+          "C8",
+          "C6"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-text",
+        "dfn-images-of-text",
+        "dfn-visually-customized",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#images-of-text",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.6",
+      "number": "1.4.6",
+      "themeId": "1.4",
+      "title": "Contrast (Enhanced)",
+      "description": "The visual presentation of [text](glossary:dfn-text) and [images of text](glossary:dfn-images-of-text) has a [contrast ratio](glossary:dfn-contrast-ratio) of at least 7:1, except for the following:\n\n**Large Text**\n\n[Large-scale](glossary:dfn-large-scale) text and images of large-scale text have a contrast ratio of at least 4.5:1;\n\n**Incidental**\n\nText or images of text that are part of an inactive [user interface component](glossary:dfn-user-interface-components), that are [pure decoration](glossary:dfn-pure-decoration), that are not visible to anyone, or that are part of a picture that contains significant other visual content, have no contrast requirement.\n\n**Logotypes**\n\nText that is part of a logo or brand name has no contrast requirement.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G17",
+          "G148",
+          "G174",
+          "G18",
+          "G156",
+          "F24",
+          "F83"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-text",
+        "dfn-images-of-text",
+        "dfn-contrast-ratio",
+        "dfn-large-scale",
+        "dfn-user-interface-components",
+        "dfn-pure-decoration"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#contrast-enhanced",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.7",
+      "number": "1.4.7",
+      "themeId": "1.4",
+      "title": "Low or No Background Audio",
+      "description": "For [prerecorded](glossary:dfn-prerecorded) [audio-only](glossary:dfn-audio-only) content that (1) contains primarily speech in the foreground, (2) is not an audio [CAPTCHA](https://www.w3.org/TR/WCAG22/#dfn-captcha \"initialism for \\\"Completely Automated Public Turing test to tell Computers and Humans Apart\\\"\") or audio logo, and (3) is not vocalization intended to be primarily musical expression such as singing or rapping, at least one of the following is true:\n\n**No Background**\n\nThe audio does not contain background sounds.\n\n**Turn Off**\n\nThe background sounds can be turned off.\n\n**20 dB**\n\nThe background sounds are at least 20 decibels lower than the foreground speech content, with the exception of occasional sounds that last for only one or two seconds.\n\nNote\n\nPer the definition of \"decibel,\" background sound that meets this requirement will be approximately four times quieter than the foreground speech content.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G56"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-prerecorded",
+        "dfn-audio-only"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#low-or-no-background-audio",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.8",
+      "number": "1.4.8",
+      "themeId": "1.4",
+      "title": "Visual Presentation",
+      "description": "For the visual presentation of [blocks of text](glossary:dfn-blocks-of-text), a [mechanism](glossary:dfn-mechanism) is available to achieve the following:\n\n-   Foreground and background colors can be selected by the user.\n-   Width is no more than 80 characters or glyphs (40 if CJK).\n-   Text is not justified (aligned to both the left and the right margins).\n-   Line spacing (leading) is at least space-and-a-half within paragraphs, and paragraph spacing is at least 1.5 times larger than the line spacing.\n-   Text can be resized without [assistive technology](glossary:dfn-assistive-technologies) up to 200 percent in a way that does not require the user to scroll horizontally to read a line of text [on a full-screen window](glossary:dfn-on-a-full-screen-window).\n\nNote 1\n\nContent is not required to use these values. The requirement is that a mechanism is available for users to change these presentation aspects. The mechanism can be provided by the browser or other user agent. Content is not required to provide the mechanism.\n\nNote 2\n\nWriting systems for some languages use different presentation aspects to improve readability and legibility. If a presentation aspect in this success criterion is not used in a writing system, content in that writing system does not need to use that presentation setting and can conform without it. Authors are encouraged to follow guidance for improving readability and legibility of text in their writing system.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C23",
+          "C25",
+          "G156",
+          "G148",
+          "G175",
+          "G204",
+          "C20",
+          "C19",
+          "G172",
+          "G169",
+          "G188",
+          "C21",
+          "G146",
+          "C12",
+          "C13",
+          "C14",
+          "C24",
+          "SCR34",
+          "G206",
+          "F24",
+          "F88"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-blocks-of-text",
+        "dfn-mechanism",
+        "dfn-assistive-technologies",
+        "dfn-on-a-full-screen-window"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#visual-presentation",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.9",
+      "number": "1.4.9",
+      "themeId": "1.4",
+      "title": "Images of Text (No Exception)",
+      "description": "[Images of text](glossary:dfn-images-of-text) are only used for [pure decoration](glossary:dfn-pure-decoration) or where a particular presentation of [text](glossary:dfn-text) is [essential](glossary:dfn-essential) to the information being conveyed.\n\nNote\n\nLogotypes (text that is part of a logo or brand name) are considered essential.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C22",
+          "C30",
+          "G140",
+          "PDF7",
+          "C12",
+          "C13",
+          "C14",
+          "C8",
+          "C6"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-images-of-text",
+        "dfn-pure-decoration",
+        "dfn-text",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#images-of-text-no-exception",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.10",
+      "number": "1.4.10",
+      "themeId": "1.4",
+      "title": "Reflow",
+      "description": "Content can be presented without loss of information or functionality, and without requiring scrolling in two dimensions for:\n\n-   Vertical scrolling content at a width equivalent to 320 [CSS pixels](glossary:dfn-css-pixels);\n-   Horizontal scrolling content at a height equivalent to 256 [CSS pixels](glossary:dfn-css-pixels).\n\nExcept for parts of the content which require two-dimensional layout for usage or meaning.\n\nNote 1\n\n320 CSS pixels is equivalent to a starting [viewport](glossary:dfn-viewport) width of 1280 CSS pixels wide at 400% zoom. For web content which is designed to scroll horizontally (e.g., with vertical text), 256 CSS pixels is equivalent to a starting viewport height of 1024 CSS pixels at 400% zoom.\n\nNote 2\n\nExamples of content which requires two-dimensional layout are images required for understanding (such as maps and diagrams), video, games, presentations, data tables (not individual cells), and interfaces where it is necessary to keep toolbars in view while manipulating content. It is acceptable to provide two-dimensional scrolling for such parts of the content.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C32",
+          "C31",
+          "C33",
+          "C38",
+          "SCR34",
+          "G206",
+          "G224",
+          "G225",
+          "C34",
+          "C37",
+          "F102"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-css-pixels",
+        "dfn-viewport"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#reflow",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.11",
+      "number": "1.4.11",
+      "themeId": "1.4",
+      "title": "Non-text Contrast",
+      "description": "The visual [presentation](glossary:dfn-presentation) of the following have a [contrast ratio](glossary:dfn-contrast-ratio) of at least 3:1 against adjacent color(s):\n\n**User Interface Components**\n\nVisual information required to identify [user interface components](glossary:dfn-user-interface-components) and [states](glossary:dfn-states), except for inactive components or where the appearance of the component is determined by the [user agent](glossary:dfn-user-agents) and not modified by the author;\n\n**Graphical Objects**\n\nParts of graphics required to understand the content, except when a particular presentation of graphics is [essential](glossary:dfn-essential) to the information being conveyed.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G174",
+          "G195",
+          "C40",
+          "G207",
+          "G209",
+          "F78"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-presentation",
+        "dfn-contrast-ratio",
+        "dfn-user-interface-components",
+        "dfn-states",
+        "dfn-user-agents",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#non-text-contrast",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.12",
+      "number": "1.4.12",
+      "themeId": "1.4",
+      "title": "Text Spacing",
+      "description": "In content implemented using markup languages that support the following [text](glossary:dfn-text) [style properties](glossary:dfn-style-properties), no loss of content or functionality occurs by setting all of the following and by changing no other style property:\n\n-   Line height (line spacing) to at least 1.5 times the font size;\n-   Spacing following paragraphs to at least 2 times the font size;\n-   Letter spacing (tracking) to at least 0.12 times the font size;\n-   Word spacing to at least 0.16 times the font size.\n\nException: [Human languages](glossary:dfn-human-language-s) and scripts that do not make use of one or more of these text style properties in written text can conform using only the properties that exist for that combination of language and script.\n\nNote 1\n\nContent is not required to use these text spacing values. The requirement is to ensure that when a user overrides the authored text spacing, content or functionality is not lost.\n\nNote 2\n\nWriting systems for some languages use different text spacing settings, such as paragraph start indent. Authors are encouraged to follow locally available guidance for improving readability and legibility of text in their writing system.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C36",
+          "C35",
+          "C8",
+          "C21",
+          "C28",
+          "F104"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-text",
+        "dfn-style-properties",
+        "dfn-human-language-s"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#text-spacing",
+      "obsolete": false
+    },
+    {
+      "id": "1.4.13",
+      "number": "1.4.13",
+      "themeId": "1.4",
+      "title": "Content on Hover or Focus",
+      "description": "Where receiving and then removing pointer hover or keyboard focus triggers additional content to become visible and then hidden, the following are true:\n\n**Dismissible**\n\nA [mechanism](glossary:dfn-mechanism) is available to dismiss the additional content without moving pointer hover or keyboard focus, unless the additional content communicates an [input error](glossary:dfn-input-error) or does not obscure or replace other content;\n\n**Hoverable**\n\nIf pointer hover can trigger the additional content, then the pointer can be moved over the additional content without the additional content disappearing;\n\n**Persistent**\n\nThe additional content remains visible until the hover or focus trigger is removed, the user dismisses it, or its information is no longer valid.\n\nException: The visual presentation of the additional content is controlled by the [user agent](glossary:dfn-user-agents) and is not modified by the author.\n\nNote 1\n\nExamples of additional content controlled by the user agent include browser tooltips created through use of the HTML [`title` attribute](https://html.spec.whatwg.org/multipage/dom.html#the-title-attribute) \\[[HTML](https://www.w3.org/TR/WCAG22/#bib-html)\\].\n\nNote 2\n\nCustom tooltips, sub-menus, and other nonmodal popups that display on hover and focus are examples of additional content covered by this criterion.\n\nNote 3\n\nThis criterion applies to content that appears in addition to the triggering component itself. Since hidden components that are made visible on keyboard focus (such as links used to skip to another part of a page) do not present additional content they are not covered by this criterion.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "SCR39",
+          "F95",
+          "F114"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-mechanism",
+        "dfn-input-error",
+        "dfn-user-agents"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus",
+      "obsolete": false
+    },
+    {
+      "id": "2.1.1",
+      "number": "2.1.1",
+      "themeId": "2.1",
+      "title": "Keyboard",
+      "description": "All [functionality](glossary:dfn-functionality) of the content is operable through a [keyboard interface](glossary:dfn-keyboard-interface) without requiring specific timings for individual keystrokes, except where the underlying function requires input that depends on the path of the user's movement and not just the endpoints.\n\nNote 1\n\nThis exception relates to the underlying function, not the input technique. For example, if using handwriting to enter text, the input technique (handwriting) requires path-dependent input but the underlying function (text input) does not.\n\nNote 2\n\nThis does not forbid and should not discourage providing mouse input or other input methods in addition to keyboard operation.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G202",
+          "H91",
+          "PDF3",
+          "PDF11",
+          "PDF23",
+          "G90",
+          "SCR20",
+          "SCR35",
+          "SCR2",
+          "SCR29",
+          "F54",
+          "F55",
+          "F42"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-functionality",
+        "dfn-keyboard-interface"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#keyboard",
+      "obsolete": false
+    },
+    {
+      "id": "2.1.2",
+      "number": "2.1.2",
+      "themeId": "2.1",
+      "title": "No Keyboard Trap",
+      "description": "If keyboard focus can be moved to a component of the page using a [keyboard interface](glossary:dfn-keyboard-interface), then focus can be moved away from that component using only a keyboard interface, and, if it requires more than unmodified arrow or tab keys or other standard exit methods, the user is advised of the method for moving focus away.\n\nNote\n\nSince any content that does not meet this success criterion can interfere with a user's ability to use the whole page, all content on the web page (whether it is used to meet other success criteria or not) must meet this success criterion. See [Conformance Requirement 5: Non-Interference](https://www.w3.org/TR/WCAG22/#cc5).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G21",
+          "F10"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-keyboard-interface"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#no-keyboard-trap",
+      "obsolete": false
+    },
+    {
+      "id": "2.1.3",
+      "number": "2.1.3",
+      "themeId": "2.1",
+      "title": "Keyboard (No Exception)",
+      "description": "All [functionality](glossary:dfn-functionality) of the content is operable through a [keyboard interface](glossary:dfn-keyboard-interface) without requiring specific timings for individual keystrokes.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [
+        "dfn-functionality",
+        "dfn-keyboard-interface"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#keyboard-no-exception",
+      "obsolete": false
+    },
+    {
+      "id": "2.1.4",
+      "number": "2.1.4",
+      "themeId": "2.1",
+      "title": "Character Key Shortcuts",
+      "description": "If a [keyboard shortcut](glossary:dfn-keyboard-shortcuts) is implemented in content using only letter (including upper- and lower-case letters), punctuation, number, or symbol characters, then at least one of the following is true:\n\n**Turn off**\n\nA [mechanism](glossary:dfn-mechanism) is available to turn the shortcut off;\n\n**Remap**\n\nA mechanism is available to remap the shortcut to include one or more non-printable keyboard keys (e.g., Ctrl, Alt);\n\n**Active only on focus**\n\nThe keyboard shortcut for a [user interface component](glossary:dfn-user-interface-components) is only active when that component has focus.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G217",
+          "F99"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-keyboard-shortcuts",
+        "dfn-mechanism",
+        "dfn-user-interface-components"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#character-key-shortcuts",
+      "obsolete": false
+    },
+    {
+      "id": "2.2.1",
+      "number": "2.2.1",
+      "themeId": "2.2",
+      "title": "Timing Adjustable",
+      "description": "For each time limit that is set by the content, at least one of the following is true:\n\n**Turn off**\n\nThe user is allowed to turn off the time limit before encountering it; or\n\n**Adjust**\n\nThe user is allowed to adjust the time limit before encountering it over a wide range that is at least ten times the length of the default setting; or\n\n**Extend**\n\nThe user is warned before time expires and given at least 20 seconds to extend the time limit with a simple action (for example,), and the user is allowed to extend the time limit at least ten times; or\n\n**Real-time Exception**\n\nThe time limit is a required part of a [real-time event](glossary:dfn-real-time-events) (for example, an auction), and no alternative to the time limit is possible; or\n\n**Essential Exception**\n\nThe time limit is [essential](glossary:dfn-essential) and extending it would invalidate the activity; or\n\n**20 Hour Exception**\n\nThe time limit is longer than 20 hours.\n\nNote\n\nThis success criterion helps ensure that users can complete tasks without unexpected changes in content or context that are a result of a time limit. This success criterion should be considered in conjunction with [Success Criterion 3.2.1](https://www.w3.org/TR/WCAG22/#on-focus), which puts limits on changes of content or context as a result of user action.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G133",
+          "G198",
+          "G180",
+          "SCR16",
+          "SCR1",
+          "G4",
+          "SCR33",
+          "SCR36",
+          "F40",
+          "F41",
+          "F58"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-real-time-events",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#timing-adjustable",
+      "obsolete": false
+    },
+    {
+      "id": "2.2.2",
+      "number": "2.2.2",
+      "themeId": "2.2",
+      "title": "Pause, Stop, Hide",
+      "description": "For moving, [blinking](glossary:dfn-blinking), scrolling, or auto-updating information, all of the following are true:\n\n**Moving, blinking, scrolling**\n\nFor any moving, blinking or scrolling information that (1) starts automatically, (2) lasts more than five seconds, and (3) is presented in parallel with other content, there is a [mechanism](glossary:dfn-mechanism) for the user to [pause](glossary:dfn-pause), stop, or hide it unless the movement, blinking, or scrolling is part of an activity where it is [essential](glossary:dfn-essential); and\n\n**Auto-updating**\n\nFor any auto-updating information that (1) starts automatically and (2) is presented in parallel with other content, there is a mechanism for the user to pause, stop, or hide it or to control the frequency of the update unless the auto-updating is part of an activity where it is essential.\n\nNote 1\n\nFor requirements related to flickering or flashing content, refer to [Guideline 2.3](https://www.w3.org/TR/WCAG22/#seizures-and-physical-reactions).\n\nNote 2\n\nSince any content that does not meet this success criterion can interfere with a user's ability to use the whole page, all content on the web page (whether it is used to meet other success criteria or not) must meet this success criterion. See [Conformance Requirement 5: Non-Interference](https://www.w3.org/TR/WCAG22/#cc5).\n\nNote 3\n\nContent that is updated periodically by software or that is streamed to the user agent is not required to preserve or present information that is generated or received between the initiation of the pause and resuming presentation, as this may not be technically possible, and in many situations could be misleading to do so.\n\nNote 4\n\nAn animation that occurs as part of a preload phase or similar situation can be considered essential if interaction cannot occur during that phase for all users and if not indicating progress could confuse users or cause them to think that content was frozen or broken.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G4",
+          "SCR33",
+          "G11",
+          "G152",
+          "SCR22",
+          "G186",
+          "G191",
+          "F16",
+          "F112",
+          "F50",
+          "F7"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-blinking",
+        "dfn-mechanism",
+        "dfn-pause",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#pause-stop-hide",
+      "obsolete": false
+    },
+    {
+      "id": "2.2.3",
+      "number": "2.2.3",
+      "themeId": "2.2",
+      "title": "No Timing",
+      "description": "Timing is not an [essential](glossary:dfn-essential) part of the event or activity presented by the content, except for non-interactive [synchronized media](glossary:dfn-synchronized-media) and [real-time events](glossary:dfn-real-time-events).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G5"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-essential",
+        "dfn-synchronized-media",
+        "dfn-real-time-events"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#no-timing",
+      "obsolete": false
+    },
+    {
+      "id": "2.2.4",
+      "number": "2.2.4",
+      "themeId": "2.2",
+      "title": "Interruptions",
+      "description": "Interruptions can be postponed or suppressed by the user, except interruptions involving an [emergency](glossary:dfn-emergency).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G75",
+          "G76",
+          "SCR14",
+          "F40",
+          "F41"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-emergency"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#interruptions",
+      "obsolete": false
+    },
+    {
+      "id": "2.2.5",
+      "number": "2.2.5",
+      "themeId": "2.2",
+      "title": "Re-authenticating",
+      "description": "When an authenticated session expires, the user can continue the activity without loss of data after re-authenticating.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G105",
+          "G181",
+          "F12"
+        ]
+      },
+      "glossaryRefs": [],
+      "url": "https://www.w3.org/TR/WCAG22/#re-authenticating",
+      "obsolete": false
+    },
+    {
+      "id": "2.2.6",
+      "number": "2.2.6",
+      "themeId": "2.2",
+      "title": "Timeouts",
+      "description": "Users are warned of the duration of any [user inactivity](glossary:dfn-user-inactivity) that could cause data loss, unless the data is preserved for more than 20 hours when the user does not take any actions.\n\nNote\n\nPrivacy regulations may require explicit user consent before user identification has been authenticated and before user data is preserved. In cases where the user is a minor, explicit consent may not be solicited in most jurisdictions, countries or regions. Consultation with privacy professionals and legal counsel is advised when considering data preservation as an approach to satisfy this success criterion.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [
+        "dfn-user-inactivity"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#timeouts",
+      "obsolete": false
+    },
+    {
+      "id": "2.3.1",
+      "number": "2.3.1",
+      "themeId": "2.3",
+      "title": "Three Flashes or Below Threshold",
+      "description": "[Web pages](glossary:dfn-web-page-s) do not contain anything that flashes more than three times in any one second period, or the [flash](glossary:dfn-flashes) is below the [general flash and red flash thresholds](glossary:dfn-general-flash-and-red-flash-thresholds).\n\nNote\n\nSince any content that does not meet this success criterion can interfere with a user's ability to use the whole page, all content on the web page (whether it is used to meet other success criteria or not) must meet this success criterion. See [Conformance Requirement 5: Non-Interference](https://www.w3.org/TR/WCAG22/#cc5).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G19",
+          "G176",
+          "G15"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-flashes",
+        "dfn-general-flash-and-red-flash-thresholds"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#three-flashes-or-below-threshold",
+      "obsolete": false
+    },
+    {
+      "id": "2.3.2",
+      "number": "2.3.2",
+      "themeId": "2.3",
+      "title": "Three Flashes",
+      "description": "[Web pages](glossary:dfn-web-page-s) do not contain anything that [flashes](glossary:dfn-flashes) more than three times in any one second period.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G19"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-flashes"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#three-flashes",
+      "obsolete": false
+    },
+    {
+      "id": "2.3.3",
+      "number": "2.3.3",
+      "themeId": "2.3",
+      "title": "Animation from Interactions",
+      "description": "[Motion animation](glossary:dfn-motion-animation) triggered by interaction can be disabled, unless the animation is [essential](glossary:dfn-essential) to the functionality or the information being conveyed.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C39",
+          "SCR40"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-motion-animation",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#animation-from-interactions",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.1",
+      "number": "2.4.1",
+      "themeId": "2.4",
+      "title": "Bypass Blocks",
+      "description": "A [mechanism](glossary:dfn-mechanism) is available to bypass blocks of content that are repeated on multiple [web pages](glossary:dfn-web-page-s).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G1",
+          "G123",
+          "G124",
+          "ARIA11",
+          "H69",
+          "PDF9",
+          "H64",
+          "SCR28",
+          "C6",
+          "H97"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-mechanism",
+        "dfn-web-page-s"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#bypass-blocks",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.2",
+      "number": "2.4.2",
+      "themeId": "2.4",
+      "title": "Page Titled",
+      "description": "[Web pages](glossary:dfn-web-page-s) have titles that describe topic or purpose.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G88",
+          "H25",
+          "PDF18",
+          "G127",
+          "F25"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#page-titled",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.3",
+      "number": "2.4.3",
+      "themeId": "2.4",
+      "title": "Focus Order",
+      "description": "If a [web page](glossary:dfn-web-page-s) can be [navigated sequentially](glossary:dfn-navigated-sequentially) and the navigation sequences affect meaning or operation, focusable components receive focus in an order that preserves meaning and operability.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G59",
+          "C27",
+          "PDF3",
+          "SCR26",
+          "H102",
+          "SCR27",
+          "F44",
+          "F85"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-navigated-sequentially"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#focus-order",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.4",
+      "number": "2.4.4",
+      "themeId": "2.4",
+      "title": "Link Purpose (In Context)",
+      "description": "The [purpose of each link](glossary:dfn-purpose-of-each-link) can be determined from the link text alone or from the link text together with its [programmatically determined link context](glossary:dfn-programmatically-determined-link-context), except where the purpose of the link would be [ambiguous to users in general](glossary:dfn-ambiguous-to-users-in-general).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G91",
+          "H30",
+          "H24",
+          "G189",
+          "SCR30",
+          "G53",
+          "H33",
+          "C7",
+          "ARIA7",
+          "ARIA8",
+          "H77",
+          "H78",
+          "H79",
+          "H81",
+          "PDF11",
+          "PDF13",
+          "H2",
+          "H80",
+          "G201",
+          "SCR24",
+          "F63",
+          "F89"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-purpose-of-each-link",
+        "dfn-programmatically-determined-link-context",
+        "dfn-ambiguous-to-users-in-general"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#link-purpose-in-context",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.5",
+      "number": "2.4.5",
+      "themeId": "2.4",
+      "title": "Multiple Ways",
+      "description": "More than one way is available to locate a [web page](glossary:dfn-web-page-s) within a [set of web pages](glossary:dfn-set-of-web-pages) except where the web page is the result of, or a step in, a [process](glossary:dfn-processes).",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G125",
+          "G64",
+          "G63",
+          "G161",
+          "G126",
+          "G185",
+          "PDF2",
+          "H99"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-set-of-web-pages",
+        "dfn-processes"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#multiple-ways",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.6",
+      "number": "2.4.6",
+      "themeId": "2.4",
+      "title": "Headings and Labels",
+      "description": "Headings and [labels](glossary:dfn-labels) describe topic or purpose.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G130",
+          "G131",
+          "G201",
+          "SCR24"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-labels"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#headings-and-labels",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.7",
+      "number": "2.4.7",
+      "themeId": "2.4",
+      "title": "Focus Visible",
+      "description": "Any keyboard operable user interface has a mode of operation where the keyboard [focus indicator](glossary:dfn-focus-indicator) is visible.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G149",
+          "C15",
+          "G165",
+          "G195",
+          "C40",
+          "C45",
+          "SCR31",
+          "F55",
+          "F78"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-focus-indicator"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#focus-visible",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.8",
+      "number": "2.4.8",
+      "themeId": "2.4",
+      "title": "Location",
+      "description": "Information about the user's location within a [set of web pages](glossary:dfn-set-of-web-pages) is available.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G65",
+          "G63",
+          "G128",
+          "ARIA26",
+          "G127",
+          "PDF14",
+          "PDF17"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-set-of-web-pages"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#location",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.9",
+      "number": "2.4.9",
+      "themeId": "2.4",
+      "title": "Link Purpose (Link Only)",
+      "description": "A [mechanism](glossary:dfn-mechanism) is available to allow the [purpose of each link](glossary:dfn-purpose-of-each-link) to be identified from link text alone, except where the purpose of the link would be [ambiguous to users in general](glossary:dfn-ambiguous-to-users-in-general).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "ARIA8",
+          "G91",
+          "H30",
+          "H24",
+          "G189",
+          "SCR30",
+          "C7",
+          "PDF11",
+          "PDF13",
+          "H2",
+          "H33",
+          "G201",
+          "SCR24",
+          "F84",
+          "F89"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-mechanism",
+        "dfn-purpose-of-each-link",
+        "dfn-ambiguous-to-users-in-general"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#link-purpose-link-only",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.10",
+      "number": "2.4.10",
+      "themeId": "2.4",
+      "title": "Section Headings",
+      "description": "[Section](glossary:dfn-section) headings are used to organize the content.\n\nNote 1\n\n\"Heading\" is used in its general sense and includes titles and other ways to add a heading to different types of content.\n\nNote 2\n\nThis success criterion covers sections within writing, not [user interface components](glossary:dfn-user-interface-components). User interface components are covered under [Success Criterion 4.1.2](https://www.w3.org/TR/WCAG22/#name-role-value).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G141",
+          "H69"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-section",
+        "dfn-user-interface-components"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#section-headings",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.11",
+      "number": "2.4.11",
+      "themeId": "2.4",
+      "title": "Focus Not Obscured (Minimum)",
+      "description": "When a [user interface component](glossary:dfn-user-interface-components) receives keyboard focus, the component is not entirely hidden due to author-created content.\n\nNote 1\n\nWhere content in a configurable interface can be repositioned by the user, then only the initial positions of user-movable content are considered for testing and conformance of this success criterion.\n\nNote 2\n\nContent opened by the _user_ may obscure the component receiving focus. If the user can reveal the focused component without advancing the keyboard focus, the component with focus is not considered visually hidden due to author-created content.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C43",
+          "F110"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-user-interface-components"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.12",
+      "number": "2.4.12",
+      "themeId": "2.4",
+      "title": "Focus Not Obscured (Enhanced)",
+      "description": "When a [user interface component](glossary:dfn-user-interface-components) receives keyboard focus, no part of the component is hidden by author-created content.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C43"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-user-interface-components"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#focus-not-obscured-enhanced",
+      "obsolete": false
+    },
+    {
+      "id": "2.4.13",
+      "number": "2.4.13",
+      "themeId": "2.4",
+      "title": "Focus Appearance",
+      "description": "When the keyboard [focus indicator](glossary:dfn-focus-indicator) is visible, an area of the focus indicator meets all the following:\n\n-   is at least as large as the area of a 2 [CSS pixel](glossary:dfn-css-pixels) thick [perimeter](glossary:dfn-perimeter) of the unfocused component or sub-component, and\n-   has a contrast ratio of at least 3:1 between the same pixels in the focused and unfocused states.\n\nExceptions:\n\n-   The focus indicator is determined by the [user agent](glossary:dfn-user-agents) and cannot be adjusted by the author, or\n-   The focus indicator and the indicator's background color are not modified by the author.\n\nNote 1\n\nWhat is perceived as the user interface component or sub-component (to determine the perimeter) depends on its visual [presentation](glossary:dfn-presentation). The visual presentation includes the component's visible [content](glossary:dfn-content), border, and component-specific background. It does not include shadow and glow effects outside the component's content, background, or border.\n\nNote 2\n\nExamples of sub-components that may receive a focus indicator are menu items in an opened drop-down menu, or focusable cells in a grid.\n\nNote 3\n\nContrast calculations can be based on colors defined within the [technology](glossary:dfn-technologies) (such as HTML, CSS, and SVG). Pixels modified by user agent resolution enhancements and anti-aliasing can be ignored.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G195",
+          "C40",
+          "C41",
+          "F55",
+          "F78"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-focus-indicator",
+        "dfn-css-pixels",
+        "dfn-perimeter",
+        "dfn-user-agents",
+        "dfn-presentation",
+        "dfn-content",
+        "dfn-technologies"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#focus-appearance",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.1",
+      "number": "2.5.1",
+      "themeId": "2.5",
+      "title": "Pointer Gestures",
+      "description": "All [functionality](glossary:dfn-functionality) that uses multipoint or path-based gestures for operation can be operated with a [single pointer](glossary:dfn-single-pointer) without a path-based gesture, unless a multipoint or path-based gesture is [essential](glossary:dfn-essential).\n\nNote\n\nThis requirement applies to web content that interprets pointer actions (i.e., this does not apply to actions that are required to operate the user agent or assistive technology).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G215",
+          "G216",
+          "F105"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-functionality",
+        "dfn-single-pointer",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#pointer-gestures",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.2",
+      "number": "2.5.2",
+      "themeId": "2.5",
+      "title": "Pointer Cancellation",
+      "description": "For [functionality](glossary:dfn-functionality) that can be operated using a [single pointer](glossary:dfn-single-pointer), at least one of the following is true:\n\n**No Down-Event**\n\nThe [down-event](glossary:dfn-down-event) of the pointer is not used to execute any part of the function;\n\n**Abort or Undo**\n\nCompletion of the function is on the [up-event](glossary:dfn-up-event), and a [mechanism](glossary:dfn-mechanism) is available to abort the function before completion or to undo the function after completion;\n\n**Up Reversal**\n\nThe up-event reverses any outcome of the preceding down-event;\n\n**Essential**\n\nCompleting the function on the down-event is [essential](glossary:dfn-essential).\n\nNote 1\n\nFunctions that emulate a keyboard or numeric keypad key press are considered essential.\n\nNote 2\n\nThis requirement applies to web content that interprets pointer actions (i.e., this does not apply to actions that are required to operate the user agent or assistive technology).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G210",
+          "G212",
+          "F101"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-functionality",
+        "dfn-single-pointer",
+        "dfn-down-event",
+        "dfn-up-event",
+        "dfn-mechanism",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#pointer-cancellation",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.3",
+      "number": "2.5.3",
+      "themeId": "2.5",
+      "title": "Label in Name",
+      "description": "For [user interface components](glossary:dfn-user-interface-components) with [labels](glossary:dfn-labels) that include [text](glossary:dfn-text) or [images of text](glossary:dfn-images-of-text), the [name](glossary:dfn-name) contains the text that is presented visually.\n\nNote\n\nA best practice is to have the text of the label at the start of the name.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G208",
+          "G211",
+          "G162",
+          "F96",
+          "F111"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-user-interface-components",
+        "dfn-labels",
+        "dfn-text",
+        "dfn-images-of-text",
+        "dfn-name"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#label-in-name",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.4",
+      "number": "2.5.4",
+      "themeId": "2.5",
+      "title": "Motion Actuation",
+      "description": "[Functionality](glossary:dfn-functionality) that can be operated by device motion or user motion can also be operated by [user interface components](glossary:dfn-user-interface-components) and responding to the motion can be disabled to prevent accidental actuation, except when:\n\n**Supported Interface**\n\nThe motion is used to operate functionality through an [accessibility supported](glossary:dfn-accessibility-supported) interface;\n\n**Essential**\n\nThe motion is [essential](glossary:dfn-essential) for the function and doing so would invalidate the activity.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G213",
+          "F106"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-functionality",
+        "dfn-user-interface-components",
+        "dfn-accessibility-supported",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#motion-actuation",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.5",
+      "number": "2.5.5",
+      "themeId": "2.5",
+      "title": "Target Size (Enhanced)",
+      "description": "The size of the [target](glossary:dfn-targets) for [pointer inputs](glossary:dfn-pointer-inputs) is at least 44 by 44 [CSS pixels](glossary:dfn-css-pixels) except when:\n\n**Equivalent**\n\nThe target is available through an equivalent link or control on the same page that is at least 44 by 44 CSS pixels;\n\n**Inline**\n\nThe target is in a sentence or [block of text](glossary:dfn-blocks-of-text);\n\n**User Agent Control**\n\nThe size of the target is determined by the [user agent](glossary:dfn-user-agents) and is not modified by the author;\n\n**Essential**\n\nA particular [presentation](glossary:dfn-presentation) of the target is [essential](glossary:dfn-essential) to the information being conveyed.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C44"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-targets",
+        "dfn-pointer-inputs",
+        "dfn-css-pixels",
+        "dfn-blocks-of-text",
+        "dfn-user-agents",
+        "dfn-presentation",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#target-size-enhanced",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.6",
+      "number": "2.5.6",
+      "themeId": "2.5",
+      "title": "Concurrent Input Mechanisms",
+      "description": "Web content does not restrict use of input modalities available on a platform except where the restriction is [essential](glossary:dfn-essential), required to ensure the security of the content, or required to respect user settings.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "F98"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#concurrent-input-mechanisms",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.7",
+      "number": "2.5.7",
+      "themeId": "2.5",
+      "title": "Dragging Movements",
+      "description": "All [functionality](glossary:dfn-functionality) that uses a [dragging movement](glossary:dfn-dragging-movements) for operation can be achieved by a [single pointer](glossary:dfn-single-pointer) without dragging, unless dragging is [essential](glossary:dfn-essential) or the functionality is determined by the [user agent](glossary:dfn-user-agents) and not modified by the author.\n\nNote\n\nThis requirement applies to web content that interprets pointer actions (i.e., this does not apply to actions that are required to operate the user agent or assistive technology).",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G219",
+          "F108"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-functionality",
+        "dfn-dragging-movements",
+        "dfn-single-pointer",
+        "dfn-essential",
+        "dfn-user-agents"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#dragging-movements",
+      "obsolete": false
+    },
+    {
+      "id": "2.5.8",
+      "number": "2.5.8",
+      "themeId": "2.5",
+      "title": "Target Size (Minimum)",
+      "description": "The size of the [target](glossary:dfn-targets) for [pointer inputs](glossary:dfn-pointer-inputs) is at least 24 by 24 [CSS pixels](glossary:dfn-css-pixels), except when:\n\n**Spacing**\n\nUndersized targets (those less than 24 by 24 CSS pixels) are positioned so that if a 24 CSS pixel diameter circle is centered on the [bounding box](glossary:dfn-bounding-boxes) of each, the circles do not intersect another target or the circle for another undersized target;\n\n**Equivalent**\n\nThe function can be achieved through a different control on the same page that meets this criterion;\n\n**Inline**\n\nThe target is in a sentence or its size is otherwise constrained by the line-height of non-target text;\n\n**User Agent Control**\n\nThe size of the target is determined by the [user agent](glossary:dfn-user-agents) and is not modified by the author;\n\n**Essential**\n\nA particular [presentation](glossary:dfn-presentation) of the target is [essential](glossary:dfn-essential) or is legally required for the information being conveyed.\n\nNote 1\n\nTargets that allow for values to be selected spatially based on position within the target are considered one target for the purpose of the success criterion. Examples include sliders, color pickers displaying a gradient of colors, or editable areas where you position the cursor.\n\nNote 2\n\nFor inline targets the line-height should be interpreted as perpendicular to the flow of text. For example, in a language displayed vertically, the line-height would be horizontal.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "C42"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-targets",
+        "dfn-pointer-inputs",
+        "dfn-css-pixels",
+        "dfn-bounding-boxes",
+        "dfn-user-agents",
+        "dfn-presentation",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#target-size-minimum",
+      "obsolete": false
+    },
+    {
+      "id": "3.1.1",
+      "number": "3.1.1",
+      "themeId": "3.1",
+      "title": "Language of Page",
+      "description": "The default [human language](glossary:dfn-human-language-s) of each [web page](glossary:dfn-web-page-s) can be [programmatically determined](glossary:dfn-programmatically-determinable).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "H57",
+          "PDF16",
+          "PDF19",
+          "SVR5"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-human-language-s",
+        "dfn-web-page-s",
+        "dfn-programmatically-determinable"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#language-of-page",
+      "obsolete": false
+    },
+    {
+      "id": "3.1.2",
+      "number": "3.1.2",
+      "themeId": "3.1",
+      "title": "Language of Parts",
+      "description": "The [human language](glossary:dfn-human-language-s) of each passage or phrase in the content can be [programmatically determined](glossary:dfn-programmatically-determinable) except for proper names, technical terms, words of indeterminate language, and words or phrases that have become part of the vernacular of the immediately surrounding [text](glossary:dfn-text).",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "H58",
+          "PDF19"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-human-language-s",
+        "dfn-programmatically-determinable",
+        "dfn-text"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#language-of-parts",
+      "obsolete": false
+    },
+    {
+      "id": "3.1.3",
+      "number": "3.1.3",
+      "themeId": "3.1",
+      "title": "Unusual Words",
+      "description": "A [mechanism](glossary:dfn-mechanism) is available for identifying specific definitions of words or phrases [used in an unusual or restricted way](glossary:dfn-used-in-an-unusual-or-restricted-way), including [idioms](glossary:dfn-idioms) and [jargon](glossary:dfn-jargon).",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G101",
+          "G55",
+          "H40",
+          "G112",
+          "H54",
+          "G62",
+          "G70"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-mechanism",
+        "dfn-used-in-an-unusual-or-restricted-way",
+        "dfn-idioms",
+        "dfn-jargon"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#unusual-words",
+      "obsolete": false
+    },
+    {
+      "id": "3.1.4",
+      "number": "3.1.4",
+      "themeId": "3.1",
+      "title": "Abbreviations",
+      "description": "A [mechanism](glossary:dfn-mechanism) for identifying the expanded form or meaning of [abbreviations](glossary:dfn-abbreviations) is available.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G102",
+          "G97",
+          "G55",
+          "PDF8",
+          "G62",
+          "G70",
+          "H28"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-mechanism",
+        "dfn-abbreviations"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#abbreviations",
+      "obsolete": false
+    },
+    {
+      "id": "3.1.5",
+      "number": "3.1.5",
+      "themeId": "3.1",
+      "title": "Reading Level",
+      "description": "When text requires reading ability more advanced than the [lower secondary education level](glossary:dfn-lower-secondary-education-level) after removal of proper names and titles, [supplemental content](glossary:dfn-supplementary-content), or a version that does not require reading ability more advanced than the lower secondary education level, is available.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G86",
+          "G103",
+          "G79",
+          "G153",
+          "G160"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-lower-secondary-education-level",
+        "dfn-supplementary-content"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#reading-level",
+      "obsolete": false
+    },
+    {
+      "id": "3.1.6",
+      "number": "3.1.6",
+      "themeId": "3.1",
+      "title": "Pronunciation",
+      "description": "A [mechanism](glossary:dfn-mechanism) is available for identifying specific pronunciation of words where meaning of the words, in context, is ambiguous without knowing the pronunciation.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G120",
+          "G121",
+          "G62",
+          "G163",
+          "H62"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-mechanism"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#pronunciation",
+      "obsolete": false
+    },
+    {
+      "id": "3.2.1",
+      "number": "3.2.1",
+      "themeId": "3.2",
+      "title": "On Focus",
+      "description": "When any [user interface component](glossary:dfn-user-interface-components) receives focus, it does not initiate a [change of context](glossary:dfn-change-of-context).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G107",
+          "F55"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-user-interface-components",
+        "dfn-change-of-context"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#on-focus",
+      "obsolete": false
+    },
+    {
+      "id": "3.2.2",
+      "number": "3.2.2",
+      "themeId": "3.2",
+      "title": "On Input",
+      "description": "Changing the setting of any [user interface component](glossary:dfn-user-interface-components) does not automatically cause a [change of context](glossary:dfn-change-of-context) unless the user has been advised of the behavior before using the component.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G80",
+          "H32",
+          "H84",
+          "PDF15",
+          "G13",
+          "SCR19",
+          "F36",
+          "F37"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-user-interface-components",
+        "dfn-change-of-context"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#on-input",
+      "obsolete": false
+    },
+    {
+      "id": "3.2.3",
+      "number": "3.2.3",
+      "themeId": "3.2",
+      "title": "Consistent Navigation",
+      "description": "Navigational mechanisms that are repeated on multiple [web pages](glossary:dfn-web-page-s) within a [set of web pages](glossary:dfn-set-of-web-pages) occur in the [same relative order](glossary:dfn-same-relative-order) each time they are repeated, unless a change is initiated by the user.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G61",
+          "PDF14",
+          "PDF17",
+          "F66"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-set-of-web-pages",
+        "dfn-same-relative-order"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#consistent-navigation",
+      "obsolete": false
+    },
+    {
+      "id": "3.2.4",
+      "number": "3.2.4",
+      "themeId": "3.2",
+      "title": "Consistent Identification",
+      "description": "Components that have the [same functionality](glossary:dfn-same-functionality) within a [set of web pages](glossary:dfn-set-of-web-pages) are identified consistently.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G197",
+          "F31"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-same-functionality",
+        "dfn-set-of-web-pages"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#consistent-identification",
+      "obsolete": false
+    },
+    {
+      "id": "3.2.5",
+      "number": "3.2.5",
+      "themeId": "3.2",
+      "title": "Change on Request",
+      "description": "[Changes of context](glossary:dfn-change-of-context) are initiated only by user request or a [mechanism](glossary:dfn-mechanism) is available to turn off such changes.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G76",
+          "SVR1",
+          "G110",
+          "H76",
+          "H83",
+          "SCR24",
+          "SCR19",
+          "G200",
+          "G201",
+          "F60",
+          "F61",
+          "F9",
+          "F22",
+          "F52",
+          "F40",
+          "F41"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-change-of-context",
+        "dfn-mechanism"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#change-on-request",
+      "obsolete": false
+    },
+    {
+      "id": "3.2.6",
+      "number": "3.2.6",
+      "themeId": "3.2",
+      "title": "Consistent Help",
+      "description": "If a [web page](glossary:dfn-web-page-s) contains any of the following help [mechanisms](glossary:dfn-mechanism), and those mechanisms are repeated on multiple web pages within a [set of web pages](glossary:dfn-set-of-web-pages), they occur in the same order relative to other page content, unless a change is initiated by the user:\n\n-   Human contact details;\n-   Human contact mechanism;\n-   Self-help option;\n-   A fully automated contact mechanism.\n\nNote 1\n\nHelp mechanisms may be provided directly on the page, or may be provided via a direct link to a different page containing the information.\n\nNote 2\n\nFor this success criterion, \"the same order relative to other page content\" can be thought of as how the content is ordered when the page is serialized. The visual position of a help mechanism is likely to be consistent across pages for the same page variation (e.g., CSS break-point). The user can initiate a change, such as changing the page's zoom or orientation, which may trigger a different page variation. This criterion is concerned with relative order across pages displayed in the same page variation (e.g., same zoom level and orientation).",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G220"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-mechanism",
+        "dfn-set-of-web-pages"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#consistent-help",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.1",
+      "number": "3.3.1",
+      "themeId": "3.3",
+      "title": "Error Identification",
+      "description": "If an [input error](glossary:dfn-input-error) is automatically detected, the item that is in error is identified and the error is described to the user in text.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G83",
+          "SCR18",
+          "PDF5",
+          "ARIA18",
+          "G84",
+          "G85",
+          "SCR32",
+          "PDF22",
+          "G139",
+          "G199"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-input-error"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#error-identification",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.2",
+      "number": "3.3.2",
+      "themeId": "3.3",
+      "title": "Labels or Instructions",
+      "description": "[Labels](glossary:dfn-labels) or instructions are provided when content requires user input.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G131",
+          "ARIA1",
+          "ARIA9",
+          "ARIA17",
+          "G89",
+          "G184",
+          "G162",
+          "G83",
+          "H90",
+          "PDF5",
+          "H44",
+          "PDF10",
+          "H71",
+          "G167",
+          "G13",
+          "ARIA2",
+          "F82"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-labels"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#labels-or-instructions",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.3",
+      "number": "3.3.3",
+      "themeId": "3.3",
+      "title": "Error Suggestion",
+      "description": "If an [input error](glossary:dfn-input-error) is automatically detected and suggestions for correction are known, then the suggestions are provided to the user, unless it would jeopardize the security or purpose of the content.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "ARIA18",
+          "G85",
+          "G177",
+          "PDF22",
+          "G84",
+          "G139",
+          "G199",
+          "SCR18",
+          "SCR32"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-input-error"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#error-suggestion",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.4",
+      "number": "3.3.4",
+      "themeId": "3.3",
+      "title": "Error Prevention (Legal, Financial, Data)",
+      "description": "For [web pages](glossary:dfn-web-page-s) that cause [legal commitments](glossary:dfn-legal-commitments) or financial transactions for the user to occur, that modify or delete [user-controllable](glossary:dfn-user-controllable) data in data storage systems, or that submit user test responses, at least one of the following is true:\n\n**Reversible**\n\nSubmissions are reversible.\n\n**Checked**\n\nData entered by the user is checked for [input errors](glossary:dfn-input-error) and the user is provided an opportunity to correct them.\n\n**Confirmed**\n\nA [mechanism](glossary:dfn-mechanism) is available for reviewing, confirming, and correcting information before finalizing the submission.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G164",
+          "G98",
+          "G155",
+          "G99",
+          "G168",
+          "SCR18",
+          "G199"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-legal-commitments",
+        "dfn-user-controllable",
+        "dfn-input-error",
+        "dfn-mechanism"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#error-prevention-legal-financial-data",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.5",
+      "number": "3.3.5",
+      "themeId": "3.3",
+      "title": "Help",
+      "description": "[Context-sensitive help](glossary:dfn-context-sensitive-help) is available.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G71",
+          "G193",
+          "G194",
+          "G184",
+          "G89",
+          "H89"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-context-sensitive-help"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#help",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.6",
+      "number": "3.3.6",
+      "themeId": "3.3",
+      "title": "Error Prevention (All)",
+      "description": "For [web pages](glossary:dfn-web-page-s) that require the user to submit information, at least one of the following is true:\n\n**Reversible**\n\nSubmissions are reversible.\n\n**Checked**\n\nData entered by the user is checked for [input errors](glossary:dfn-input-error) and the user is provided an opportunity to correct them.\n\n**Confirmed**\n\nA [mechanism](glossary:dfn-mechanism) is available for reviewing, confirming, and correcting information before finalizing the submission.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [
+        "dfn-web-page-s",
+        "dfn-input-error",
+        "dfn-mechanism"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#error-prevention-all",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.7",
+      "number": "3.3.7",
+      "themeId": "3.3",
+      "title": "Redundant Entry",
+      "description": "Information previously entered by or provided to the user that is required to be entered again in the same [process](glossary:dfn-processes) is either:\n\n-   auto-populated, or\n-   available for the user to select.\n\nExcept when:\n\n-   re-entering the information is [essential](glossary:dfn-essential),\n-   the information is required to ensure the security of the content, or\n-   previously entered information is no longer valid.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G221"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-processes",
+        "dfn-essential"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#redundant-entry",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.8",
+      "number": "3.3.8",
+      "themeId": "3.3",
+      "title": "Accessible Authentication (Minimum)",
+      "description": "A [cognitive function test](glossary:dfn-cognitive-function-test) (such as remembering a password or solving a puzzle) is not required for any step in an authentication [process](glossary:dfn-processes) unless that step provides at least one of the following:\n\n**Alternative**\n\nAnother authentication method that does not rely on a cognitive function test.\n\n**Mechanism**\n\nA [mechanism](glossary:dfn-mechanism) is available to assist the user in completing the cognitive function test.\n\n**Object Recognition**\n\nThe cognitive function test is to recognize objects.\n\n**Personal Content**\n\nThe cognitive function test is to identify [non-text content](glossary:dfn-non-text-content) the user provided to the website.\n\nNote 1\n\n\"Object recognition\" and \"Personal content\" may be represented by images, video, or audio.\n\nNote 2\n\nExamples of mechanisms that satisfy this criterion include:\n\n-   support for password entry by password managers to reduce memory need, and\n-   copy and paste to reduce the cognitive burden of re-typing.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G218",
+          "H100",
+          "F109"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-cognitive-function-test",
+        "dfn-processes",
+        "dfn-mechanism",
+        "dfn-non-text-content"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#accessible-authentication-minimum",
+      "obsolete": false
+    },
+    {
+      "id": "3.3.9",
+      "number": "3.3.9",
+      "themeId": "3.3",
+      "title": "Accessible Authentication (Enhanced)",
+      "description": "A [cognitive function test](glossary:dfn-cognitive-function-test) (such as remembering a password or solving a puzzle) is not required for any step in an authentication [process](glossary:dfn-processes) unless that step provides at least one of the following:\n\n**Alternative**\n\nAnother authentication method that does not rely on a cognitive function test.\n\n**Mechanism**\n\nA [mechanism](glossary:dfn-mechanism) is available to assist the user in completing the cognitive function test.",
+      "level": "AAA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "G218",
+          "H100",
+          "F109"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-cognitive-function-test",
+        "dfn-processes",
+        "dfn-mechanism"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#accessible-authentication-enhanced",
+      "obsolete": false
+    },
+    {
+      "id": "4.1.1",
+      "number": "4.1.1",
+      "themeId": "4.1",
+      "title": "Parsing (Obsolete and removed)",
+      "description": "Note\n\nThis criterion was originally adopted to address problems that assistive technology had directly parsing HTML. Assistive technology no longer has any need to directly parse HTML. Consequently, these problems either no longer exist or are addressed by other criteria. This criterion no longer has utility and is removed.",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": []
+      },
+      "glossaryRefs": [],
+      "url": "https://www.w3.org/TR/WCAG22/#parsing",
+      "obsolete": true
+    },
+    {
+      "id": "4.1.2",
+      "number": "4.1.2",
+      "themeId": "4.1",
+      "title": "Name, Role, Value",
+      "description": "For all [user interface components](glossary:dfn-user-interface-components) (including but not limited to: form elements, links and components generated by scripts), the [name](glossary:dfn-name) and [role](glossary:dfn-role) can be [programmatically determined](glossary:dfn-programmatically-determinable); [states](glossary:dfn-states), properties, and values that can be set by the user can be [programmatically set](glossary:dfn-programmatically-set); and notification of changes to these items is available to [user agents](glossary:dfn-user-agents), including [assistive technologies](glossary:dfn-assistive-technologies).\n\nNote\n\nThis success criterion is primarily for web authors who develop or script their own user interface components. For example, standard HTML controls already meet this success criterion when used according to specification.",
+      "level": "A",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "ARIA14",
+          "ARIA16",
+          "G108",
+          "H91",
+          "H44",
+          "H64",
+          "H65",
+          "H88",
+          "G135",
+          "PDF10",
+          "PDF12",
+          "G10",
+          "ARIA4",
+          "ARIA5",
+          "F59",
+          "F15",
+          "F20",
+          "F42",
+          "F68",
+          "F79",
+          "F86",
+          "F89",
+          "F111"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-user-interface-components",
+        "dfn-name",
+        "dfn-role",
+        "dfn-programmatically-determinable",
+        "dfn-states",
+        "dfn-programmatically-set",
+        "dfn-user-agents",
+        "dfn-assistive-technologies"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#name-role-value",
+      "obsolete": false
+    },
+    {
+      "id": "4.1.3",
+      "number": "4.1.3",
+      "themeId": "4.1",
+      "title": "Status Messages",
+      "description": "In content implemented using markup languages, [status messages](glossary:dfn-status-messages) can be [programmatically determined](glossary:dfn-programmatically-determinable) through [role](glossary:dfn-role) or properties such that they can be presented to the user by [assistive technologies](glossary:dfn-assistive-technologies) without receiving focus.",
+      "level": "AA",
+      "scope": "page",
+      "tests": [],
+      "particularCases": [],
+      "technicalNotes": [],
+      "references": {
+        "wcag": [],
+        "en301549": [],
+        "techniques": [
+          "ARIA22",
+          "G199",
+          "ARIA19",
+          "G83",
+          "G84",
+          "G85",
+          "G177",
+          "G194",
+          "ARIA23",
+          "ARIA25",
+          "G193",
+          "ARIA27",
+          "ARIA18",
+          "SCR14",
+          "F103"
+        ]
+      },
+      "glossaryRefs": [
+        "dfn-status-messages",
+        "dfn-programmatically-determinable",
+        "dfn-role",
+        "dfn-assistive-technologies"
+      ],
+      "url": "https://www.w3.org/TR/WCAG22/#status-messages",
+      "obsolete": false
+    }
+  ],
+  "glossary": [
+    {
+      "id": "dfn-abbreviations",
+      "term": "abbreviation",
+      "definition": "shortened form of a word, phrase, or name where the abbreviation has not become part of the language\n\nNote 1\n\nThis includes initialisms and acronyms where:\n\n1.  **initialisms** are shortened forms of a name or phrase made from the initial letters of words or syllables contained in that name or phrase\n    \n    Note 2\n    \n    Not defined in all languages.\n    \n    Example 1\n    \n    SNCF is a French initialism that contains the initial letters of the Société Nationale des Chemins de Fer, the French national railroad.\n    \n    Example 2\n    \n    ESP is an initialism for extrasensory perception.\n    \n2.  **acronyms** are abbreviated forms made from the initial letters or parts of other words (in a name or phrase) which may be pronounced as a word\n    \n    Example 3\n    \n    NOAA is an acronym made from the initial letters of the National Oceanic and Atmospheric Administration in the United States.\n    \n\nNote 3\n\nSome companies have adopted what used to be an initialism as their company name. In these cases, the new name of the company is the letters (for example, Ecma) and the word is no longer considered an abbreviation."
+    },
+    {
+      "id": "dfn-accessibility-supported",
+      "term": "accessibility supported",
+      "definition": "supported by users' [assistive technologies](glossary:dfn-assistive-technologies) as well as the accessibility features in browsers and other [user agents](glossary:dfn-user-agents)\n\nTo qualify as an accessibility-supported use of a web content technology (or feature of a technology), both 1 and 2 must be satisfied for a web content technology (or feature):\n\n1.  **The way that the [web content technology](glossary:dfn-technologies) is used must be supported by users' assistive technology (AT).** This means that the way that the technology is used has been tested for interoperability with users' assistive technology in the [human language(s)](glossary:dfn-human-language-s) of the content,\n    \n    **AND**\n    \n2.  **The web content technology must have accessibility-supported user agents that are available to users.** This means that at least one of the following four statements is true:\n    \n    1.  The technology is supported natively in widely-distributed user agents that are also accessibility supported (such as HTML and CSS);\n        \n        **OR**\n        \n    2.  The technology is supported in a widely-distributed plug-in that is also accessibility supported;\n        \n        **OR**\n        \n    3.  The content is available in a closed environment, such as a university or corporate network, where the user agent required by the technology and used by the organization is also accessibility supported;\n        \n        **OR**\n        \n    4.  The user agent(s) that support the technology are accessibility supported and are available for download or purchase in a way that:\n        \n        -   does not cost a person with a disability any more than a person without a disability **and**\n        -   is as easy to find and obtain for a person with a disability as it is for a person without disabilities.\n\nNote 1\n\nThe Accessibility Guidelines Working Group and the W3C do not specify which or how much support by assistive technologies there must be for a particular use of a web technology in order for it to be classified as accessibility supported. (See [Level of Assistive Technology Support Needed for \"Accessibility Support\"](https://www.w3.org/WAI/WCAG21/Understanding/conformance#support-level).)\n\nNote 2\n\nWeb technologies can be used in ways that are not accessibility supported as long as they are not [relied upon](glossary:dfn-relied-upon) and the page as a whole meets the conformance requirements, including [Conformance Requirement 4](https://www.w3.org/TR/WCAG22/#cc4) and [Conformance Requirement 5](https://www.w3.org/TR/WCAG22/#cc5).\n\nNote 3\n\nWhen a [web technology](glossary:dfn-technologies) is used in a way that is \"accessibility supported,\" it does not imply that the entire technology or all uses of the technology are supported. Most technologies, including HTML, lack support for at least one feature or use. Pages conform to WCAG only if the uses of the technology that are accessibility supported can be relied upon to meet WCAG requirements.\n\nNote 4\n\nWhen citing web content technologies that have multiple versions, the version(s) supported should be specified.\n\nNote 5\n\nOne way for authors to locate uses of a technology that are accessibility supported would be to consult compilations of uses that are documented to be accessibility supported. (See [Understanding Accessibility-Supported Web Technology Uses](https://www.w3.org/WAI/WCAG21/Understanding/conformance#documented-lists).) Authors, companies, technology vendors, or others may document accessibility-supported ways of using web content technologies. However, all ways of using technologies in the documentation would need to meet the definition of accessibility-supported Web content technologies above."
+    },
+    {
+      "id": "dfn-alternative-for-time-based-media",
+      "term": "alternative for time-based media",
+      "definition": "document including correctly sequenced text descriptions of time-based visual and auditory information and providing a means for achieving the outcomes of any time-based interaction\n\nNote\n\nA screenplay used to create the synchronized media content would meet this definition only if it was corrected to accurately represent the final synchronized media after editing."
+    },
+    {
+      "id": "dfn-ambiguous-to-users-in-general",
+      "term": "ambiguous to users in general",
+      "definition": "the purpose cannot be determined from the link and all information of the web page presented to the user simultaneously with the link (i.e., readers without disabilities would not know what a link would do until they activated it)\n\nExample\n\nThe word guava in the following sentence \"One of the notable exports is guava\" is a link. The link could lead to a definition of guava, a chart listing the quantity of guava exported or a photograph of people harvesting guava. Until the link is activated, all readers are unsure and the person with a disability is not at any disadvantage."
+    },
+    {
+      "id": "dfn-ascii-art",
+      "term": "ASCII art",
+      "definition": "picture created by a spatial arrangement of characters or glyphs (typically from the 95 printable characters defined by ASCII)"
+    },
+    {
+      "id": "dfn-assistive-technologies",
+      "term": "assistive technology",
+      "definition": "hardware and/or software that acts as a [user agent](glossary:dfn-user-agents), or along with a mainstream user agent, to provide functionality to meet the requirements of users with disabilities that go beyond those offered by mainstream user agents\n\nNote 1\n\nFunctionality provided by assistive technology includes alternative presentations (e.g., as synthesized speech or magnified content), alternative input methods (e.g., voice), additional navigation or orientation mechanisms, and content transformations (e.g., to make tables more accessible).\n\nNote 2\n\nAssistive technologies often communicate data and messages with mainstream user agents by using and monitoring APIs.\n\nNote 3\n\nThe distinction between mainstream user agents and assistive technologies is not absolute. Many mainstream user agents provide some features to assist individuals with disabilities. The basic difference is that mainstream user agents target broad and diverse audiences that usually include people with and without disabilities. Assistive technologies target narrowly defined populations of users with specific disabilities. The assistance provided by an assistive technology is more specific and appropriate to the needs of its target users. The mainstream user agent may provide important functionality to assistive technologies like retrieving web content from program objects or parsing markup into identifiable bundles.\n\nExample\n\nAssistive technologies that are important in the context of this document include the following:\n\n-   screen magnifiers, and other visual reading assistants, which are used by people with visual, perceptual and physical print disabilities to change text font, size, spacing, color, synchronization with speech, etc. in order to improve the visual readability of rendered text and images;\n-   screen readers, which are used by people who are blind to read textual information through synthesized speech or braille;\n-   text-to-speech software, which is used by some people with cognitive, language, and learning disabilities to convert text into synthetic speech;\n-   speech recognition software, which may be used by people who have some physical disabilities;\n-   alternative keyboards, which are used by people with certain physical disabilities to simulate the keyboard (including alternate keyboards that use head pointers, single switches, sip/puff and other special input devices.);\n-   alternative pointing devices, which are used by people with certain physical disabilities to simulate mouse pointing and button activations."
+    },
+    {
+      "id": "dfn-audio",
+      "term": "audio",
+      "definition": "the technology of sound reproduction\n\nNote\n\nAudio can be created synthetically (including speech synthesis), recorded from real world sounds, or both."
+    },
+    {
+      "id": "dfn-audio-descriptions",
+      "term": "audio description",
+      "definition": "narration added to the soundtrack to describe important visual details that cannot be understood from the main soundtrack alone\n\nNote 1\n\nAudio description of [video](glossary:dfn-video) provides information about actions, characters, scene changes, on-screen text, and other visual content.\n\nNote 2\n\nIn standard audio description, narration is added during existing pauses in dialogue. (See also [extended audio description](glossary:dfn-extended-audio-description).)\n\nNote 3\n\nWhere all of the [video](glossary:dfn-video) information is already provided in existing [audio](glossary:dfn-audio), no additional audio description is necessary.\n\nNote 4\n\nAlso called \"video description\" and \"descriptive narration.\""
+    },
+    {
+      "id": "dfn-audio-only",
+      "term": "audio-only",
+      "definition": "a time-based presentation that contains only [audio](glossary:dfn-audio) (no [video](glossary:dfn-video) and no interaction)"
+    },
+    {
+      "id": "dfn-blinking",
+      "term": "blinking",
+      "definition": "switch back and forth between two visual states in a way that is meant to draw attention\n\nNote\n\nSee also [flash](glossary:dfn-flashes). It is possible for something to be large enough and blink brightly enough at the right frequency to be also classified as a flash."
+    },
+    {
+      "id": "dfn-blocks-of-text",
+      "term": "blocks of text",
+      "definition": "more than one sentence of text"
+    },
+    {
+      "id": "dfn-captcha",
+      "term": "CAPTCHA",
+      "definition": "initialism for \"Completely Automated Public Turing test to tell Computers and Humans Apart\"\n\nNote 1\n\nCAPTCHA tests often involve asking the user to type in text that is displayed in an obscured image or audio file.\n\nNote 2\n\nA Turing test is any system of tests designed to differentiate a human from a computer. It is named after famed computer scientist Alan Turing. The term was coined by researchers at Carnegie Mellon University."
+    },
+    {
+      "id": "dfn-captions",
+      "term": "captions",
+      "definition": "synchronized visual and/or [text alternative](glossary:dfn-text-alternative) for both speech and non-speech audio information needed to understand the media content\n\nNote 1\n\nCaptions are similar to dialogue-only subtitles except captions convey not only the content of spoken dialogue, but also equivalents for non-dialogue audio information needed to understand the program content, including sound effects, music, laughter, speaker identification and location.\n\nNote 2\n\nClosed Captions are equivalents that can be turned on and off with some players.\n\nNote 3\n\nOpen Captions are any captions that cannot be turned off. For example, if the captions are visual equivalent [images of text](glossary:dfn-images-of-text) embedded in [video](glossary:dfn-video).\n\nNote 4\n\nCaptions should not obscure or obstruct relevant information in the video.\n\nNote 5\n\nIn some countries, captions are called subtitles.\n\nNote 6\n\n[Audio descriptions](glossary:dfn-audio-descriptions) can be, but do not need to be, captioned since they are descriptions of information that is already presented visually."
+    },
+    {
+      "id": "dfn-change-of-context",
+      "term": "changes of context",
+      "definition": "major changes that, if made without user awareness, can disorient users who are not able to view the entire page simultaneously\n\nChanges in context include changes of:\n\n-   [user agent](glossary:dfn-user-agents);\n-   [viewport](glossary:dfn-viewport);\n-   focus;\n-   [content](glossary:dfn-content) that changes the meaning of the [web page](glossary:dfn-web-page-s)\n\nNote\n\nA change of content is not always a change of context. Changes in content, such as an expanding outline, dynamic menu, or a tab control do not necessarily change the context, unless they also change one of the above (e.g., focus).\n\nExample\n\nOpening a new window, moving focus to a different component, going to a new page (including anything that would look to a user as if they had moved to a new page) or significantly re-arranging the content of a page are examples of changes of context."
+    },
+    {
+      "id": "dfn-cognitive-function-test",
+      "term": "cognitive function test",
+      "definition": "A task that requires the user to remember, manipulate, or transcribe information. Examples include, but are not limited to:\n\n-   memorization, such as remembering a username, password, set of characters, images, or patterns. The common identifiers name, e-mail, and phone number are not considered cognitive function tests as they are personal to the user and consistent across websites;\n-   transcription, such as typing in characters;\n-   use of correct spelling;\n-   performance of calculations;\n-   solving of puzzles."
+    },
+    {
+      "id": "dfn-conform",
+      "term": "conformance",
+      "definition": "satisfying all the requirements of a given standard, guideline or specification"
+    },
+    {
+      "id": "dfn-conforming-alternate-versions",
+      "term": "conforming alternate version",
+      "definition": "version that\n\n1.  conforms at the designated level, and\n2.  provides all of the same information and [functionality](glossary:dfn-functionality) in the same [human language](glossary:dfn-human-language-s), and\n3.  is as up to date as the non-conforming content, and\n4.  for which at least one of the following is true:\n    \n    1.  the conforming version can be reached from the non-conforming page via an [accessibility-supported](glossary:dfn-accessibility-supported) [mechanism](glossary:dfn-mechanism), or\n    2.  the non-conforming version can only be reached from the conforming version, or\n    3.  the non-conforming version can only be reached from a conforming page that also provides a mechanism to reach the conforming version\n\nNote 1\n\nIn this definition, \"can only be reached\" means that there is some mechanism, such as a conditional redirect, that prevents a user from \"reaching\" (loading) the non-conforming page unless the user had just come from the conforming version.\n\nNote 2\n\nThe alternate version does not need to be matched page for page with the original (e.g., the conforming alternate version may consist of multiple pages).\n\nNote 3\n\nIf multiple language versions are available, then conforming alternate versions are required for each language offered.\n\nNote 4\n\nAlternate versions may be provided to accommodate different technology environments or user groups. Each version should be as conformant as possible. One version would need to be fully conformant in order to meet [conformance requirement 1](https://www.w3.org/TR/WCAG22/#cc1).\n\nNote 5\n\nThe conforming alternative version does not need to reside within the scope of conformance, or even on the same website, as long as it is as freely available as the non-conforming version.\n\nNote 6\n\nAlternate versions should not be confused with [supplementary content](glossary:dfn-supplementary-content), which support the original page and enhance comprehension.\n\nNote 7\n\nSetting user preferences within the content to produce a conforming version is an acceptable mechanism for reaching another version as long as the method used to set the preferences is accessibility supported.\n\nSee [Understanding Conforming Alternate Versions](https://www.w3.org/WAI/WCAG21/Understanding/conformance#conforming-alt-versions)"
+    },
+    {
+      "id": "dfn-content",
+      "term": "content",
+      "definition": "information and sensory experience to be communicated to the user by means of a [user agent](glossary:dfn-user-agents), including code or markup that defines the content's [structure](glossary:dfn-structure), [presentation](glossary:dfn-presentation), and interactions"
+    },
+    {
+      "id": "dfn-context-sensitive-help",
+      "term": "context-sensitive help",
+      "definition": "help text that provides information related to the function currently being performed\n\nNote\n\nClear labels can act as context-sensitive help."
+    },
+    {
+      "id": "dfn-contrast-ratio",
+      "term": "contrast ratio",
+      "definition": "(L1 + 0.05) / (L2 + 0.05), where\n\n-   L1 is the [relative luminance](glossary:dfn-relative-luminance) of the lighter of the colors, and\n-   L2 is the [relative luminance](glossary:dfn-relative-luminance) of the darker of the colors.\n\nNote 1\n\nContrast ratios can range from 1 to 21 (commonly written 1:1 to 21:1).\n\nNote 2\n\nBecause authors do not have control over user settings as to how text is rendered (for example font smoothing or anti-aliasing), the contrast ratio for text can be evaluated with anti-aliasing turned off.\n\nNote 3\n\nFor the purpose of Success Criteria 1.4.3 and 1.4.6, contrast is measured with respect to the specified background over which the text is rendered in normal usage. If no background color is specified, then white is assumed.\n\nNote 4\n\nBackground color is the specified color of content over which the text is to be rendered in normal usage. It is a failure if no background color is specified when the text color is specified, because the user's default background color is unknown and cannot be evaluated for sufficient contrast. For the same reason, it is a failure if no text color is specified when a background color is specified.\n\nNote 5\n\nWhen there is a border around the letter, the border can add contrast and would be used in calculating the contrast between the letter and its background. A narrow border around the letter would be used as the letter. A wide border around the letter that fills in the inner details of the letters acts as a halo and would be considered background.\n\nNote 6\n\nWCAG conformance should be evaluated for color pairs specified in the content that an author would expect to appear adjacent in typical presentation. Authors need not consider unusual presentations, such as color changes made by the user agent, except where caused by authors' code."
+    },
+    {
+      "id": "dfn-correct-reading-sequence",
+      "term": "correct reading sequence",
+      "definition": "any sequence where words and paragraphs are presented in an order that does not change the meaning of the content"
+    },
+    {
+      "id": "dfn-css-pixels",
+      "term": "CSS pixel",
+      "definition": "visual angle of about 0.0213 degrees\n\nA CSS pixel is the canonical unit of measure for all lengths and measurements in CSS. This unit is density-independent, and distinct from actual hardware pixels present in a display. User agents and operating systems should ensure that a CSS pixel is set as closely as possible to the [CSS Values and Units Module Level 3 reference pixel](https://www.w3.org/TR/css3-values/#reference-pixel) \\[[css3-values](https://www.w3.org/TR/WCAG22/#bib-css3-values)\\], which takes into account the physical dimensions of the display and the assumed viewing distance (factors that cannot be determined by content authors)."
+    },
+    {
+      "id": "dfn-down-event",
+      "term": "down-event",
+      "definition": "platform event that occurs when the trigger stimulus of a pointer is depressed\n\nThe down-event may have different names on different platforms, such as \"touchstart\" or \"mousedown\"."
+    },
+    {
+      "id": "dfn-dragging-movements",
+      "term": "dragging movement",
+      "definition": "an operation where the pointer engages with an element on the [down-event](glossary:dfn-down-event) and the element (or a representation of its position) follows the pointer until an [up-event](glossary:dfn-up-event)\n\nNote\n\nExamples of draggable elements include list items, text elements, and images."
+    },
+    {
+      "id": "dfn-emergency",
+      "term": "emergency",
+      "definition": "a sudden, unexpected situation or occurrence that requires immediate action to preserve health, safety, or property"
+    },
+    {
+      "id": "dfn-essential",
+      "term": "essential",
+      "definition": "if removed, would fundamentally change the information or functionality of the content, **and** information and functionality cannot be achieved in another way that would conform"
+    },
+    {
+      "id": "dfn-extended-audio-description",
+      "term": "extended audio description",
+      "definition": "audio description that is added to an audiovisual presentation by pausing the [video](glossary:dfn-video) so that there is time to add additional description\n\nNote\n\nThis technique is only used when the sense of the [video](glossary:dfn-video) would be lost without the additional [audio description](glossary:dfn-audio-descriptions) and the pauses between dialogue/narration are too short."
+    },
+    {
+      "id": "dfn-flashes",
+      "term": "flash",
+      "definition": "a pair of opposing changes in [relative luminance](glossary:dfn-relative-luminance) that can cause seizures in some people if it is large enough and in the right frequency range\n\nNote 1\n\nSee [general flash and red flash thresholds](glossary:dfn-general-flash-and-red-flash-thresholds) for information about types of flash that are not allowed.\n\nNote 2\n\nSee also [blinking](glossary:dfn-blinking)."
+    },
+    {
+      "id": "dfn-focus-indicator",
+      "term": "focus indicator",
+      "definition": "pixels that are changed to visually indicate when a [user interface component](glossary:dfn-user-interface-components) is in a focused [state](glossary:dfn-states)"
+    },
+    {
+      "id": "dfn-functionality",
+      "term": "functionality",
+      "definition": "[processes](glossary:dfn-processes) and outcomes achievable through user action"
+    },
+    {
+      "id": "dfn-general-flash-and-red-flash-thresholds",
+      "term": "general flash and red flash thresholds",
+      "definition": "a [flash](glossary:dfn-flashes) or rapidly changing image sequence is below the threshold (i.e., content **passes**) if any of the following are true:\n\n-   there are no more than three **general flashes** and / or no more than three **red flashes** within any one-second period; or\n-   the combined area of flashes occurring concurrently occupies no more than a total of .006 steradians within any 10 degree visual field on the screen (25% of any 10 degree visual field on the screen) at typical viewing distance\n\nwhere:\n\n-   A **general flash** is defined as a pair of opposing changes in [relative luminance](glossary:dfn-relative-luminance) of 10% or more of the maximum relative luminance (1.0) where the relative luminance of the darker image is below 0.80; and where \"a pair of opposing changes\" is an increase followed by a decrease, or a decrease followed by an increase, and\n-   A **red flash** is defined as any pair of opposing transitions involving a saturated red\n\n_Exception:_ Flashing that is a fine, balanced, pattern such as white noise or an alternating checkerboard pattern with \"squares\" smaller than 0.1 degree (of visual field at typical viewing distance) on a side does not violate the thresholds.\n\nNote 1\n\nFor general software or web content, using a 341 x 256 pixel rectangle anywhere on the displayed screen area when the content is viewed at 1024 x 768 pixels will provide a good estimate of a 10 degree visual field for standard screen sizes and viewing distances (e.g., 15-17 inch screen at 22-26 inches). This resolution of 75 - 85 ppi is known to be lower, and thus more conservative than the nominal CSS pixel resolution of 96 ppi in CSS specifications. Higher resolutions displays showing the same rendering of the content yield smaller and safer images so it is lower resolutions that are used to define the thresholds.\n\nNote 2\n\nA transition is the change in relative luminance (or relative luminance/color for red flashing) between adjacent peaks and valleys in a plot of relative luminance (or relative luminance/color for red flashing) measurement against time. A flash consists of two opposing transitions.\n\nNote 3\n\nThe new working definition in the field for **\"pair of opposing transitions involving a saturated red\"** (from WCAG 2.2) is a pair of opposing transitions where, one transition is either to or from a state with a value R/(R + G + B) that is greater than or equal to 0.8, and the difference between states is more than 0.2 (unitless) in the CIE 1976 UCS chromaticity diagram. \\[[ISO\\_9241-391](https://www.w3.org/TR/WCAG22/#bib-iso_9241-391)\\]\n\nNote 4\n\nTools are available that will carry out analysis from video screen capture. However, no tool is necessary to evaluate for this condition if flashing is less than or equal to 3 flashes in any one second. Content automatically passes (see #1 and #2 above)."
+    },
+    {
+      "id": "dfn-human-language-s",
+      "term": "human language",
+      "definition": "language that is spoken, written or signed (through visual or tactile means) to communicate with humans\n\nNote\n\nSee also [sign language](glossary:dfn-sign-language)."
+    },
+    {
+      "id": "dfn-idioms",
+      "term": "idiom",
+      "definition": "phrase whose meaning cannot be deduced from the meaning of the individual words and the specific words cannot be changed without losing the meaning\n\nNote\n\nIdioms cannot be translated directly, word for word, without losing their (cultural or language-dependent) meaning.\n\nExample 1\n\nIn English, \"spilling the beans\" means \"revealing a secret.\" However, \"knocking over the beans\" or \"spilling the vegetables\" does not mean the same thing.\n\nExample 2\n\nIn Japanese, the phrase \"さじを投げる\" literally translates into \"he throws a spoon,\" but it means that there is nothing he can do and finally he gives up.\n\nExample 3\n\nIn Dutch, \"Hij ging met de kippen op stok\" literally translates into \"He went to roost with the chickens,\" but it means that he went to bed early."
+    },
+    {
+      "id": "dfn-images-of-text",
+      "term": "image of text",
+      "definition": "text that has been rendered in a non-text form (e.g., an image) in order to achieve a particular visual effect\n\nNote\n\nThis does not include text that is part of a picture that contains significant other visual content.\n\nExample\n\nA person's name on a nametag in a photograph."
+    },
+    {
+      "id": "dfn-informative",
+      "term": "informative",
+      "definition": "for information purposes and not required for conformance\n\nNote\n\nContent required for [conformance](glossary:dfn-conform) is referred to as \"[normative](glossary:dfn-normative).\""
+    },
+    {
+      "id": "dfn-input-error",
+      "term": "input error",
+      "definition": "information provided by the user that is not accepted\n\nNote\n\nThis includes:\n\n1.  Information that is required by the [web page](glossary:dfn-web-page-s) but omitted by the user\n2.  Information that is provided by the user but that falls outside the required data format or values"
+    },
+    {
+      "id": "dfn-jargon",
+      "term": "jargon",
+      "definition": "words used in a particular way by people in a particular field\n\nExample\n\nThe word StickyKeys is jargon from the field of assistive technology/accessibility."
+    },
+    {
+      "id": "dfn-keyboard-interface",
+      "term": "keyboard interface",
+      "definition": "interface used by software to obtain keystroke input\n\nNote 1\n\nA keyboard interface allows users to provide keystroke input to programs even if the native technology does not contain a keyboard.\n\nExample\n\nA touchscreen PDA has a keyboard interface built into its operating system as well as a connector for external keyboards. Applications on the PDA can use the interface to obtain keyboard input either from an external keyboard or from other applications that provide simulated keyboard output, such as handwriting interpreters or speech-to-text applications with \"keyboard emulation\" functionality.\n\nNote 2\n\nOperation of the application (or parts of the application) through a keyboard-operated mouse emulator, such as MouseKeys, does not qualify as operation through a keyboard interface because operation of the program is through its pointing device interface, not through its keyboard interface."
+    },
+    {
+      "id": "dfn-keyboard-shortcuts",
+      "term": "keyboard shortcut",
+      "definition": "alternative means of triggering an action by the pressing of one or more keys"
+    },
+    {
+      "id": "dfn-labels",
+      "term": "label",
+      "definition": "[text](glossary:dfn-text) or other component with a [text alternative](glossary:dfn-text-alternative) that is presented to a user to identify a component within web [content](glossary:dfn-content)\n\nNote 1\n\nA label is presented to all users whereas the [name](glossary:dfn-name) may be hidden and only exposed by assistive technology. In many (but not all) cases the name and the label are the same.\n\nNote 2\n\nThe term label is not limited to the label element in HTML."
+    },
+    {
+      "id": "dfn-large-scale",
+      "term": "large scale",
+      "definition": "with at least 18 point or 14 point bold or font size that would yield equivalent size for Chinese, Japanese and Korean (CJK) fonts\n\nNote 1\n\nFonts with extraordinarily thin strokes or unusual features and characteristics that reduce the familiarity of their letter forms are harder to read, especially at lower contrast levels.\n\nNote 2\n\nFont size is the size when the content is delivered. It does not include resizing that may be done by a user.\n\nNote 3\n\nThe actual size of the character that a user sees is dependent both on the author-defined size and the user's display or user agent settings. For many mainstream body text fonts, 14 and 18 point is roughly equivalent to 1.2 and 1.5 em or to 120% or 150% of the default size for body text (assuming that the body font is 100%), but authors would need to check this for the particular fonts in use. When fonts are defined in relative units, the actual point size is calculated by the user agent for display. The point size should be obtained from the user agent, or calculated based on font metrics as the user agent does, when evaluating this success criterion. Users who have low vision would be responsible for choosing appropriate settings.\n\nNote 4\n\nWhen using text without specifying the font size, the smallest font size used on major browsers for unspecified text would be a reasonable size to assume for the font. If a level 1 heading is rendered in 14pt bold or higher on major browsers, then it would be reasonable to assume it is large text. Relative scaling can be calculated from the default sizes in a similar fashion.\n\nNote 5\n\nThe 18 and 14 point sizes for roman texts are taken from the minimum size for large print (14pt) and the larger standard font size (18pt). For other fonts such as CJK languages, the \"equivalent\" sizes would be the minimum large print size used for those languages and the next larger standard large print size."
+    },
+    {
+      "id": "dfn-legal-commitments",
+      "term": "legal commitments",
+      "definition": "transactions where the person incurs a legally binding obligation or benefit\n\nExample\n\nA marriage license, a stock trade (financial and legal), a will, a loan, adoption, signing up for the army, a contract of any type, etc."
+    },
+    {
+      "id": "dfn-purpose-of-each-link",
+      "term": "link purpose",
+      "definition": "nature of the result obtained by activating a hyperlink"
+    },
+    {
+      "id": "dfn-live",
+      "term": "live",
+      "definition": "information captured from a real-world event and transmitted to the receiver with no more than a broadcast delay\n\nNote 1\n\nA broadcast delay is a short (usually automated) delay, for example used in order to give the broadcaster time to cue or censor the audio (or video) feed, but not sufficient to allow significant editing.\n\nNote 2\n\nIf information is completely computer generated, it is not live."
+    },
+    {
+      "id": "dfn-lower-secondary-education-level",
+      "term": "lower secondary education level",
+      "definition": "the two or three year period of education that begins after completion of six years of school and ends nine years after the beginning of [primary education](glossary:dfn-primary-education)\n\nNote\n\nThis definition is based on the International Standard Classification of Education \\[[UNESCO](https://www.w3.org/TR/WCAG22/#bib-unesco)\\]."
+    },
+    {
+      "id": "dfn-mechanism",
+      "term": "mechanism",
+      "definition": "[process](glossary:dfn-processes) or technique for achieving a result\n\nNote 1\n\nThe mechanism may be explicitly provided in the content, or may be [relied upon](glossary:dfn-relied-upon) to be provided by either the platform or by [user agents](glossary:dfn-user-agents), including [assistive technologies](glossary:dfn-assistive-technologies).\n\nNote 2\n\nThe mechanism needs to meet all success criteria for the conformance level claimed."
+    },
+    {
+      "id": "dfn-media-alternative-for-text",
+      "term": "media alternative for text",
+      "definition": "media that presents no more information than is already presented in text (directly or via text alternatives)\n\nNote\n\nA media alternative for text is provided for those who benefit from alternate representations of text. Media alternatives for text may be audio-only, video-only (including sign-language video), or audio-video."
+    },
+    {
+      "id": "dfn-motion-animation",
+      "term": "motion animation",
+      "definition": "addition of steps between conditions to create the illusion of movement or to give a sense of a smooth transition\n\nExample\n\nFor example, an element which moves into place or changes size while appearing is considered to be animated. An element which appears instantly without transitioning is not using animation. Motion animation does not include changes of color, blurring, or opacity which do not change the perceived size, shape, or position of the element."
+    },
+    {
+      "id": "dfn-bounding-boxes",
+      "term": "minimum bounding box",
+      "definition": "the smallest enclosing rectangle aligned to the horizontal axis within which all the points of a shape lie. For components which wrap onto multiple lines as part of a sentence or [block of text](glossary:dfn-blocks-of-text) (such as hypertext links), the bounding box is based on how the component would appear on a single line."
+    },
+    {
+      "id": "dfn-name",
+      "term": "name",
+      "definition": "text by which software can identify a component within web content to the user\n\nNote 1\n\nThe name may be hidden and only exposed by assistive technology, whereas a [label](glossary:dfn-labels) is presented to all users. In many (but not all) cases, the label and the name are the same.\n\nNote 2\n\nThis is unrelated to the name attribute in HTML."
+    },
+    {
+      "id": "dfn-navigated-sequentially",
+      "term": "navigated sequentially",
+      "definition": "navigated in the order defined for advancing focus (from one element to the next) using a [keyboard interface](glossary:dfn-keyboard-interface)"
+    },
+    {
+      "id": "dfn-non-text-content",
+      "term": "non-text content",
+      "definition": "any content that is not a sequence of characters that can be [programmatically determined](glossary:dfn-programmatically-determinable) or where the sequence is not expressing something in [human language](glossary:dfn-human-language-s)\n\nNote\n\nThis includes [ASCII art](glossary:dfn-ascii-art) (which is a pattern of characters), emoticons, leetspeak (which uses character substitution), and images representing text"
+    },
+    {
+      "id": "dfn-normative",
+      "term": "normative",
+      "definition": "required for conformance\n\nNote 1\n\nOne may conform in a variety of well-defined ways to this document.\n\nNote 2\n\nContent identified as \"[informative](glossary:dfn-informative)\" or \"non-normative\" is never required for [conformance](glossary:dfn-conform)."
+    },
+    {
+      "id": "dfn-on-a-full-screen-window",
+      "term": "on a full-screen window",
+      "definition": "on the most common sized desktop/laptop display with the [viewport](glossary:dfn-viewport) maximized\n\nNote\n\nSince people generally keep their computers for several years, it is best not to rely on the latest desktop/laptop display resolutions but to consider the common desktop/laptop display resolutions over the course of several years when making this evaluation."
+    },
+    {
+      "id": "dfn-pause",
+      "term": "paused",
+      "definition": "stopped by user request and not resumed until requested by user"
+    },
+    {
+      "id": "dfn-perimeter",
+      "term": "perimeter",
+      "definition": "continuous line forming the boundary of a shape not including shared pixels, or the [minimum bounding box](glossary:dfn-bounding-boxes), whichever is shortest.\n\nExample\n\nThe perimeter calculation for a 2 CSS pixel perimeter around a rectangle is 4_h_+4_w_, where _h_ is the height and _w_ is the width. For a 2 CSS pixel perimeter around a circle it is 4𝜋_r_."
+    },
+    {
+      "id": "dfn-pointer-inputs",
+      "term": "pointer input",
+      "definition": "input from a device that can target a specific coordinate (or set of coordinates) on a screen, such as a mouse, pen, or touch contact\n\nNote\n\nSee the [Pointer Events definition for \"pointer\"](https://www.w3.org/TR/pointerevents/#dfn-pointer) \\[[pointerevents](https://www.w3.org/TR/WCAG22/#bib-pointerevents)\\]."
+    },
+    {
+      "id": "dfn-prerecorded",
+      "term": "prerecorded",
+      "definition": "information that is not [live](glossary:dfn-live)"
+    },
+    {
+      "id": "dfn-presentation",
+      "term": "presentation",
+      "definition": "rendering of the [content](glossary:dfn-content) in a form to be perceived by users"
+    },
+    {
+      "id": "dfn-primary-education",
+      "term": "primary education level",
+      "definition": "six year time period that begins between the ages of five and seven, possibly without any previous education\n\nNote\n\nThis definition is based on the International Standard Classification of Education \\[[UNESCO](https://www.w3.org/TR/WCAG22/#bib-unesco)\\]."
+    },
+    {
+      "id": "dfn-processes",
+      "term": "process",
+      "definition": "series of user actions where each action is required in order to complete an activity\n\nExample 1\n\nSuccessful use of a series of web pages on a shopping site requires users to view alternative products, prices and offers, select products, submit an order, provide shipping information and provide payment information.\n\nExample 2\n\nAn account registration page requires successful completion of a [Turing test](https://www.w3.org/TR/turingtest/) before the registration form can be accessed."
+    },
+    {
+      "id": "dfn-programmatically-determinable",
+      "term": "programmatically determined",
+      "definition": "determined by software from author-supplied data provided in a way that different [user agents](glossary:dfn-user-agents), including [assistive technologies](glossary:dfn-assistive-technologies), can extract and present this information to users in different modalities\n\nExample 1\n\nDetermined in a markup language from elements and attributes that are accessed directly by commonly available assistive technology.\n\nExample 2\n\nDetermined from technology-specific data structures in a non-markup language and exposed to assistive technology via an accessibility API that is supported by commonly available assistive technology."
+    },
+    {
+      "id": "dfn-programmatically-determined-link-context",
+      "term": "programmatically determined link context",
+      "definition": "additional information that can be [programmatically determined](glossary:dfn-programmatically-determinable) from [relationships](glossary:dfn-relationships) with a link, combined with the link text, and presented to users in different modalities\n\nExample\n\nIn HTML, information that is programmatically determinable from a link in English includes text that is in the same [paragraph](https://html.spec.whatwg.org/multipage/dom.html#paragraph), list item, or table cell as the link or in a table header cell that is associated with the table cell that contains the link.\n\nNote\n\nSince screen readers interpret punctuation, they can also provide the context from the current sentence, when the focus is on a link in that sentence."
+    },
+    {
+      "id": "dfn-programmatically-set",
+      "term": "programmatically set",
+      "definition": "set by software using methods that are supported by [user agents](glossary:dfn-user-agents), including [assistive technologies](glossary:dfn-assistive-technologies)"
+    },
+    {
+      "id": "dfn-pure-decoration",
+      "term": "pure decoration",
+      "definition": "serving only an aesthetic purpose, providing no information, and having no functionality\n\nNote\n\nText is only purely decorative if the words can be rearranged or substituted without changing their purpose.\n\nExample\n\nThe cover page of a dictionary has random words in very light text in the background."
+    },
+    {
+      "id": "dfn-real-time-events",
+      "term": "real-time event",
+      "definition": "event that a) occurs at the same time as the viewing and b) is not completely generated by the content\n\nExample 1\n\nA Webcast of a live performance (occurs at the same time as the viewing and is not prerecorded).\n\nExample 2\n\nAn on-line auction with people bidding (occurs at the same time as the viewing).\n\nExample 3\n\nLive humans interacting in a virtual world using avatars (is not completely generated by the content and occurs at the same time as the viewing)."
+    },
+    {
+      "id": "dfn-regions",
+      "term": "region",
+      "definition": "perceivable, [programmatically determined](glossary:dfn-programmatically-determinable) [section](glossary:dfn-section) of content\n\nNote\n\nIn HTML, any area designated with a landmark role would be a region."
+    },
+    {
+      "id": "dfn-relationships",
+      "term": "relationships",
+      "definition": "meaningful associations between distinct pieces of content"
+    },
+    {
+      "id": "dfn-relative-luminance",
+      "term": "relative luminance",
+      "definition": "the relative brightness of any point in a colorspace, normalized to 0 for darkest black and 1 for lightest white\n\nNote 1\n\nFor the sRGB colorspace, the relative luminance of a color is defined as L = 0.2126 \\* **R** + 0.7152 \\* **G** + 0.0722 \\* **B** where **R**, **G** and **B** are defined as:\n\n-   if RsRGB <= 0.04045 then **R** = RsRGB/12.92 else **R** = ((RsRGB+0.055)/1.055) ^ 2.4\n-   if GsRGB <= 0.04045 then **G** = GsRGB/12.92 else **G** = ((GsRGB+0.055)/1.055) ^ 2.4\n-   if BsRGB <= 0.04045 then **B** = BsRGB/12.92 else **B** = ((BsRGB+0.055)/1.055) ^ 2.4\n\nand RsRGB, GsRGB, and BsRGB are defined as:\n\n-   RsRGB = R8bit/255\n-   GsRGB = G8bit/255\n-   BsRGB = B8bit/255\n\nThe \"^\" character is the exponentiation operator. (Formula taken from \\[[SRGB](https://www.w3.org/TR/WCAG22/#bib-srgb)\\].)\n\nNote 2\n\nBefore May 2021 the value of 0.04045 in the definition was different (0.03928). It was taken from an older version of the specification and has been updated. It has no practical effect on the calculations in the context of these guidelines.\n\nNote 3\n\nAlmost all systems used today to view web content assume sRGB encoding. Unless it is known that another color space will be used to process and display the content, authors should evaluate using sRGB colorspace. If using other color spaces, see [Understanding Success Criterion 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum).\n\nNote 4\n\nIf dithering occurs after delivery, then the source color value is used. For colors that are dithered at the source, the average values of the colors that are dithered should be used (average R, average G, and average B).\n\nNote 5\n\nTools are available that automatically do the calculations when testing contrast and flash.\n\nNote 6\n\nA [separate page giving the relative luminance definition using MathML](https://www.w3.org/TR/WCAG22/relative-luminance.html) to display the formulas is available."
+    },
+    {
+      "id": "dfn-relied-upon",
+      "term": "relied upon",
+      "definition": "the content would not [conform](glossary:dfn-conform) if that [technology](glossary:dfn-technologies) is turned off or is not supported"
+    },
+    {
+      "id": "dfn-role",
+      "term": "role",
+      "definition": "text or number by which software can identify the function of a component within Web content\n\nExample\n\nA number that indicates whether an image functions as a hyperlink, command button, or check box."
+    },
+    {
+      "id": "dfn-same-functionality",
+      "term": "same functionality",
+      "definition": "same result when used\n\nExample\n\nA submit \"search\" button on one web page and a \"find\" button on another web page may both have a field to enter a term and list topics in the website related to the term submitted. In this case, they would have the same functionality but would not be labeled consistently."
+    },
+    {
+      "id": "dfn-same-relative-order",
+      "term": "same relative order",
+      "definition": "same position relative to other items\n\nNote\n\nItems are considered to be in the same relative order even if other items are inserted or removed from the original order. For example, expanding navigation menus may insert an additional level of detail or a secondary navigation section may be inserted into the reading order."
+    },
+    {
+      "id": "dfn-satisfies",
+      "term": "satisfies a success criterion",
+      "definition": "the success criterion does not evaluate to 'false' when applied to the page"
+    },
+    {
+      "id": "dfn-section",
+      "term": "section",
+      "definition": "a self-contained portion of written content that deals with one or more related topics or thoughts\n\nNote\n\nA section may consist of one or more paragraphs and include graphics, tables, lists and sub-sections."
+    },
+    {
+      "id": "dfn-set-of-web-pages",
+      "term": "set of web pages",
+      "definition": "collection of [web pages](glossary:dfn-web-page-s) that share a common purpose and that are created by the same author, group or organization\n\nExample\n\nExamples include:\n\n-   a publication which is split across multiple web pages, where each page contains one chapter or other significant section of the work. The publication is logically a single contiguous unit, and contains navigation features that enable access to the full set of pages.\n-   an e-commerce website shows products in a set of web pages that all share the same navigation and identification. However, when progressing to the checkout process, the template changes; the navigation and other elements are removed, so the pages in that process are functionally and visually different. The checkout pages are not part of the set of product pages.\n-   a blog on a sub-domain (e.g. blog.example.com) which has a different navigation and is authored by a distinct set of people from the pages on the primary domain (example.com).\n\nNote\n\nDifferent language versions would be considered different sets of web pages."
+    },
+    {
+      "id": "dfn-sign-language",
+      "term": "sign language",
+      "definition": "a language using combinations of movements of the hands and arms, facial expressions, or body positions to convey meaning"
+    },
+    {
+      "id": "dfn-sign-language-interpretation",
+      "term": "sign language interpretation",
+      "definition": "translation of one language, generally a spoken language, into a [sign language](glossary:dfn-sign-language)\n\nNote\n\nTrue sign languages are independent languages that are unrelated to the spoken language(s) of the same country or region."
+    },
+    {
+      "id": "dfn-single-pointer",
+      "term": "single pointer",
+      "definition": "an input modality that only targets a single point on the page/screen at a time – such as a mouse, single finger on a touch screen, or stylus.\n\nNote\n\nSingle pointer interactions include clicks, double clicks, taps, dragging motions, and single-finger swipe gestures. In contrast, multipoint interactions involve the use of two or more pointers at the same time, such as two-finger interactions on a touchscreen, or the simultaneous use of a mouse and stylus."
+    },
+    {
+      "id": "dfn-specific-sensory-experience",
+      "term": "specific sensory experience",
+      "definition": "a sensory experience that is not purely decorative and does not primarily convey important information or perform a function\n\nExample\n\nExamples include a performance of a flute solo, works of visual art etc."
+    },
+    {
+      "id": "dfn-states",
+      "term": "state",
+      "definition": "dynamic property expressing characteristics of a [user interface component](glossary:dfn-user-interface-components) that may change in response to user action or automated processes\n\nStates do not affect the nature of the component, but represent data associated with the component or user interaction possibilities. Examples include focus, hover, select, press, check, visited/unvisited, and expand/collapse."
+    },
+    {
+      "id": "dfn-status-messages",
+      "term": "status message",
+      "definition": "change in content that is not a [change of context](glossary:dfn-change-of-context), and that provides information to the user on the success or results of an action, on the waiting state of an application, on the progress of a [process](glossary:dfn-processes), or on the existence of errors"
+    },
+    {
+      "id": "dfn-structure",
+      "term": "structure",
+      "definition": "-   The way the parts of a [web page](glossary:dfn-web-page-s) are organized in relation to each other; and\n-   The way a collection of [web pages](glossary:dfn-web-page-s) is organized"
+    },
+    {
+      "id": "dfn-style-properties",
+      "term": "style property",
+      "definition": "property whose value determines the presentation (e.g. font, color, size, location, padding, volume, synthesized speech prosody) of content elements as they are rendered (e.g. onscreen, via loudspeaker, via braille display) by user agents\n\nStyle properties can have several origins:\n\n-   User agent default styles: The default style property values applied in the absence of any author or user styles. Some web content technologies specify a default rendering, others do not;\n-   Author styles: Style property values that are set by the author as part of the content (e.g. in-line styles, author style sheets);\n-   User styles: Style property values that are set by the user (e.g. via user agent interface settings, user style sheets)"
+    },
+    {
+      "id": "dfn-supplementary-content",
+      "term": "supplemental content",
+      "definition": "additional [content](glossary:dfn-content) that illustrates or clarifies the primary content\n\nExample 1\n\nAn audio version of a [web page](glossary:dfn-web-page-s).\n\nExample 2\n\nAn illustration of a complex [process](glossary:dfn-processes).\n\nExample 3\n\nA paragraph summarizing the major outcomes and recommendations made in a research study."
+    },
+    {
+      "id": "dfn-synchronized-media",
+      "term": "synchronized media",
+      "definition": "[audio](glossary:dfn-audio) or [video](glossary:dfn-video) synchronized with another format for presenting information and/or with time-based interactive components, unless the media is a [media alternative for text](glossary:dfn-media-alternative-for-text) that is clearly labeled as such"
+    },
+    {
+      "id": "dfn-targets",
+      "term": "target",
+      "definition": "region of the display that will accept a pointer action, such as the interactive area of a [user interface component](glossary:dfn-user-interface-components)\n\nNote\n\nIf two or more targets are overlapping, the overlapping area should not be included in the measurement of the target size, except when the overlapping targets perform the same action or open the same page."
+    },
+    {
+      "id": "dfn-technologies",
+      "term": "technology",
+      "definition": "[mechanism](glossary:dfn-mechanism) for encoding instructions to be rendered, played or executed by [user agents](glossary:dfn-user-agents)\n\nNote 1\n\nAs used in these guidelines \"web technology\" and the word \"technology\" (when used alone) both refer to web content technologies.\n\nNote 2\n\nWeb content technologies may include markup languages, data formats, or programming languages that authors may use alone or in combination to create end-user experiences that range from static web pages to synchronized media presentations to dynamic Web applications.\n\nExample\n\nSome common examples of web content technologies include HTML, CSS, SVG, PNG, PDF, Flash, and JavaScript."
+    },
+    {
+      "id": "dfn-text",
+      "term": "text",
+      "definition": "sequence of characters that can be [programmatically determined](glossary:dfn-programmatically-determinable), where the sequence is expressing something in [human language](glossary:dfn-human-language-s)"
+    },
+    {
+      "id": "dfn-text-alternative",
+      "term": "text alternative",
+      "definition": "[Text](glossary:dfn-text) that is programmatically associated with [non-text content](glossary:dfn-non-text-content) or referred to from text that is programmatically associated with non-text content. Programmatically associated text is text whose location can be [programmatically determined](glossary:dfn-programmatically-determinable) from the non-text content.\n\nExample\n\nAn image of a chart is described in text in the paragraph after the chart. The short text alternative for the chart indicates that a description follows.\n\nNote\n\nRefer to [Understanding Text Alternatives](https://www.w3.org/WAI/WCAG21/Understanding/conformance#text-alternatives) for more information."
+    },
+    {
+      "id": "dfn-up-event",
+      "term": "up-event",
+      "definition": "platform event that occurs when the trigger stimulus of a pointer is released\n\nThe up-event may have different names on different platforms, such as \"touchend\" or \"mouseup\"."
+    },
+    {
+      "id": "dfn-used-in-an-unusual-or-restricted-way",
+      "term": "used in an unusual or restricted way",
+      "definition": "words used in such a way that requires users to know exactly which definition to apply in order to understand the content correctly\n\nExample\n\nThe term \"gig\" means something different if it occurs in a discussion of music concerts than it does in article about computer hard drive space, but the appropriate definition can be determined from context. By contrast, the word \"text\" is used in a very specific way in WCAG 2, so a definition is supplied in the glossary."
+    },
+    {
+      "id": "dfn-user-agents",
+      "term": "user agent",
+      "definition": "any software that retrieves and presents web content for users\n\nExample\n\nWeb browsers, media players, plug-ins, and other programs — including [assistive technologies](glossary:dfn-assistive-technologies) — that help in retrieving, rendering, and interacting with web content."
+    },
+    {
+      "id": "dfn-user-controllable",
+      "term": "user-controllable",
+      "definition": "data that is intended to be accessed by users\n\nNote\n\nThis does not refer to such things as Internet logs and search engine monitoring data.\n\nExample\n\nName and address fields for a user's account."
+    },
+    {
+      "id": "dfn-user-interface-components",
+      "term": "user interface component",
+      "definition": "a part of the content that is perceived by users as a single control for a distinct function\n\nNote 1\n\nMultiple user interface components may be implemented as a single programmatic element. \"Components\" here is not tied to programming techniques, but rather to what the user perceives as separate controls.\n\nNote 2\n\nUser interface components include form elements and links as well as components generated by scripts.\n\nNote 3\n\nWhat is meant by \"component\" or \"user interface component\" here is also sometimes called \"user interface element\".\n\nExample\n\nAn applet has a \"control\" that can be used to move through content by line or page or random access. Since each of these would need to have a name and be settable independently, they would each be a \"user interface component.\""
+    },
+    {
+      "id": "dfn-user-inactivity",
+      "term": "user inactivity",
+      "definition": "any continuous period of time where no user actions occur\n\nThe method of tracking will be determined by the website or application."
+    },
+    {
+      "id": "dfn-video",
+      "term": "video",
+      "definition": "the technology of moving or sequenced pictures or images\n\nNote\n\nVideo can be made up of animated or photographic images, or both."
+    },
+    {
+      "id": "dfn-video-only",
+      "term": "video-only",
+      "definition": "a time-based presentation that contains only [video](glossary:dfn-video) (no [audio](glossary:dfn-audio) and no interaction)"
+    },
+    {
+      "id": "dfn-viewport",
+      "term": "viewport",
+      "definition": "object in which the [user agent](glossary:dfn-user-agents) presents content\n\nNote 1\n\nThe user agent presents content through one or more viewports. Viewports include windows, frames, loudspeakers, and virtual magnifying glasses. A viewport may contain another viewport (e.g., nested frames). Interface components created by the user agent such as prompts, menus, and alerts are not viewports.\n\nNote 2\n\nThis definition is based on [User Agent Accessibility Guidelines 1.0 Glossary](https://www.w3.org/TR/WAI-USERAGENT/glossary.html) \\[[UAAG10](https://www.w3.org/TR/WCAG22/#bib-uaag10)\\]."
+    },
+    {
+      "id": "dfn-visually-customized",
+      "term": "visually customized",
+      "definition": "the font, size, color, and background can be set"
+    },
+    {
+      "id": "dfn-web-page-s",
+      "term": "web page",
+      "definition": "a non-embedded resource obtained from a single URI using HTTP plus any other resources that are used in the rendering or intended to be rendered together with it by a [user agent](glossary:dfn-user-agents)\n\nNote 1\n\nAlthough any \"other resources\" would be rendered together with the primary resource, they would not necessarily be rendered simultaneously with each other.\n\nNote 2\n\nFor the purposes of conformance with these guidelines, a resource must be \"non-embedded\" within the scope of conformance to be considered a web page.\n\nExample 1\n\nA web resource including all embedded images and media.\n\nExample 2\n\nA web mail program built using Asynchronous JavaScript and XML (AJAX). The program lives entirely at http://example.com/mail, but includes an inbox, a contacts area and a calendar. Links or buttons are provided that cause the inbox, contacts, or calendar to display, but do not change the URI of the page as a whole.\n\nExample 3\n\nA customizable portal site, where users can choose content to display from a set of different content modules.\n\nExample 4\n\nWhen you enter \"http://shopping.example.com/\" in your browser, you enter a movie-like interactive shopping environment where you visually move around in a store dragging products off of the shelves around you and into a visual shopping cart in front of you. Clicking on a product causes it to be demonstrated with a specification sheet floating alongside. This might be a single-page website or just one page within a website."
+    }
+  ]
+}

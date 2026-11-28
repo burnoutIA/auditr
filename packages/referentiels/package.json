@@ -1,0 +1,25 @@
+{
+  "name": "@auditr/referentiels",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./data/*": "./data/*"
+  },
+  "scripts": {
+    "fetch": "tsx src/cli.ts fetch",
+    "build": "tsx src/cli.ts build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "turndown": "^7.2.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/turndown": "^5.0.6",
+    "axe-core": "^4.14.1",
+    "exceljs": "^4.4.0"
+  }
+}

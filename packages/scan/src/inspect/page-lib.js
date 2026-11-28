@@ -1,0 +1,473 @@
+// Bibliothèque injectée dans la page inspectée (avant ses propres scripts).
+// JavaScript simple, sans transpilation : elle tourne dans le navigateur.
+// Les collecteurs EXTRAIENT des faits (attributs, textes, positions) ; ils ne
+// jugent pas. Le jugement revient à l'IA puis à l'humain.
+(() => {
+  if (window.__auditr) return;
+
+  const MARK = 'data-auditr-i';
+  const clean = (s, max = 300) => {
+    if (s == null) return undefined;
+    const t = String(s).replace(/\s+/g, ' ').trim();
+    return t.length > max ? t.slice(0, max) + '…' : t;
+  };
+  const visible = (el) =>
+    el.checkVisibility ? el.checkVisibility({ checkVisibilityCSS: true }) : !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return undefined;
+    return { x: Math.round(r.left + scrollX), y: Math.round(r.top + scrollY), width: Math.round(r.width), height: Math.round(r.height) };
+  };
+  const esc = (s) => (window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/[^a-zA-Z0-9_-]/g, '\\$&'));
+  function selector(el) {
+    if (!(el instanceof Element)) return '';
+    const parts = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1 && cur !== document.documentElement) {
+      if (cur.id && document.querySelectorAll('#' + esc(cur.id)).length === 1) {
+        parts.unshift('#' + esc(cur.id));
+        break;
+      }
+      let part = cur.localName;
+      const parent = cur.parentElement;
+      if (parent) {
+        const same = [...parent.children].filter((c) => c.localName === cur.localName);
+        if (same.length > 1) part += `:nth-of-type(${same.indexOf(cur) + 1})`;
+      }
+      parts.unshift(part);
+      cur = parent;
+    }
+    return parts.join(' > ');
+  }
+  const idrefText = (el, attr) => {
+    const ids = (el.getAttribute(attr) || '').split(/\s+/).filter(Boolean);
+    if (!ids.length) return undefined;
+    return clean(ids.map((id) => document.getElementById(id)?.textContent || `[id introuvable : ${id}]`).join(' '));
+  };
+  const context = (el) => {
+    const c = el.parentElement?.closest('p, li, td, th, dd, figcaption, h1, h2, h3, h4, h5, h6, label, legend, blockquote, section, article, nav');
+    return clean(c?.innerText, 200);
+  };
+  const ariaHidden = (el) => !!el.closest('[aria-hidden="true"]');
+
+  let counter = 0;
+  function unmarkAll() {
+    document.querySelectorAll(`[${MARK}]`).forEach((e) => e.removeAttribute(MARK));
+    counter = 0;
+  }
+  /** Marque l'élément pour que Node retrouve son nœud d'accessibilité (CDP). */
+  function mark(el) {
+    const i = String(++counter);
+    el.setAttribute(MARK, i);
+    return i;
+  }
+  const base = (el) => ({ i: mark(el), tag: el.localName, selector: selector(el), visible: visible(el), box: box(el) });
+
+  // ── Collecteurs ────────────────────────────────────────────────────────
+
+  function page() {
+    const metaViewport = document.querySelector('meta[name="viewport"]')?.getAttribute('content') || undefined;
+    const refresh = document.querySelector('meta[http-equiv="refresh" i]')?.getAttribute('content') || undefined;
+    const DOC = /\.(pdf|docx?|odt|rtf|xlsx?|ods|csv|pptx?|odp|epub)(\?|#|$)/i;
+    return {
+      url: location.href,
+      title: document.title,
+      doctype: document.doctype ? `<!DOCTYPE ${document.doctype.name}${document.doctype.publicId ? ` PUBLIC "${document.doctype.publicId}"` : ''}>` : null,
+      lang: document.documentElement.getAttribute('lang'),
+      xmlLang: document.documentElement.getAttribute('xml:lang'),
+      dir: document.documentElement.getAttribute('dir'),
+      metaViewport,
+      metaRefresh: refresh,
+      langChanges: [...document.querySelectorAll('body [lang], body [xml\\:lang]')].slice(0, 80).map((el) => ({
+        ...base(el),
+        lang: el.getAttribute('lang') ?? el.getAttribute('xml:lang'),
+        text: clean(el.innerText, 160),
+      })),
+      dirChanges: [...document.querySelectorAll('body [dir]')].slice(0, 40).map((el) => ({ selector: selector(el), dir: el.getAttribute('dir'), text: clean(el.innerText, 120) })),
+      documents: [...document.querySelectorAll('a[href]')].filter((a) => DOC.test(a.getAttribute('href'))).slice(0, 60).map((a) => ({
+        selector: selector(a),
+        href: a.href,
+        text: clean(a.innerText, 160),
+        title: a.getAttribute('title') || undefined,
+      })),
+      newWindows: [...document.querySelectorAll('a[target="_blank"], form[target="_blank"]')].length,
+      presentationalTags: Object.fromEntries(
+        ['b', 'i', 'u', 's', 'center', 'font', 'big', 'small', 'br', 'strike', 'tt', 'blink', 'marquee']
+          .map((t) => [t, document.getElementsByTagName(t).length])
+          .filter(([, n]) => n),
+      ),
+      counts: { elements: document.getElementsByTagName('*').length, scripts: document.scripts.length, styleSheets: document.styleSheets.length },
+    };
+  }
+
+  function images() {
+    const list = [...document.querySelectorAll('img, svg, [role="img"], input[type="image"], area, canvas, object, embed')].filter(
+      (el) => !(el.localName === 'svg' && el.parentElement?.closest('svg, [role="img"]')),
+    );
+    return list.slice(0, 300).map((el) => {
+      const link = el.closest('a[href], button, [role="link"], [role="button"]');
+      const figure = el.closest('figure, [role="figure"], [role="group"]');
+      return {
+        ...base(el),
+        src: el.currentSrc || el.getAttribute('src') || el.getAttribute('data') || el.querySelector?.('use')?.getAttribute('href') || undefined,
+        alt: el.hasAttribute('alt') ? el.getAttribute('alt') : null,
+        role: el.getAttribute('role') || undefined,
+        ariaHidden: ariaHidden(el),
+        ariaLabel: el.getAttribute('aria-label') ?? undefined,
+        ariaLabelledby: idrefText(el, 'aria-labelledby'),
+        ariaDescribedby: idrefText(el, 'aria-describedby'),
+        title: el.getAttribute('title') ?? undefined,
+        svgTitle: el.localName === 'svg' ? clean(el.querySelector('title')?.textContent) : undefined,
+        svgDesc: el.localName === 'svg' ? clean(el.querySelector('desc')?.textContent) : undefined,
+        focusable: el.localName === 'svg' ? el.getAttribute('focusable') : undefined,
+        size: el.naturalWidth ? { natural: [el.naturalWidth, el.naturalHeight] } : undefined,
+        inControl: link ? { tag: link.localName, selector: selector(link), text: clean(link.innerText, 160), ariaLabel: link.getAttribute('aria-label') ?? undefined } : undefined,
+        figure: figure
+          ? {
+              tag: figure.localName,
+              role: figure.getAttribute('role') || undefined,
+              ariaLabel: figure.getAttribute('aria-label') ?? undefined,
+              ariaLabelledby: idrefText(figure, 'aria-labelledby'),
+              caption: clean(figure.querySelector('figcaption')?.innerText, 200),
+            }
+          : undefined,
+        context: context(el),
+      };
+    });
+  }
+
+  const headingLevel = (el) => Number(el.getAttribute('aria-level')) || Number(el.localName.slice(1)) || undefined;
+  function headings() {
+    const list = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')].map((el) => ({
+      ...base(el),
+      level: headingLevel(el),
+      role: el.getAttribute('role') || undefined,
+      text: clean(el.innerText, 200),
+      ariaHidden: ariaHidden(el),
+    }));
+    // Textes qui ont l'air de titres sans en être (9.1.3).
+    const bodySize = parseFloat(getComputedStyle(document.body).fontSize) || 16;
+    const candidates = [];
+    for (const el of document.querySelectorAll('body p, body div, body span, body strong, body b, body dt, body td, body li')) {
+      if (candidates.length >= 30) break;
+      if (el.closest('h1,h2,h3,h4,h5,h6,[role="heading"],a,button,label,legend,caption,th,nav')) continue;
+      if ([...el.children].some((c) => getComputedStyle(c).display !== 'inline')) continue;
+      const text = clean(el.innerText, 140);
+      if (!text || text.length > 120 || !visible(el)) continue;
+      const s = getComputedStyle(el);
+      const size = parseFloat(s.fontSize);
+      const weight = Number(s.fontWeight) || 400;
+      const blockish = /block|flex|grid|table-cell|list-item/.test(s.display) || el.parentElement?.firstElementChild === el;
+      if (size >= bodySize * 1.3 || (weight >= 600 && size >= bodySize * 1.15) || (weight >= 700 && blockish && text.length <= 80)) {
+        candidates.push({ ...base(el), text, fontSize: Math.round(size), fontWeight: weight });
+      }
+    }
+    return { headings: list, lookLikeHeadings: candidates };
+  }
+
+  const LANDMARKS = 'header, nav, main, footer, aside, search, form, section, [role="banner"], [role="navigation"], [role="main"], [role="contentinfo"], [role="complementary"], [role="search"], [role="form"], [role="region"]';
+  const FOCUSABLE = 'a[href], area[href], button, input:not([type="hidden"]), select, textarea, iframe, [tabindex], [contenteditable="true"], summary, audio[controls], video[controls]';
+  function structure() {
+    const landmarks = [...document.querySelectorAll(LANDMARKS)]
+      .filter((el) => !(el.localName === 'section' || el.localName === 'form') || el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby') || el.getAttribute('role'))
+      .map((el) => ({
+        ...base(el),
+        role: el.getAttribute('role') || undefined,
+        name: el.getAttribute('aria-label') ?? idrefText(el, 'aria-labelledby'),
+        nestedIn: selector(el.parentElement?.closest(LANDMARKS)) || undefined,
+      }));
+    const focusables = [...document.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.tabIndex >= 0);
+    const firstLinks = focusables.slice(0, 6).map((el) => {
+      const href = el.getAttribute('href') || '';
+      const target = href.startsWith('#') && href.length > 1 ? document.getElementById(decodeURIComponent(href.slice(1))) : null;
+      return {
+        selector: selector(el),
+        text: clean(el.innerText || el.getAttribute('aria-label'), 120),
+        href: href || undefined,
+        anchorTarget: href.startsWith('#') ? (target ? { selector: selector(target), tag: target.localName, role: target.getAttribute('role') || undefined } : 'introuvable') : undefined,
+        visibleAtRest: visible(el) && (el.getBoundingClientRect().width > 1),
+      };
+    });
+    const positiveTabindex = [...document.querySelectorAll('[tabindex]')].filter((el) => el.tabIndex > 0).map((el) => ({ selector: selector(el), tabindex: el.tabIndex }));
+    const lists = {
+      ul: document.querySelectorAll('ul').length,
+      ol: document.querySelectorAll('ol').length,
+      dl: document.querySelectorAll('dl').length,
+      roleList: document.querySelectorAll('[role="list"]').length,
+    };
+    // Suites de lignes qui ressemblent à une liste sans en être une (9.3).
+    const BULLET = /^\s*([•·▪◦‣\-–—*]|\d+[.)])\s+\S/;
+    const fakeLists = [];
+    for (const parent of document.querySelectorAll('body div, body p, body td, body section, body article')) {
+      if (fakeLists.length >= 15 || parent.closest('ul, ol, dl, [role="list"]')) continue;
+      const lines = (parent.innerText || '').split('\n').filter((l) => l.trim());
+      const own = [...parent.children].every((c) => ['br', 'span', 'a', 'strong', 'em', 'b', 'i', 'p', 'div'].includes(c.localName));
+      const bullets = lines.filter((l) => BULLET.test(l)).length;
+      if (own && bullets >= 2 && bullets >= lines.length / 2 && lines.length <= 30 && visible(parent)) {
+        fakeLists.push({ ...base(parent), lines: lines.slice(0, 6).map((l) => clean(l, 80)) });
+      }
+    }
+    return {
+      landmarks,
+      firstFocusables: firstLinks,
+      positiveTabindex,
+      lists,
+      fakeLists,
+      quotes: { blockquote: document.querySelectorAll('blockquote').length, q: document.querySelectorAll('q').length },
+      ariaHiddenWithFocusable: [...document.querySelectorAll('[aria-hidden="true"]')]
+        .filter((el) => el.matches(FOCUSABLE) || el.querySelector(FOCUSABLE))
+        .slice(0, 20)
+        .map((el) => selector(el)),
+    };
+  }
+
+  function links() {
+    return [...document.querySelectorAll('a[href], area[href], [role="link"]')].slice(0, 400).map((el) => ({
+      ...base(el),
+      text: clean(el.innerText, 200),
+      href: el.href || el.getAttribute('href') || undefined,
+      title: el.getAttribute('title') ?? undefined,
+      ariaLabel: el.getAttribute('aria-label') ?? undefined,
+      ariaLabelledby: idrefText(el, 'aria-labelledby'),
+      ariaDescribedby: idrefText(el, 'aria-describedby'),
+      images: [...el.querySelectorAll('img, svg, [role="img"]')].map((i) => (i.getAttribute('alt') ?? i.getAttribute('aria-label') ?? clean(i.querySelector?.('title')?.textContent)) ?? null),
+      target: el.getAttribute('target') || undefined,
+      context: context(el),
+      heading: clean(
+        (() => {
+          // Titre le plus proche avant le lien (contexte 6.1).
+          let n = el;
+          while (n && n !== document.body) {
+            let p = n.previousElementSibling;
+            while (p) {
+              if (/^h[1-6]$/.test(p.localName)) return p.innerText;
+              const h = p.querySelector?.('h1,h2,h3,h4,h5,h6');
+              if (h) return [...p.querySelectorAll('h1,h2,h3,h4,h5,h6')].pop().innerText;
+              p = p.previousElementSibling;
+            }
+            n = n.parentElement;
+          }
+          return undefined;
+        })(),
+        120,
+      ),
+    }));
+  }
+
+  const FIELD = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select, textarea, [role="textbox"], [role="combobox"], [role="listbox"], [role="checkbox"], [role="radio"], [role="switch"], [role="slider"], [role="spinbutton"], [role="searchbox"], [contenteditable="true"]';
+  function forms() {
+    const fields = [...document.querySelectorAll(FIELD)].slice(0, 200).map((el) => {
+      const labels = el.labels ? [...el.labels] : [];
+      const fieldset = el.closest('fieldset');
+      const group = el.closest('[role="group"], [role="radiogroup"]');
+      return {
+        ...base(el),
+        type: el.getAttribute('type') || undefined,
+        role: el.getAttribute('role') || undefined,
+        id: el.id || undefined,
+        name: el.getAttribute('name') || undefined,
+        labels: labels.map((l) => ({ text: clean(l.innerText, 160), box: box(l), selector: selector(l) })),
+        ariaLabel: el.getAttribute('aria-label') ?? undefined,
+        ariaLabelledby: idrefText(el, 'aria-labelledby'),
+        ariaDescribedby: idrefText(el, 'aria-describedby'),
+        placeholder: el.getAttribute('placeholder') ?? undefined,
+        title: el.getAttribute('title') ?? undefined,
+        required: el.required || el.getAttribute('aria-required') === 'true' || undefined,
+        ariaInvalid: el.getAttribute('aria-invalid') ?? undefined,
+        autocomplete: el.getAttribute('autocomplete') ?? undefined,
+        fieldset: fieldset ? { selector: selector(fieldset), legend: clean(fieldset.querySelector('legend')?.innerText, 160) } : undefined,
+        group: group ? { role: group.getAttribute('role'), name: group.getAttribute('aria-label') ?? idrefText(group, 'aria-labelledby') } : undefined,
+        options: el.localName === 'select' ? { count: el.options.length, optgroups: el.querySelectorAll('optgroup').length } : undefined,
+      };
+    });
+    const buttons = [...document.querySelectorAll('button, input[type="submit"], input[type="button"], input[type="reset"], input[type="image"], [role="button"]')]
+      .slice(0, 200)
+      .map((el) => ({
+        ...base(el),
+        type: el.getAttribute('type') || undefined,
+        text: clean(el.innerText, 160),
+        value: el.localName === 'input' ? el.value : undefined,
+        ariaLabel: el.getAttribute('aria-label') ?? undefined,
+        ariaLabelledby: idrefText(el, 'aria-labelledby'),
+        title: el.getAttribute('title') ?? undefined,
+        inForm: !!el.closest('form'),
+      }));
+    return { forms: document.forms.length, fields, buttons };
+  }
+
+  function tables() {
+    return [...document.querySelectorAll('table, [role="table"], [role="grid"], [role="treegrid"]')].slice(0, 50).map((t) => {
+      const rows = [...t.querySelectorAll('tr, [role="row"]')].filter((r) => r.closest('table, [role="table"], [role="grid"], [role="treegrid"]') === t);
+      const cells = (r) => [...r.children].filter((c) => /^(td|th)$/.test(c.localName) || /cell|header/.test(c.getAttribute('role') || ''));
+      const ths = [...t.querySelectorAll('th, [role="columnheader"], [role="rowheader"]')];
+      return {
+        ...base(t),
+        role: t.getAttribute('role') || undefined,
+        caption: clean(t.querySelector('caption')?.innerText, 200),
+        ariaLabel: t.getAttribute('aria-label') ?? undefined,
+        ariaLabelledby: idrefText(t, 'aria-labelledby'),
+        ariaDescribedby: idrefText(t, 'aria-describedby'),
+        summary: t.getAttribute('summary') ?? undefined,
+        rows: rows.length,
+        cols: Math.max(0, ...rows.map((r) => cells(r).reduce((n, c) => n + (Number(c.getAttribute('colspan')) || 1), 0))),
+        headers: { th: ths.length, withScope: ths.filter((h) => h.hasAttribute('scope')).map((h) => h.getAttribute('scope')), withId: ths.filter((h) => h.id).length },
+        cellsWithHeadersAttr: t.querySelectorAll('td[headers], th[headers]').length,
+        spans: t.querySelectorAll('[colspan], [rowspan]').length,
+        thead: !!t.querySelector('thead'),
+        nestedTables: t.querySelectorAll('table').length,
+        preview: rows.slice(0, 4).map((r) => cells(r).slice(0, 6).map((c) => `${c.localName === 'th' ? '[th] ' : ''}${clean(c.innerText, 40) ?? ''}`)),
+      };
+    });
+  }
+
+  function frames() {
+    return [...document.querySelectorAll('iframe, frame')].map((el) => ({
+      ...base(el),
+      title: el.getAttribute('title') ?? undefined,
+      src: el.src || el.getAttribute('src') || undefined,
+      ariaHidden: ariaHidden(el),
+      ariaLabel: el.getAttribute('aria-label') ?? undefined,
+    }));
+  }
+
+  function media() {
+    const MEDIA_SRC = /youtube|youtu\.be|vimeo|dailymotion|soundcloud|spotify|podcast|\.mp4|\.mp3|\.webm|\.ogg/i;
+    const items = [
+      ...document.querySelectorAll('video, audio'),
+      ...[...document.querySelectorAll('iframe, object, embed')].filter((el) => MEDIA_SRC.test(el.src || el.getAttribute('data') || '')),
+    ];
+    return {
+      media: items.slice(0, 50).map((el) => ({
+        ...base(el),
+        src: el.currentSrc || el.src || el.getAttribute('data') || undefined,
+        controls: el.controls ?? undefined,
+        autoplay: el.autoplay || /autoplay=1/.test(el.src || '') || undefined,
+        muted: el.muted ?? undefined,
+        loop: el.loop ?? undefined,
+        paused: el.paused ?? undefined,
+        duration: Number.isFinite(el.duration) ? Math.round(el.duration) : undefined,
+        tracks: el.textTracks ? [...el.querySelectorAll('track')].map((t) => ({ kind: t.kind, srclang: t.srclang, label: t.label })) : undefined,
+        title: el.getAttribute('title') ?? el.getAttribute('aria-label') ?? undefined,
+        context: context(el),
+      })),
+      motion: {
+        runningAnimations: document.getAnimations ? document.getAnimations().filter((a) => a.playState === 'running').length : undefined,
+        gifs: [...document.images].filter((i) => /\.gif(\?|$)/i.test(i.currentSrc || i.src)).length,
+        marquee: document.querySelectorAll('marquee, blink').length,
+        carousels: [...document.querySelectorAll('[aria-roledescription*="carousel" i], [class*="carousel" i], [class*="slider" i], [class*="swiper" i]')]
+          .slice(0, 10)
+          .map((el) => ({ selector: selector(el), box: box(el) })),
+      },
+    };
+  }
+
+  // ── Outils pour l'inspection dynamique ─────────────────────────────────
+
+  function focused() {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return null;
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return {
+      selector: selector(el),
+      tag: el.localName,
+      role: el.getAttribute('role') || undefined,
+      name: clean(idrefText(el, 'aria-labelledby') || el.getAttribute('aria-label') || (el.labels && el.labels[0]?.innerText) || el.innerText || el.value || el.getAttribute('alt') || el.getAttribute('title'), 120),
+      tabindex: el.getAttribute('tabindex') ?? undefined,
+      box: box(el),
+      viewportBox: { x: r.left, y: r.top, width: r.width, height: r.height },
+      inViewport: r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth,
+      outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+      inIframe: el.localName === 'iframe',
+    };
+  }
+  let lastFocus = null;
+  function blurActive() {
+    lastFocus = document.activeElement;
+    lastFocus?.blur?.();
+  }
+  function refocus() {
+    lastFocus?.focus?.({ preventScroll: true });
+  }
+
+  function overflow() {
+    const w = document.documentElement.clientWidth;
+    const offenders = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (offenders.length >= 20) break;
+      const r = el.getBoundingClientRect();
+      if (r.right > w + 1 && r.width > 0 && visible(el) && !el.closest('[aria-hidden="true"]')) {
+        // Garde l'élément le plus haut dans l'arbre parmi les fautifs.
+        if (!offenders.some((o) => o.el.contains(el))) offenders.push({ el, r });
+      }
+    }
+    return {
+      viewportWidth: w,
+      scrollWidth: document.documentElement.scrollWidth,
+      horizontalScroll: document.documentElement.scrollWidth > w + 1,
+      offenders: offenders.map(({ el, r }) => ({ selector: selector(el), tag: el.localName, right: Math.round(r.right), width: Math.round(r.width), text: clean(el.innerText, 80) })),
+    };
+  }
+
+  const SPACING_ID = 'auditr-text-spacing';
+  function textSpacing(on) {
+    document.getElementById(SPACING_ID)?.remove();
+    if (!on) return;
+    const st = document.createElement('style');
+    st.id = SPACING_ID;
+    // WCAG 1.4.12 / RGAA 10.12
+    st.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+    document.head.appendChild(st);
+  }
+  function clipped() {
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (out.length >= 30) break;
+      if (!el.innerText || !visible(el)) continue;
+      const s = getComputedStyle(el);
+      const hidesY = /hidden|clip/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 2;
+      const hidesX = /hidden|clip/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 2;
+      const ellipsis = s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 2;
+      if (hidesY || hidesX || ellipsis) out.push({ selector: selector(el), text: clean(el.innerText, 80), box: box(el), how: ellipsis ? 'ellipsis' : hidesY ? 'vertical' : 'horizontal' });
+    }
+    return out;
+  }
+
+  let strippedStyles = null;
+  function stripCss(on) {
+    if (on && !strippedStyles) {
+      strippedStyles = { sheets: [], attrs: [] };
+      for (const sh of document.styleSheets) {
+        if (!sh.disabled) {
+          sh.disabled = true;
+          strippedStyles.sheets.push(sh);
+        }
+      }
+      for (const el of document.querySelectorAll('[style]')) {
+        strippedStyles.attrs.push([el, el.getAttribute('style')]);
+        el.removeAttribute('style');
+      }
+    } else if (!on && strippedStyles) {
+      strippedStyles.sheets.forEach((sh) => (sh.disabled = false));
+      strippedStyles.attrs.forEach(([el, v]) => el.setAttribute('style', v));
+      strippedStyles = null;
+    }
+  }
+
+  function query(sel, limit = 10) {
+    const props = ['display', 'visibility', 'opacity', 'position', 'color', 'background-color', 'font-size', 'font-weight', 'outline', 'clip', 'clip-path', 'overflow'];
+    return [...document.querySelectorAll(sel)].slice(0, limit).map((el) => {
+      const s = getComputedStyle(el);
+      return {
+        ...base(el),
+        html: el.outerHTML.length > 1500 ? el.outerHTML.slice(0, 1500) + '…' : el.outerHTML,
+        text: clean(el.innerText, 300),
+        styles: Object.fromEntries(props.map((p) => [p, s.getPropertyValue(p)])),
+        ariaHidden: ariaHidden(el),
+      };
+    });
+  }
+
+  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query };
+})();

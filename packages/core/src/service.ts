@@ -1,0 +1,587 @@
+import { randomBytes } from 'node:crypto';
+import { getReferential as defaultGetReferential, type Criterion, type Referential, type StatusKind } from '@auditr/referentiels';
+import { evaluate, kindOf, latestResults, resultKey, type Evaluation } from './evaluate.ts';
+import {
+  AddSampleInput,
+  Audit,
+  CreateAuditInput,
+  FindingInput,
+  RecordResultInput,
+  ReviewInput,
+  UpdateFindingInput,
+  ScanInput,
+  HandoffInput,
+  type Capture,
+  type Handoff,
+  type Finding,
+  type Result,
+  type SampleItem,
+} from './model.ts';
+import { score, type Scores } from './scoring.ts';
+import type { AuditStore } from './store.ts';
+
+export class AuditError extends Error {
+  constructor(
+    readonly code: 'not_found' | 'invalid' | 'conflict',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const shortId = (prefix: string, bytes = 4) => `${prefix}${randomBytes(bytes).toString('hex')}`;
+
+function slug(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
+export interface AuditSummary {
+  id: string;
+  name: string;
+  referential: Audit['referential'];
+  sample: number;
+  findings: number;
+  pending: number;
+  /** Passages de main ouverts : points que l'agent laisse à un humain. */
+  handoffs: number;
+  scores: Scores;
+  updatedAt: string;
+}
+
+export interface CriterionView {
+  criterion: Criterion;
+  overall: StatusKind;
+  bySample: { sampleId: string; status: StatusKind; tests: { testId: string; status: StatusKind }[] }[];
+  results: Result[];
+  findings: Finding[];
+  handoffs: Handoff[];
+}
+
+export interface AuditEvent {
+  type: 'created' | 'updated' | 'deleted';
+  auditId: string;
+  at: string;
+}
+
+export interface ServiceOptions {
+  now?: () => Date;
+  /** Appelé après chaque écriture réussie (diffusion temps réel vers l'UI). */
+  onChange?: (event: AuditEvent) => void;
+  getReferential?: (id: Audit['referential']['id']) => Referential;
+}
+
+/**
+ * Point d'entrée unique des opérations d'audit. L'API HTTP, le serveur MCP et
+ * l'interface passent tous par ce service : mêmes validations, mêmes règles.
+ */
+export class AuditService {
+  private readonly now: () => Date;
+  private readonly getRef: (id: Audit['referential']['id']) => Referential;
+  private readonly onChange: (event: AuditEvent) => void;
+  private locks = new Map<string, Promise<unknown>>();
+
+  constructor(
+    private readonly store: AuditStore,
+    opts: ServiceOptions = {},
+  ) {
+    this.now = opts.now ?? (() => new Date());
+    this.getRef = opts.getReferential ?? defaultGetReferential;
+    this.onChange = opts.onChange ?? (() => {});
+  }
+
+  private emit(type: AuditEvent['type'], auditId: string): void {
+    try {
+      this.onChange({ type, auditId, at: this.now().toISOString() });
+    } catch {
+      // Un abonné défaillant ne doit jamais faire échouer une écriture.
+    }
+  }
+
+  // ── Lecture ──────────────────────────────────────────────────────────────
+
+  async listAudits(): Promise<AuditSummary[]> {
+    const audits = await this.store.list();
+    return audits
+      .map((a) => this.summarize(a))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async getAudit(id: string): Promise<Audit> {
+    const audit = await this.store.get(id);
+    if (!audit) throw new AuditError('not_found', `Audit introuvable : ${id}`);
+    return audit;
+  }
+
+  async getSummary(id: string): Promise<AuditSummary> {
+    return this.summarize(await this.getAudit(id));
+  }
+
+  async getCriterion(auditId: string, criterionId: string): Promise<CriterionView> {
+    const audit = await this.getAudit(auditId);
+    const ref = this.referentialOf(audit);
+    const criterion = this.criterionOf(ref, criterionId);
+    const ev = evaluate(audit, ref);
+    const resultsFor = audit.results.filter((r) => r.criterionId === criterionId);
+    return {
+      criterion,
+      overall: ev.overall.get(criterionId) ?? 'untested',
+      bySample: audit.sample.map((s) => ({
+        sampleId: s.id,
+        status: ev.bySample.get(s.id)?.get(criterionId) ?? 'untested',
+        tests: criterion.tests.map((t) => ({
+          testId: t.id,
+          status: this.effectiveTest(audit, ref, s.id, criterionId, t.id),
+        })),
+      })),
+      results: resultsFor,
+      findings: audit.findings.filter((f) => f.criterionIds.includes(criterionId)),
+      handoffs: audit.handoffs.filter((h) => h.criterionId === criterionId),
+    };
+  }
+
+  /** Points restant à évaluer, dans l'ordre du référentiel. Sert de « fil » à l'IA comme à l'humain. */
+  async remaining(auditId: string, opts: { sampleId?: string; limit?: number; agent?: string } = {}) {
+    const audit = await this.getAudit(auditId);
+    const ev = evaluate(audit, this.referentialOf(audit));
+    // Pour un agent : ce qu'il a déjà examiné (proposition en attente ou passage de main) n'est plus « à faire ».
+    const handled = new Set<string>();
+    if (opts.agent) {
+      for (const r of audit.results) if (r.author.name === opts.agent && r.review.state === 'proposed') handled.add(`${r.sampleId}|${r.criterionId}`);
+      for (const h of audit.handoffs) {
+        if (h.author.name !== opts.agent || h.closed) continue;
+        for (const s of h.sampleId ? [h.sampleId] : audit.sample.map((x) => x.id)) handled.add(`${s}|${h.criterionId}`);
+      }
+    }
+    const out: { sampleId: string; criterionId: string; title: string }[] = [];
+    for (const s of audit.sample) {
+      if (opts.sampleId && s.id !== opts.sampleId) continue;
+      for (const c of ev.criteria) {
+        if (ev.bySample.get(s.id)!.get(c.id) === 'untested' && !handled.has(`${s.id}|${c.id}`)) out.push({ sampleId: s.id, criterionId: c.id, title: c.title });
+        if (opts.limit && out.length >= opts.limit) return out;
+      }
+    }
+    return out;
+  }
+
+  // ── Audit ────────────────────────────────────────────────────────────────
+
+  async createAudit(input: CreateAuditInput): Promise<Audit> {
+    const data = CreateAuditInput.parse(input);
+    const ref = this.getRef(data.referential);
+    const unknown = (data.criteriaSubset ?? []).filter((id) => !ref.criteria.some((c) => c.id === id));
+    if (unknown.length) throw new AuditError('invalid', `Critères inconnus : ${unknown.join(', ')}`);
+
+    const now = this.now().toISOString();
+    const kind = ref.defaultScope;
+    const sample: SampleItem[] =
+      kind === 'service'
+        ? [{ id: shortId('s_'), kind, name: data.name }]
+        : (data.sample ?? []).map((s) => ({ ...AddSampleInput.parse(s), id: shortId('s_'), kind }));
+
+    const audit = Audit.parse({
+      schemaVersion: 1,
+      id: `${slug(data.name) || 'audit'}-${randomBytes(2).toString('hex')}`,
+      name: data.name,
+      description: data.description,
+      referential: { id: ref.id, version: ref.version },
+      targetLevel: data.targetLevel,
+      criteriaSubset: data.criteriaSubset ?? [],
+      sample,
+      results: [],
+      findings: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+    await this.store.save(audit);
+    this.emit('created', audit.id);
+    return audit;
+  }
+
+  async updateAudit(
+    id: string,
+    patch: Partial<Pick<Audit, 'name' | 'description' | 'targetLevel' | 'criteriaSubset'>>,
+  ): Promise<Audit> {
+    return this.mutate(id, (audit, ref) => {
+      if (patch.criteriaSubset) {
+        const unknown = patch.criteriaSubset.filter((cid) => !ref.criteria.some((c) => c.id === cid));
+        if (unknown.length) throw new AuditError('invalid', `Critères inconnus : ${unknown.join(', ')}`);
+      }
+      Object.assign(audit, patch);
+    });
+  }
+
+  async deleteAudit(id: string): Promise<void> {
+    await this.getAudit(id);
+    await this.store.delete(id);
+    this.emit('deleted', id);
+  }
+
+  // ── Échantillon ──────────────────────────────────────────────────────────
+
+  async addSample(auditId: string, input: AddSampleInput): Promise<SampleItem> {
+    let item!: SampleItem;
+    await this.mutate(auditId, (audit, ref) => {
+      if (ref.defaultScope === 'service') {
+        throw new AuditError('invalid', `${ref.shortName} s'évalue sur le service entier : pas d'échantillon à ajouter`);
+      }
+      item = { ...AddSampleInput.parse(input), id: shortId('s_'), kind: ref.defaultScope };
+      audit.sample.push(item);
+    });
+    return item;
+  }
+
+  async updateSample(auditId: string, sampleId: string, patch: Partial<AddSampleInput>): Promise<SampleItem> {
+    let item!: SampleItem;
+    await this.mutate(auditId, (audit) => {
+      item = this.sampleOf(audit, sampleId);
+      Object.assign(item, AddSampleInput.partial().parse(patch));
+    });
+    return item;
+  }
+
+  /** Supprime un élément, ses résultats, et le retire des non-conformités (supprimées si orphelines). */
+  async removeSample(auditId: string, sampleId: string): Promise<void> {
+    const images: string[] = [];
+    await this.mutate(auditId, (audit, ref) => {
+      for (const c of audit.captures) if (c.sampleId === sampleId && c.image) images.push(c.image);
+      this.sampleOf(audit, sampleId);
+      if (ref.defaultScope === 'service') throw new AuditError('invalid', "L'élément « service » ne peut pas être supprimé");
+      audit.sample = audit.sample.filter((s) => s.id !== sampleId);
+      audit.results = audit.results.filter((r) => r.sampleId !== sampleId);
+      audit.captures = audit.captures.filter((c) => c.sampleId !== sampleId);
+      audit.handoffs = audit.handoffs.filter((h) => h.sampleId !== sampleId);
+      for (const f of audit.findings) f.sampleIds = f.sampleIds.filter((s) => s !== sampleId);
+      audit.findings = audit.findings.filter((f) => f.sampleIds.length > 0);
+    });
+    await Promise.all(images.map((name) => this.store.deleteAsset(auditId, name).catch(() => undefined)));
+  }
+
+  // ── Résultats ────────────────────────────────────────────────────────────
+
+  /**
+   * Enregistre une évaluation. Un humain est réputé valider ce qu'il saisit ;
+   * un outil ou une IA produit une **proposition** à revoir.
+   */
+  async recordResult(auditId: string, input: RecordResultInput): Promise<Result> {
+    const [r] = await this.recordResults(auditId, [input]);
+    return r;
+  }
+
+  async recordResults(auditId: string, inputs: RecordResultInput[]): Promise<Result[]> {
+    const created: Result[] = [];
+    await this.mutate(auditId, (audit, ref) => {
+      for (const raw of inputs) created.push(this.addResult(audit, ref, raw));
+    });
+    return created;
+  }
+
+  /**
+   * Enregistre le passage d'un outil sur un élément : la capture (image et
+   * mesures) et ses propositions, en une seule écriture.
+   *
+   * Les propositions encore non revues du même outil sur cet élément sont
+   * marquées `superseded` : un nouveau scan remplace l'ancien, et un problème
+   * corrigé entre-temps disparaît de la revue. Ce qu'un humain a déjà validé
+   * ou rejeté n'est pas touché.
+   */
+  async recordScan(auditId: string, input: ScanInput, image?: Uint8Array): Promise<{ capture: Capture; results: Result[]; superseded: number }> {
+    const data = ScanInput.parse(input);
+    if (data.capture.tool.origin !== 'tool') throw new AuditError('invalid', 'Un scan est produit par un outil (origin "tool")');
+    const captureId = shortId('c_', 6);
+    const imageName = image ? `${captureId}.png` : undefined;
+    let capture!: Capture;
+    const results: Result[] = [];
+    let superseded = 0;
+    await this.mutate(auditId, (audit, ref) => {
+      this.sampleOf(audit, data.sampleId);
+      capture = { ...data.capture, id: captureId, sampleId: data.sampleId, image: imageName };
+      audit.captures.push(capture);
+      for (const r of audit.results) {
+        if (r.sampleId === data.sampleId && r.review.state === 'proposed' && r.author.origin === 'tool' && r.author.name === data.capture.tool.name) {
+          r.review = { state: 'superseded', at: this.now().toISOString(), comment: `Remplacé par la capture ${captureId}` };
+          superseded++;
+        }
+      }
+      for (const raw of data.results) {
+        if (raw.author.origin !== 'tool') throw new AuditError('invalid', 'Les résultats d’un scan viennent de l’outil');
+        const evidence = (raw.evidence ?? []).map((e) => (e.captureId === '$capture' ? { ...e, captureId } : e));
+        results.push(this.addResult(audit, ref, { ...raw, sampleId: data.sampleId, evidence }));
+      }
+    }, async () => {
+      // L'image est écrite avant le JSON qui la référence.
+      if (image && imageName) await this.store.putAsset(auditId, imageName, image);
+    });
+    return { capture, results, superseded };
+  }
+
+  // ── Passages de main ─────────────────────────────────────────────────────
+
+  /**
+   * L'agent déclare ce qu'il ne peut pas trancher sur un critère. Une nouvelle
+   * déclaration du même agent sur le même point remplace la précédente.
+   */
+  async addHandoff(auditId: string, input: HandoffInput): Promise<Handoff> {
+    const data = HandoffInput.parse(input);
+    let handoff!: Handoff;
+    await this.mutate(auditId, (audit, ref) => {
+      const criterion = this.criterionOf(ref, data.criterionId);
+      if (data.testId && !criterion.tests.some((t) => t.id === data.testId)) {
+        throw new AuditError('invalid', `Le test ${data.testId} n'appartient pas au critère ${criterion.id}`);
+      }
+      if (data.sampleId) this.sampleOf(audit, data.sampleId);
+      if (data.author.origin === 'human') throw new AuditError('invalid', 'Un passage de main vient d’un agent ou d’un outil');
+      const same = (h: Handoff) =>
+        !h.closed && h.criterionId === data.criterionId && h.testId === data.testId && h.sampleId === data.sampleId && h.author.name === data.author.name;
+      audit.handoffs = audit.handoffs.filter((h) => !same(h));
+      handoff = { id: shortId('h_'), evidence: [], ...data, createdAt: this.now().toISOString() };
+      audit.handoffs.push(handoff);
+    });
+    return handoff;
+  }
+
+  async closeHandoff(auditId: string, handoffId: string, by: { origin: 'human'; name: string }): Promise<Handoff> {
+    let handoff!: Handoff;
+    await this.mutate(auditId, (audit) => {
+      handoff = audit.handoffs.find((h) => h.id === handoffId)!;
+      if (!handoff) throw new AuditError('not_found', `Passage de main introuvable : ${handoffId}`);
+      if (by?.origin !== 'human') throw new AuditError('invalid', 'Seul un humain clôt un passage de main');
+      handoff.closed = { by, at: this.now().toISOString() };
+    });
+    return handoff;
+  }
+
+  /**
+   * Outils manquants signalés par les agents, tous audits confondus, du plus
+   * demandé au moins demandé. C'est la feuille de route de l'automatisation.
+   */
+  async missingTools(): Promise<{ name: string; descriptions: string[]; criteria: string[]; count: number }[]> {
+    const byName = new Map<string, { name: string; descriptions: Set<string>; criteria: Set<string>; count: number }>();
+    for (const audit of await this.store.list()) {
+      for (const h of audit.handoffs) {
+        if (!h.missingTool) continue;
+        const key = h.missingTool.name.trim().toLowerCase();
+        const e = byName.get(key) ?? { name: h.missingTool.name.trim(), descriptions: new Set(), criteria: new Set(), count: 0 };
+        e.descriptions.add(h.missingTool.description);
+        e.criteria.add(`${audit.referential.id}:${h.criterionId}`);
+        e.count++;
+        byName.set(key, e);
+      }
+    }
+    return [...byName.values()]
+      .map((e) => ({ name: e.name, descriptions: [...e.descriptions], criteria: [...e.criteria].sort(), count: e.count }))
+      .sort((a, b) => b.criteria.length - a.criteria.length || b.count - a.count);
+  }
+
+  async getCaptureImage(auditId: string, captureId: string): Promise<Uint8Array> {
+    const audit = await this.getAudit(auditId);
+    const capture = audit.captures.find((c) => c.id === captureId);
+    if (!capture?.image) throw new AuditError('not_found', `Capture introuvable : ${captureId}`);
+    const data = await this.store.getAsset(auditId, capture.image);
+    if (!data) throw new AuditError('not_found', `Image de la capture ${captureId} absente`);
+    return data;
+  }
+
+  private addResult(audit: Audit, ref: Referential, raw: RecordResultInput): Result {
+    const input = RecordResultInput.parse(raw);
+    const criterion = this.criterionOf(ref, input.criterionId);
+    if (input.testId && !criterion.tests.some((t) => t.id === input.testId)) {
+      throw new AuditError('invalid', `Le test ${input.testId} n'appartient pas au critère ${criterion.id}`);
+    }
+    this.sampleOf(audit, input.sampleId);
+    if (!ref.statuses.some((s) => s.code === input.status)) {
+      throw new AuditError(
+        'invalid',
+        `Statut « ${input.status} » invalide pour ${ref.shortName} (attendus : ${ref.statuses.map((s) => s.code).join(', ')})`,
+      );
+    }
+    for (const e of input.evidence ?? []) {
+      if (e.captureId && !audit.captures.some((c) => c.id === e.captureId)) {
+        throw new AuditError('invalid', `Capture inconnue dans une preuve : ${e.captureId}`);
+      }
+    }
+    const at = this.now().toISOString();
+    const human = input.author.origin === 'human';
+    const result: Result = {
+      id: shortId('r_', 6),
+      ...input,
+      evidence: input.evidence ?? [],
+      review: human ? { state: 'validated', by: input.author, at } : { state: 'proposed' },
+      createdAt: at,
+    };
+    audit.results.push(result);
+    return result;
+  }
+
+  async reviewResult(auditId: string, resultId: string, input: ReviewInput): Promise<Result> {
+    const review = this.parseReview(input);
+    let result!: Result;
+    await this.mutate(auditId, (audit) => {
+      result = audit.results.find((r) => r.id === resultId)!;
+      if (!result) throw new AuditError('not_found', `Résultat introuvable : ${resultId}`);
+      result.review = { state: review.decision, by: review.by, at: this.now().toISOString(), comment: review.comment };
+    });
+    return result;
+  }
+
+  // ── Non-conformités ──────────────────────────────────────────────────────
+
+  async addFinding(auditId: string, input: FindingInput): Promise<Finding> {
+    let finding!: Finding;
+    await this.mutate(auditId, (audit, ref) => {
+      const data = FindingInput.parse(input);
+      this.checkFindingRefs(audit, ref, data);
+      const at = this.now().toISOString();
+      finding = {
+        id: shortId('f_'),
+        description: '',
+        impact: '',
+        recommendation: '',
+        testIds: [],
+        evidence: [],
+        ...data,
+        review: data.author.origin === 'human' ? { state: 'validated', by: data.author, at } : { state: 'proposed' },
+        state: 'open',
+        createdAt: at,
+        updatedAt: at,
+      };
+      audit.findings.push(finding);
+    });
+    return finding;
+  }
+
+  async updateFinding(auditId: string, findingId: string, patch: UpdateFindingInput): Promise<Finding> {
+    let finding!: Finding;
+    await this.mutate(auditId, (audit, ref) => {
+      finding = this.findingOf(audit, findingId);
+      const data = UpdateFindingInput.parse(patch);
+      this.checkFindingRefs(audit, ref, { ...finding, ...data });
+      Object.assign(finding, data, { updatedAt: this.now().toISOString() });
+    });
+    return finding;
+  }
+
+  async reviewFinding(auditId: string, findingId: string, input: ReviewInput): Promise<Finding> {
+    const review = this.parseReview(input);
+    let finding!: Finding;
+    await this.mutate(auditId, (audit) => {
+      finding = this.findingOf(audit, findingId);
+      const at = this.now().toISOString();
+      finding.review = { state: review.decision, by: review.by, at, comment: review.comment };
+      finding.updatedAt = at;
+    });
+    return finding;
+  }
+
+  async removeFinding(auditId: string, findingId: string): Promise<void> {
+    await this.mutate(auditId, (audit) => {
+      this.findingOf(audit, findingId);
+      audit.findings = audit.findings.filter((f) => f.id !== findingId);
+    });
+  }
+
+  // ── Interne ──────────────────────────────────────────────────────────────
+
+  evaluation(audit: Audit): { evaluation: Evaluation; scores: Scores } {
+    const ref = this.referentialOf(audit);
+    const evaluation = evaluate(audit, ref);
+    return { evaluation, scores: score(audit, ref, evaluation) };
+  }
+
+  private summarize(audit: Audit): AuditSummary {
+    const { evaluation, scores } = this.evaluation(audit);
+    return {
+      id: audit.id,
+      name: audit.name,
+      referential: audit.referential,
+      sample: audit.sample.length,
+      findings: audit.findings.length,
+      pending: evaluation.pending.length,
+      handoffs: audit.handoffs.filter((h) => !h.closed).length,
+      scores,
+      updatedAt: audit.updatedAt,
+    };
+  }
+
+  private referentialOf(audit: Audit): Referential {
+    const ref = this.getRef(audit.referential.id);
+    if (ref.version !== audit.referential.version) {
+      throw new AuditError(
+        'conflict',
+        `L'audit utilise ${ref.shortName} ${audit.referential.version}, mais la version chargée est ${ref.version}`,
+      );
+    }
+    return ref;
+  }
+
+  private criterionOf(ref: Referential, id: string): Criterion {
+    const c = ref.criteria.find((x) => x.id === id);
+    if (!c) throw new AuditError('not_found', `Critère ${ref.shortName} introuvable : ${id}`);
+    if (c.obsolete) throw new AuditError('invalid', `Le critère ${id} est obsolète dans ${ref.shortName} ${ref.version}`);
+    return c;
+  }
+
+  private sampleOf(audit: Audit, id: string): SampleItem {
+    const s = audit.sample.find((x) => x.id === id);
+    if (!s) throw new AuditError('not_found', `Élément d'échantillon introuvable : ${id}`);
+    return s;
+  }
+
+  private findingOf(audit: Audit, id: string): Finding {
+    const f = audit.findings.find((x) => x.id === id);
+    if (!f) throw new AuditError('not_found', `Non-conformité introuvable : ${id}`);
+    return f;
+  }
+
+  private checkFindingRefs(
+    audit: Audit,
+    ref: Referential,
+    f: { criterionIds?: string[]; testIds?: string[]; sampleIds?: string[] },
+  ): void {
+    const criteria = (f.criterionIds ?? []).map((id) => this.criterionOf(ref, id));
+    for (const t of f.testIds ?? []) {
+      if (!criteria.some((c) => c.tests.some((x) => x.id === t))) {
+        throw new AuditError('invalid', `Le test ${t} n'appartient à aucun des critères indiqués`);
+      }
+    }
+    for (const s of f.sampleIds ?? []) this.sampleOf(audit, s);
+  }
+
+  private parseReview(input: ReviewInput) {
+    const r = ReviewInput.safeParse(input);
+    if (!r.success) throw new AuditError('invalid', r.error.issues.map((i) => i.message).join(' ; '));
+    return r.data;
+  }
+
+  private effectiveTest(audit: Audit, ref: Referential, sampleId: string, criterionId: string, testId: string): StatusKind {
+    const r = latestResults(audit).get(resultKey({ sampleId, criterionId, testId }));
+    return r ? kindOf(ref, r.status) : 'untested';
+  }
+
+  /** Lecture-modification-écriture sérialisée par audit. */
+  private async mutate(
+    id: string,
+    fn: (audit: Audit, ref: Referential) => void,
+    beforeSave?: () => Promise<void>,
+  ): Promise<Audit> {
+    const run = async () => {
+      const audit = await this.getAudit(id);
+      fn(audit, this.referentialOf(audit));
+      await beforeSave?.();
+      audit.updatedAt = this.now().toISOString();
+      const valid = Audit.parse(audit);
+      await this.store.save(valid);
+      this.emit('updated', id);
+      return valid;
+    };
+    const prev = this.locks.get(id) ?? Promise.resolve();
+    const next = prev.then(run, run);
+    this.locks.set(id, next.catch(() => undefined));
+    return next;
+  }
+}

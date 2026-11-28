@@ -1,0 +1,225 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import type { Box } from '@auditr/core';
+import { chromium, type Browser, type BrowserContext } from 'playwright';
+
+const require = createRequire(import.meta.url);
+const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+export const AXE_VERSION: string = require('axe-core/package.json').version;
+
+/** Un nœud signalé par axe, situé sur la capture. */
+export interface ScanNode {
+  /** Sélecteur CSS (chaîne simple), ou chemin iframe/shadow joint par « >>> ». */
+  selector: string;
+  html: string;
+  summary?: string;
+  box?: Box;
+}
+
+export interface RuleOutcome {
+  rule: string;
+  impact?: string | null;
+  description: string;
+  help: string;
+  helpUrl: string;
+  tags: string[];
+  nodes: ScanNode[];
+}
+
+export interface PageScan {
+  url: string;
+  finalUrl: string;
+  title: string;
+  lang?: string;
+  viewport: { width: number; height: number };
+  /** Dimensions de la capture (page entière, tronquée à `maxHeight`). */
+  size: { width: number; height: number };
+  screenshot: Uint8Array;
+  axe: { version: string; violations: RuleOutcome[]; incomplete: RuleOutcome[]; passes: string[]; inapplicable: string[] };
+  metrics: Record<string, number>;
+  takenAt: string;
+}
+
+export interface ScanOptions {
+  viewport?: { width: number; height: number };
+  /** Hauteur maximale de la capture, en pixels CSS. */
+  maxHeight?: number;
+  timeoutMs?: number;
+  /** Tags axe exécutés. Par défaut : WCAG 2.x A et AA. */
+  axeTags?: string[];
+  /** Nombre maximal de nœuds conservés par règle. */
+  maxNodes?: number;
+}
+
+export const DEFAULT_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+export const AAA_TAGS = ['wcag2aaa', 'wcag21aaa', 'wcag22aaa'];
+
+/** Refuse tout ce qui n'est pas une page web (file:, data:, chrome:…). */
+export function assertWebUrl(url: string): URL {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    throw new Error(`URL invalide : ${url}`);
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error(`Seules les URL http(s) sont scannées : ${url}`);
+  return u;
+}
+
+/**
+ * Ouvre un navigateur et scanne des pages une à une. Un seul navigateur pour
+ * tout un audit ; un contexte neuf (sans cookies) par page.
+ */
+export class Scanner {
+  private browser?: Browser;
+
+  constructor(private readonly opts: ScanOptions = {}) {}
+
+  async open(): Promise<this> {
+    this.browser ??= await chromium.launch({ headless: true });
+    return this;
+  }
+
+  async close(): Promise<void> {
+    await this.browser?.close();
+    this.browser = undefined;
+  }
+
+  async scan(url: string, override: ScanOptions = {}): Promise<PageScan> {
+    const o = { ...this.opts, ...override };
+    const viewport = o.viewport ?? { width: 1280, height: 800 };
+    const maxHeight = o.maxHeight ?? 8000;
+    const timeout = o.timeoutMs ?? 30_000;
+    const maxNodes = o.maxNodes ?? 20;
+    assertWebUrl(url);
+
+    await this.open();
+    const context: BrowserContext = await this.browser!.newContext({ viewport, deviceScaleFactor: 1, locale: 'fr-FR' });
+    try {
+      // tsx/esbuild (keepNames) insère `__name(...)` dans les fonctions passées
+      // à page.evaluate ; on le neutralise côté navigateur.
+      await context.addInitScript({ content: 'globalThis.__name = globalThis.__name || ((f) => f);' });
+      const page = await context.newPage();
+      const bytes: Record<string, number> = {};
+      const counts: Record<string, number> = {};
+      const pendingSizes: Promise<void>[] = [];
+      page.on('requestfinished', (req) => {
+        const type = req.resourceType();
+        counts[type] = (counts[type] ?? 0) + 1;
+        pendingSizes.push(
+          req.sizes().then(
+            (s) => void (bytes[type] = (bytes[type] ?? 0) + s.responseBodySize + s.responseHeadersSize),
+            () => undefined,
+          ),
+        );
+      });
+
+      const started = Date.now();
+      const response = await page.goto(url, { waitUntil: 'load', timeout });
+      const loadMs = Date.now() - started;
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+
+      await page.addScriptTag({ content: AXE_SOURCE });
+      const raw = await page.evaluate(async (tags) => {
+        const axe = (window as any).axe;
+        const r = await axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations', 'incomplete'] });
+        const pick = (list: any[]) =>
+          list.map((x) => ({
+            rule: x.id,
+            impact: x.impact,
+            description: x.description,
+            help: x.help,
+            helpUrl: x.helpUrl,
+            tags: x.tags,
+            nodes: x.nodes.map((n: any) => ({
+              target: n.target,
+              html: n.html,
+              summary: n.failureSummary,
+            })),
+          }));
+        return {
+          violations: pick(r.violations),
+          incomplete: pick(r.incomplete),
+          passes: r.passes.map((x: any) => x.id),
+          inapplicable: r.inapplicable.map((x: any) => x.id),
+        };
+      }, o.axeTags ?? DEFAULT_TAGS);
+
+      // Positions des nœuds dans le repère de la page entière.
+      const toNodes = async (list: any[]): Promise<RuleOutcome[]> => {
+        const out: RuleOutcome[] = [];
+        for (const r of list) {
+          const nodes = r.nodes.slice(0, maxNodes);
+          const simple = nodes.map((n: any) => (n.target.length === 1 && typeof n.target[0] === 'string' ? n.target[0] : null));
+          const boxes: (Box | null)[] = await page.evaluate((sels) => {
+            return sels.map((s: string | null) => {
+              if (!s) return null;
+              const el = document.querySelector(s);
+              if (!el) return null;
+              const b = el.getBoundingClientRect();
+              if (!b.width && !b.height) return null;
+              return { x: Math.round(b.left + scrollX), y: Math.round(b.top + scrollY), width: Math.round(b.width), height: Math.round(b.height) };
+            });
+          }, simple);
+          out.push({
+            ...r,
+            nodes: nodes.map((n: any, i: number) => ({
+              selector: n.target.flat().join(' >>> '),
+              html: String(n.html).slice(0, 600),
+              summary: n.summary ?? undefined,
+              box: boxes[i] ?? undefined,
+            })),
+          });
+        }
+        return out;
+      };
+      const violations = await toNodes(raw.violations);
+      const incomplete = await toNodes(raw.incomplete);
+
+      const info = await page.evaluate(() => {
+        const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+        return {
+          title: document.title,
+          lang: document.documentElement.lang || undefined,
+          height: Math.ceil(document.documentElement.scrollHeight),
+          domNodes: document.getElementsByTagName('*').length,
+          domContentLoadedMs: nav ? Math.round(nav.domContentLoadedEventEnd) : undefined,
+          images: document.images.length,
+        };
+      });
+
+      const height = Math.min(Math.max(info.height, viewport.height), maxHeight);
+      await page.evaluate(() => scrollTo(0, 0));
+      const screenshot = await page.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height } });
+      await Promise.all(pendingSizes);
+
+      const metrics: Record<string, number> = {
+        status: response?.status() ?? 0,
+        loadMs,
+        domNodes: info.domNodes,
+        images: info.images,
+        requests: Object.values(counts).reduce((a, b) => a + b, 0),
+        transferBytes: Object.values(bytes).reduce((a, b) => a + b, 0),
+        pageHeight: info.height,
+      };
+      if (info.domContentLoadedMs !== undefined) metrics.domContentLoadedMs = info.domContentLoadedMs;
+      for (const [k, v] of Object.entries(counts)) metrics[`requests.${k}`] = v;
+      for (const [k, v] of Object.entries(bytes)) metrics[`bytes.${k}`] = v;
+
+      return {
+        url,
+        finalUrl: page.url(),
+        title: info.title,
+        lang: info.lang,
+        viewport,
+        size: { width: viewport.width, height },
+        screenshot: new Uint8Array(screenshot),
+        axe: { version: AXE_VERSION, violations, incomplete, passes: raw.passes, inapplicable: raw.inapplicable },
+        metrics,
+        takenAt: new Date().toISOString(),
+      };
+    } finally {
+      await context.close();
+    }
+  }
+}

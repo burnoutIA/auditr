@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, subscribe, type AuditSummary, type ReferentialInfo } from '../api.ts';
+import { api, subscribe, type AuditSummary, type PageType, type ReferentialInfo } from '../api.ts';
 import { Mini, Progress, Shell, attempt, headline } from '../components/common.tsx';
 import { href, relativeTime } from '../lib.ts';
 
@@ -116,43 +116,54 @@ function AuditTile({ audit }: { audit: AuditSummary }) {
 
 function NewAuditDialog({ ref }: { ref: React.RefObject<HTMLDialogElement | null> }) {
   const [refs, setRefs] = useState<ReferentialInfo[]>([]);
+  const [guide, setGuide] = useState<{ type: PageType; label: string }[]>([]);
   const [name, setName] = useState('');
   const [referential, setReferential] = useState('rgaa');
   const [level, setLevel] = useState('AA');
+  /** Par type de page attendu : son URL, ou « n'existe pas sur ce site ». */
+  const [expected, setExpected] = useState<Record<string, { url: string; absent: boolean }>>({});
   const [pages, setPages] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void api.referentials().then(setRefs, () => undefined);
+    void api.sampleGuide().then((g) => setGuide(g.expected), () => undefined);
   }, []);
 
   const chosen = refs.find((r) => r.id === referential);
   const scope = chosen?.defaultScope ?? 'page';
   const hasLevel = referential !== 'rgesn';
+  const guided = referential === 'rgaa';
+  const row = (t: PageType) => expected[t] ?? { url: '', absent: false };
+  const setRow = (t: PageType, patch: Partial<{ url: string; absent: boolean }>) => setExpected((e) => ({ ...e, [t]: { ...row(t), ...patch } }));
+  const missing = guided ? guide.filter((g) => !row(g.type).url.trim() && !row(g.type).absent) : [];
 
   /** Une ligne par page : « Nom | URL », ou juste l'URL. */
-  function parsePages() {
+  function parsePages(pageType?: PageType) {
     return pages
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean)
       .map((line) => {
         const [a, b] = line.split('|').map((x) => x.trim());
-        if (b) return { name: a!, url: b };
-        if (/^https?:\/\//.test(a!)) return { name: new URL(a!).pathname.replace(/\/$/, '') || 'Accueil', url: a };
-        return { name: a! };
+        const item = b ? { name: a!, url: b } : /^https?:\/\//.test(a!) ? { name: new URL(a!).pathname.replace(/\/$/, '') || 'Accueil', url: a } : { name: a! };
+        return { ...item, pageType };
       });
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    const guidedPages = guided
+      ? guide.filter((g) => row(g.type).url.trim()).map((g) => ({ name: g.label, url: row(g.type).url.trim(), pageType: g.type }))
+      : [];
     const audit = await attempt(() =>
       api.createAudit({
         name,
         referential: referential as never,
         targetLevel: hasLevel ? (level as never) : undefined,
-        sample: scope === 'service' ? undefined : parsePages(),
+        sample: scope === 'service' ? undefined : [...guidedPages, ...parsePages(guided ? 'representative' : undefined)],
+        absentPageTypes: guided ? guide.filter((g) => row(g.type).absent).map((g) => g.type) : undefined,
       }),
     );
     setBusy(false);
@@ -163,7 +174,7 @@ function NewAuditDialog({ ref }: { ref: React.RefObject<HTMLDialogElement | null
   }
 
   return (
-    <dialog ref={ref} aria-labelledby="new-title">
+    <dialog ref={ref} aria-labelledby="new-title" className="wide">
       <form className="dialog-body" onSubmit={submit}>
         <h2 id="new-title">Nouvel audit</h2>
         <label className="field">
@@ -197,15 +208,45 @@ function NewAuditDialog({ ref }: { ref: React.RefObject<HTMLDialogElement | null
             Le {chosen?.shortName} s’évalue sur le service entier : pas d’échantillon à définir.
           </p>
         ) : (
-          <label className="field">
-            <span>{scope === 'screen' ? 'Écrans' : 'Pages'} de l’échantillon, une par ligne</span>
-            <textarea
-              rows={5}
-              value={pages}
-              onChange={(e) => setPages(e.target.value)}
-              placeholder={'Accueil | https://exemple.fr/\nContact | https://exemple.fr/contact\nhttps://exemple.fr/plan-du-site'}
-            />
-          </label>
+          <>
+            {guided && guide.length > 0 && (
+              <fieldset className="sample-guide">
+                <legend>Pages attendues par la méthode RGAA</legend>
+                <p className="muted">Quand elles existent sur le site, elles font partie de l’échantillon. Indique leur adresse, ou qu’elles n’existent pas.</p>
+                {guide.map((g) => (
+                  <div key={g.type} className="guide-row">
+                    <label htmlFor={`g-${g.type}`}>{g.label}</label>
+                    <input
+                      id={`g-${g.type}`}
+                      type="url"
+                      value={row(g.type).url}
+                      disabled={row(g.type).absent}
+                      onChange={(e) => setRow(g.type, { url: e.target.value })}
+                      placeholder="https://…"
+                    />
+                    <label className="absent">
+                      <input type="checkbox" checked={row(g.type).absent} onChange={(e) => setRow(g.type, { absent: e.target.checked, url: '' })} />
+                      n’existe pas
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
+            )}
+            <label className="field">
+              <span>{guided ? 'Pages représentatives et étapes des processus complets' : scope === 'screen' ? 'Écrans de l’échantillon' : 'Pages de l’échantillon'}, une par ligne</span>
+              <textarea
+                rows={4}
+                value={pages}
+                onChange={(e) => setPages(e.target.value)}
+                placeholder={'École | https://exemple.fr/ecole\nDemande d’acte, étape 1 | https://exemple.fr/demarche/1\nhttps://exemple.fr/actualites'}
+              />
+            </label>
+            {missing.length > 0 && (
+              <p className="muted" role="status" style={{ margin: 0 }}>
+                Sans réponse : {missing.map((m) => m.label).join(', ')}. Tu pourras les ajouter plus tard, mais les livrables le signaleront.
+              </p>
+            )}
+          </>
         )}
         <div className="dialog-actions">
           <button className="btn ghost" type="button" onClick={() => ref.current?.close()}>

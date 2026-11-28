@@ -548,6 +548,28 @@ describe('livrables', () => {
     expect(d.report).toContain('Une seule page en cause');
   });
 
+  it('reprend la recommandation des non-conformités documentées et validées', async () => {
+    const { audit, home, contact } = await finished();
+    const f = await service.addFinding(audit.id, {
+      title: 'Logo décoratif annoncé',
+      description: 'Le logo du pied de page a une alternative alors qu’il répète celui de l’en-tête.',
+      impact: 'Les lecteurs d’écran l’annoncent deux fois.',
+      recommendation: 'Mettre alt="" sur le logo du pied de page.',
+      severity: 'minor',
+      criterionIds: ['1.2'],
+      sampleIds: [home, contact],
+      author: claude,
+    });
+    let d = await service.getDeliverables(audit.id);
+    // Proposé par l'IA, pas encore validé : pas repris.
+    expect(d.withoutRecommendation).toContain('1.2');
+    await service.reviewFinding(audit.id, f.id, { decision: 'validated', by: alice });
+    d = await service.getDeliverables(audit.id);
+    expect(d.withoutRecommendation).not.toContain('1.2');
+    expect(d.report).toContain('À faire : Mettre alt="" sur le logo du pied de page.');
+    expect(d.report).toContain('Recommandation : Mettre alt=""');
+  });
+
   it('rédige la déclaration selon le modèle, avec des champs à compléter', async () => {
     const { audit } = await finished();
     let d = await service.getDeliverables(audit.id);
@@ -565,5 +587,72 @@ describe('livrables', () => {
     expect(d.declaration).toContain('réalisé par Camille Martin (interne)');
     expect(d.declaration).toContain('- Firefox 128 et NVDA 2024.4');
     expect(d.declaration).not.toContain('[Nom de l’organisme]');
+  });
+});
+
+describe('revue et entretien', () => {
+  it('corrige une proposition : autre statut, mêmes preuves, signé par l’humain', async () => {
+    const { audit, home } = await rgaaAudit();
+    const [p] = await service.recordResults(audit.id, [
+      { criterionId: '1.1', sampleId: home, status: 'NC', author: claude, confidence: 0.6, evidence: [{ kind: 'selector', value: '#logo' }] },
+    ]);
+    const fixed = await service.correctResult(audit.id, p.id, { status: 'C', by: alice, comment: 'L’alt est pertinent' });
+    expect(fixed).toMatchObject({ status: 'C', author: alice, correcting: p.id, evidence: [{ value: '#logo' }] });
+    const after = await service.getAudit(audit.id);
+    expect(after.results.find((r) => r.id === p.id)!.review).toMatchObject({ state: 'rejected', comment: 'Corrigé en « Conforme » : L’alt est pertinent' });
+    await expect(service.correctResult(audit.id, p.id, { status: 'NA', by: alice })).rejects.toThrow(/déjà été revue/);
+    await expect(service.correctResult(audit.id, fixed.id, { status: 'NC', by: claude as never })).rejects.toThrow();
+  });
+
+  it('garde la trace d’un constat repris d’une autre page', async () => {
+    const { audit, home, contact } = await rgaaAudit();
+    const [r] = await service.recordResults(audit.id, [{ criterionId: '7.3', sampleId: contact, status: 'NC', author: claude, inferredFrom: [home] }]);
+    expect(r.inferredFrom).toEqual([home]);
+    await expect(service.recordResults(audit.id, [{ criterionId: '7.3', sampleId: home, status: 'NC', author: claude, inferredFrom: [home] }])).rejects.toThrow(/elle-même/);
+  });
+
+  it('un passage de main sans objet ne compte plus, sans qu’on le ferme', async () => {
+    const { audit, home } = await rgaaAudit();
+    await service.addHandoff(audit.id, { criterionId: '9.1', sampleId: home, author: claude, coverage: 'none', blocker: 'scope', tried: [{ instrument: 'x', outcome: 'y' }], reason: 'r', humanCheck: 'h' });
+    expect((await service.getSummary(audit.id)).handoffs).toBe(1);
+    await service.recordResult(audit.id, { criterionId: '9.1', sampleId: home, status: 'NC', author: alice });
+    expect((await service.getSummary(audit.id)).handoffs).toBe(0);
+  });
+
+  it('ne garde que les captures encore citées', async () => {
+    const { audit, home } = await rgaaAudit();
+    const tool = { origin: 'tool' as const, name: 'axe-core', version: '4' };
+    const cap = (n: number) => ({ url: 'https://example.org/', viewport: { width: 1280, height: 800 }, tool, metrics: {}, takenAt: new Date(Date.UTC(2026, 0, n)).toISOString() });
+    const nc = { criterionId: '1.1', sampleId: home, status: 'NC', author: tool, evidence: [{ kind: 'selector' as const, value: 'img', captureId: '$capture' }] };
+    const a = await service.recordScan(audit.id, { sampleId: home, capture: cap(1), results: [nc] }, new Uint8Array([1]));
+    // La proposition de A est validée : sa capture reste citée.
+    await service.reviewResult(audit.id, a.results[0].id, { decision: 'validated', by: alice });
+    const b = await service.recordScan(audit.id, { sampleId: home, capture: cap(2), results: [{ ...nc, criterionId: '3.2' }] }, new Uint8Array([2]));
+    // C remplace la proposition de B : la capture B n'est plus citée, elle part.
+    const c = await service.recordScan(audit.id, { sampleId: home, capture: cap(3), results: [] }, new Uint8Array([3]));
+    const ids = (await service.getAudit(audit.id)).captures.map((x) => x.id);
+    expect(ids).toEqual([a.capture.id, c.capture.id]);
+    await expect(service.getCaptureImage(audit.id, b.capture.id)).rejects.toThrow(/introuvable/);
+  });
+
+  it('signale les pages attendues absentes de l’échantillon et dit comment la restitution a été vérifiée', async () => {
+    const audit = await service.createAudit({
+      name: 'Mairie',
+      referential: 'rgaa',
+      sample: [{ name: 'Accueil', pageType: 'home' }, { name: 'Contact', pageType: 'contact' }],
+      absentPageTypes: ['login', 'search', 'help'],
+    });
+    const crits = getReferential('rgaa').criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
+    await service.recordResults(audit.id, audit.sample.flatMap((s) => crits.map((c) => ({ criterionId: c.id, sampleId: s.id, status: 'C', author: alice }))));
+    let d = await service.getDeliverables(audit.id);
+    expect(d.sampleGaps.map((g) => g.type)).toEqual(['legal', 'accessibility', 'sitemap']);
+    expect(d.report).toContain('n’a pas indiqué si elles existent sur le site : Mentions légales, Déclaration d’accessibilité, Plan du site');
+    expect(d.reviewers).toEqual([{ name: 'Alice', decisions: crits.length * 2 }]);
+    expect(d.declaration).toContain('estimée à partir de l’arbre d’accessibilité');
+    expect(d.declaration).not.toContain('base de référence du RGAA');
+    await service.updateAudit(audit.id, { declaration: { testEnvironment: ['Firefox 128 et NVDA 2024.4'], technologies: [], extraTools: [], derogations: [], exemptions: [] } });
+    d = await service.getDeliverables(audit.id);
+    expect(d.declaration).toContain('base de référence du RGAA');
+    expect(d.conformity).toBe('totale');
   });
 });

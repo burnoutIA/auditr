@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, type BoardCriterion, type BoardView, type Capture, type Evidence } from '../api.ts';
+import { api, type BoardCriterion, type BoardView, type Capture, type Evidence, type PageType } from '../api.ts';
 import { AuditChrome, ScanButton } from '../components/AuditChrome.tsx';
 import { Inspector } from '../components/Inspector.tsx';
 import { Dot, Mini, attempt } from '../components/common.tsx';
@@ -185,7 +185,13 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
+  const [pageType, setPageType] = useState<PageType | ''>('');
+  const [guide, setGuide] = useState<{ type: PageType; label: string }[]>([]);
   const service = board.referential.defaultScope === 'service';
+  const guided = board.referential.id === 'rgaa';
+  useEffect(() => {
+    if (guided) void api.sampleGuide().then((g) => setGuide(g.expected), () => undefined);
+  }, [guided]);
   return (
     <div className="strip" role="list" aria-label="Échantillon">
       {board.audit.sample.map((s) => {
@@ -219,11 +225,12 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
           className="dialog-body"
           onSubmit={async (e) => {
             e.preventDefault();
-            const item = await attempt(() => api.addSample(board.audit.id, { name, url: url || undefined }), 'Page ajoutée');
+            const item = await attempt(() => api.addSample(board.audit.id, { name, url: url || undefined, pageType: pageType || undefined }), 'Page ajoutée');
             if (item) {
               dialog.current?.close();
               setName('');
               setUrl('');
+              setPageType('');
               setParams({ p: item.id });
             }
           }}
@@ -237,6 +244,21 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
             <span>URL</span>
             <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://exemple.fr/contact" />
           </label>
+          {guided && (
+            <label className="field">
+              <span>Rôle dans l’échantillon</span>
+              <select value={pageType} onChange={(e) => setPageType(e.target.value as PageType | '')}>
+                <option value="">Non précisé</option>
+                {guide.map((g) => (
+                  <option key={g.type} value={g.type}>
+                    {g.label}
+                  </option>
+                ))}
+                <option value="representative">Page représentative</option>
+                <option value="process">Étape d’un processus</option>
+              </select>
+            </label>
+          )}
           <div className="dialog-actions">
             <button className="btn ghost" type="button" onClick={() => dialog.current?.close()}>
               Annuler

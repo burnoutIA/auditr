@@ -106,6 +106,61 @@ function NotReady({ board }: { board: BoardView }) {
   );
 }
 
+/** Échantillon incomplet, non-conformités sans recommandation : à régler avant d'envoyer. */
+function Warnings({ board, d }: { board: BoardView; d: Deliverables }) {
+  const markAbsent = (type: string) =>
+    attempt(() => api.setAbsentPageTypes(board.audit.id, [...board.audit.absentPageTypes, type as never]), 'Noté : cette page n’existe pas sur le site');
+  const assign = (sampleId: string, type: string) =>
+    attempt(() => api.updateSample(board.audit.id, sampleId, { pageType: type as never }), 'Rôle de la page enregistré');
+  const untyped = board.audit.sample.filter((s) => !s.pageType);
+  if (!d.sampleGaps.length && !d.withoutRecommendation.length) return null;
+  return (
+    <div className="warnings no-print">
+      {d.sampleGaps.length > 0 && (
+        <div className="warning" role="note">
+          <b>Pages attendues non renseignées.</b> Quand ces pages existent sur le site, la méthode RGAA demande de les inclure dans l’échantillon ; si elles n’existent pas, l’échantillon est complet sans elles. Pour chacune, indique laquelle des pages auditées c’est, ou qu’elle n’existe pas :
+          <ul>
+            {d.sampleGaps.map((g) => (
+              <li key={g.type}>
+                <b>{g.label}</b>{' '}
+                {untyped.length > 0 && (
+                  <select
+                    aria-label={`Page de l’échantillon qui est : ${g.label}`}
+                    value=""
+                    onChange={(e) => e.target.value && assign(e.target.value, g.type)}
+                  >
+                    <option value="">c’est la page…</option>
+                    {untyped.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                )}{' '}
+                <button type="button" className="btn ghost small" onClick={() => markAbsent(g.type)}>
+                  n’existe pas sur ce site
+                </button>
+              </li>
+            ))}
+          </ul>
+          <span className="muted">
+            Une page qui existe mais n’a pas été auditée rend l’échantillon incomplet : ajoute-la depuis la planche (« + Ajouter », avec son rôle). Ce n’est pas une non-conformité
+            du site ; seule l’absence de déclaration d’accessibilité est un manquement, à la loi plutôt qu’au RGAA.
+          </span>
+        </div>
+      )}
+      {d.withoutRecommendation.length > 0 && (
+        <div className="warning" role="note">
+          <b>{d.withoutRecommendation.length} non-conformité{d.withoutRecommendation.length > 1 ? 's' : ''} sans recommandation</b> (
+          {d.withoutRecommendation.slice(0, 12).join(', ')}
+          {d.withoutRecommendation.length > 12 ? '…' : ''}) : le rapport ne reprend pour elles que le constat brut. Documente-les depuis la planche (« Documenter la non-conformité »), ou
+          demande à l’agent de le faire.
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Restitution ───────────────────────────────────────────────────────────
 
 function Restitution({ board, d }: { board: BoardView; d: Deliverables }) {
@@ -115,6 +170,7 @@ function Restitution({ board, d }: { board: BoardView; d: Deliverables }) {
   const state = d.conformity === 'totale' ? 'Totalement conforme' : d.conformity === 'partielle' ? 'Partiellement conforme' : 'Non conforme';
   return (
     <div className="deliver-inner">
+      <Warnings board={board} d={d} />
       <div className="tiles-row no-print">
         <Tile label="Taux de conformité" value={percent(s.global.rate, 1)} sub={`${s.global.counts.pass} C · ${s.global.counts.fail} NC · ${s.global.counts.inapplicable} NA`} />
         <Tile label="Taux moyen" value={percent(s.average, 1)} sub={`sur ${s.averagePages} pages`} />

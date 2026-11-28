@@ -42,6 +42,9 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - `npm run dev` lance l'API et l'interface (`scripts/dev.ts`) ; Vite relaie `/api` et `/mcp` vers l'API, donc même origine et pas de CORS.
 - L'interface lit tout un audit en une requête (`/api/audits/:id/board`) et se recharge sur le flux temps réel (`/api/events`).
 - Routes par fragment : `#/`, `#/a/:id?p=<page>&c=<critère>` (Planche), `#/a/:id/grille` (Grille), `#/a/:id/revue?r=<résultat>` (Revue), `#/outils`.
+- Échantillon RGAA : chaque page a un rôle (`pageType`) ; les types attendus absents sont déclarés (`absentPageTypes`). Les livrables signalent les manques sans bloquer.
+- Déclaration, environnement de test : par défaut, elle dit que la restitution a été estimée à partir de l'arbre d'accessibilité ; la formule du modèle (« combinaison de la base de référence ») n'apparaît que si l'auditeur a renseigné les combinaisons testées.
+- Un passage de main n'est utile que tant qu'un de ses points est non testé (calculé, voir [upkeep.ts](packages/core/src/upkeep.ts)) ; pas besoin de le fermer. Les captures d'un outil qu'aucune preuve active ne cite sont supprimées au scan suivant.
 - Livrables ([deliverables.ts](packages/core/src/deliverables.ts)) : seulement pour un audit finalisé (aucun point non testé, aucune proposition en attente), refusés sinon. La déclaration suit le modèle DINUM ; ne pas en changer les formules imposées (engagement, état de conformité, voies de recours). Livrables RGAA et RAAM pour l'instant.
 - Revue : groupes de confiance définis une seule fois (`BANDS` dans [lib.ts](packages/ui/src/lib.ts)) ; « Tout valider » passe par la revue par lot (`POST /api/audits/:id/results/review`), une seule écriture.
 - Qui valide : un nom demandé une fois et gardé dans le navigateur ; il signe chaque validation, rejet et statut posé.
@@ -61,7 +64,8 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - Première passe réelle faite le 2026-11-28 (lalandedefronsac.fr, page d'accueil) : 102 critères sur 106 couverts par une proposition. Reste à la faire sur plusieurs pages pour les critères qui les comparent (12.2).
 - Données sensibles (identifiants, e-mail de test) : un coffre hors du dépôt, et des outils MCP qui utilisent un secret par référence sans que l'agent en voie la valeur ; masquer ces champs sur les captures.
 - Bac à sable de formulaire : soumettre avec les envois réseau coupés par Playwright, pour tester contrôle de saisie et messages sans effet réel.
-- Permettre à un agent de retirer son propre passage de main quand il propose ensuite un résultat sur le même point.
+- Instruments à ajouter : variante mobile portrait / paysage (13.9), contrôle PDF/UA avec veraPDF (13.3, demande Java).
+- Livrables WCAG (WCAG-EM) et RGESN (déclaration d'écoconception).
 - Scanner des pages derrière une connexion, et la vue mobile.
 - Ajouter des propositions RGESN à partir des mesures (pour l'instant, mesures seules).
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.

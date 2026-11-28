@@ -5,6 +5,8 @@ import { chromium, type Browser, type BrowserContext } from 'playwright';
 
 const require = createRequire(import.meta.url);
 const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+/** Messages d'axe en français (traduction fournie par axe-core) : les preuves et le rapport restent en français. */
+const AXE_LOCALE_FR: unknown = JSON.parse(readFileSync(require.resolve('axe-core/locales/fr.json'), 'utf8'));
 export const AXE_VERSION: string = require('axe-core/package.json').version;
 
 /** Un nœud signalé par axe, situé sur la capture. */
@@ -120,8 +122,9 @@ export class Scanner {
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
 
       await page.addScriptTag({ content: AXE_SOURCE });
-      const raw = await page.evaluate(async (tags) => {
+      const raw = await page.evaluate(async ({ tags, locale }) => {
         const axe = (window as any).axe;
+        axe.configure({ locale });
         const r = await axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations', 'incomplete'] });
         const pick = (list: any[]) =>
           list.map((x) => ({
@@ -143,7 +146,7 @@ export class Scanner {
           passes: r.passes.map((x: any) => x.id),
           inapplicable: r.inapplicable.map((x: any) => x.id),
         };
-      }, o.axeTags ?? DEFAULT_TAGS);
+      }, { tags: o.axeTags ?? DEFAULT_TAGS, locale: AXE_LOCALE_FR });
 
       // Positions des nœuds dans le repère de la page entière.
       const toNodes = async (list: any[]): Promise<RuleOutcome[]> => {

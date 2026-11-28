@@ -1,6 +1,6 @@
 import type { Referential, StatusKind } from '@auditr/referentiels';
 import { counts as resultCounts, type Evaluation } from './evaluate.ts';
-import type { Audit, DeclarationInfo } from './model.ts';
+import { EXPECTED_PAGE_TYPES, type Audit, type DeclarationInfo, type Finding, type PageType } from './model.ts';
 import type { ConformityScores, Scores } from './scoring.ts';
 
 /**
@@ -54,6 +54,8 @@ export interface NonConformity {
   failingPages: { sampleId: string; name: string; url?: string; comment?: string }[];
   /** Pages où il s'applique (C ou NC). */
   applicablePages: number;
+  /** Non-conformités documentées (constat, impact, recommandation), validées ou posées par un humain. */
+  findings: Pick<Finding, 'id' | 'title' | 'description' | 'impact' | 'recommendation' | 'severity' | 'effort' | 'sampleIds'>[];
 }
 
 export interface QuickWin extends NonConformity {
@@ -82,6 +84,9 @@ function nonConformities(audit: Audit, ref: Referential, ev: Evaluation): NonCon
         level: c.level,
         themeId: c.themeId,
         applicablePages: kinds.filter(({ k }) => k === 'pass' || k === 'fail' || k === 'partial').length,
+        findings: audit.findings
+          .filter((f) => f.criterionIds.includes(c.id) && f.review.state !== 'rejected' && (f.review.state === 'validated' || f.author.origin === 'human'))
+          .map(({ id, title, description, impact, recommendation, severity, effort, sampleIds }) => ({ id, title, description, impact, recommendation, severity, effort, sampleIds })),
         failingPages: kinds
           .filter(({ k }) => k === 'fail')
           .map(({ s }) => {
@@ -152,8 +157,30 @@ export interface Deliverables {
   scores: ConformityScores;
   nonConformities: NonConformity[];
   quickWins: QuickWin[];
+  /** Types de pages attendus par la méthode RGAA ni présents dans l'échantillon ni déclarés absents du site. */
+  sampleGaps: { type: PageType; label: string }[];
+  /** Non-conformités sans recommandation documentée. */
+  withoutRecommendation: string[];
+  /** Qui a validé quoi : traçabilité des décisions humaines. */
+  reviewers: { name: string; decisions: number }[];
   report: string;
   declaration: string;
+}
+
+/** Types de pages attendus absents de l'échantillon, sauf s'ils sont déclarés inexistants sur le site. */
+export function sampleGaps(audit: Audit): Deliverables['sampleGaps'] {
+  const present = new Set(audit.sample.map((s) => s.pageType).filter(Boolean));
+  const absent = new Set(audit.absentPageTypes);
+  return EXPECTED_PAGE_TYPES.filter((t) => !present.has(t.type) && !absent.has(t.type));
+}
+
+function reviewers(audit: Audit): Deliverables['reviewers'] {
+  const n = new Map<string, number>();
+  for (const r of audit.results) {
+    const who = r.author.origin === 'human' ? r.author.name : r.review.state === 'validated' || r.review.state === 'rejected' ? r.review.by?.name : undefined;
+    if (who) n.set(who, (n.get(who) ?? 0) + 1);
+  }
+  return [...n].map(([name, decisions]) => ({ name, decisions })).sort((a, b) => b.decisions - a.decisions);
 }
 
 /** État de conformité au sens de la déclaration : 100 % totale, ≥ 50 % partielle, sinon non conforme. */
@@ -190,9 +217,22 @@ export function buildDeliverables(audit: Audit, ref: Referential, ev: Evaluation
   const wins = quickWins(audit, ev, ncs);
   const conformity = conformityState(scores.global.rate);
   const info: DeclarationInfo = audit.declaration ?? { technologies: [], testEnvironment: [], extraTools: [], derogations: [], exemptions: [] };
-  const report = renderReport(audit, ref, scores, conformity, ncs, wins, info);
+  const gaps = sampleGaps(audit);
+  const who = reviewers(audit);
+  const report = renderReport(audit, ref, scores, conformity, ncs, wins, info, gaps, who);
   const declaration = renderDeclaration(audit, ref, scores, conformity, ncs, info);
-  return { readiness: ready, conformity, scores, nonConformities: ncs, quickWins: wins, report, declaration };
+  return {
+    readiness: ready,
+    conformity,
+    scores,
+    nonConformities: ncs,
+    quickWins: wins,
+    sampleGaps: gaps,
+    withoutRecommendation: ncs.filter((n) => !n.findings.some((f) => f.recommendation.trim())).map((n) => n.number),
+    reviewers: who,
+    report,
+    declaration,
+  };
 }
 
 const themeTitle = (ref: Referential, id: string) => {
@@ -212,9 +252,12 @@ function renderReport(
   ncs: NonConformity[],
   wins: QuickWin[],
   info: DeclarationInfo,
+  gaps: Deliverables['sampleGaps'],
+  who: Deliverables['reviewers'],
 ): string {
   const L: string[] = [];
   const service = info.service || audit.name;
+  const recommendation = (nc: NonConformity) => nc.findings.find((f) => f.recommendation.trim())?.recommendation.trim();
   L.push(`# Rapport d’audit d’accessibilité : ${service}`, '');
   L.push(`Référentiel : ${ref.name} (${ref.shortName} ${ref.version}), niveau ${audit.targetLevel ?? 'AA'}. Audit du ${frDate(audit.createdAt)} au ${frDate(lastResultDate(audit))}.`, '');
   L.push('## Résultats', '');
@@ -237,7 +280,8 @@ function renderReport(
     for (const w of tpl) {
       L.push(`- **${w.number}** ${w.title} (niveau ${w.level ?? '—'}) : ${w.failingPages.length} pages. Gain sur le taux moyen : +${w.gain.average.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} pt.`);
       if (w.sameElement.length) L.push(`  - Même élément sur toutes les pages : \`${w.sameElement.slice(0, 3).join('`, `')}\``);
-      if (w.failingPages[0]?.comment) L.push(`  - ${w.failingPages[0].comment}`);
+      if (recommendation(w)) L.push(`  - À faire : ${recommendation(w)}`);
+      else if (w.failingPages[0]?.comment) L.push(`  - ${w.failingPages[0].comment}`);
     }
     L.push('');
   }
@@ -245,7 +289,8 @@ function renderReport(
     L.push('### Une seule page en cause', '');
     for (const w of one) {
       L.push(`- **${w.number}** ${w.title} : page « ${w.failingPages[0].name} ». Gain sur le taux moyen : +${w.gain.average.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} pt.`);
-      if (w.failingPages[0].comment) L.push(`  - ${w.failingPages[0].comment}`);
+      if (recommendation(w)) L.push(`  - À faire : ${recommendation(w)}`);
+      else if (w.failingPages[0].comment) L.push(`  - ${w.failingPages[0].comment}`);
     }
     L.push('');
   }
@@ -260,10 +305,26 @@ function renderReport(
       theme = t;
     }
     L.push(`- **${nc.number}** ${nc.title} : ${pages(nc.failingPages)}.`);
-    for (const p of nc.failingPages) if (p.comment) L.push(`  - ${p.name} : ${p.comment}`);
+    if (nc.findings.length) {
+      for (const f of nc.findings) {
+        const sev = f.severity ? ` (${{ blocking: 'bloquant', major: 'majeur', minor: 'mineur' }[f.severity]})` : '';
+        L.push(`  - **${f.title}**${sev}${f.description ? ` : ${f.description}` : ''}`);
+        if (f.impact) L.push(`  - Impact : ${f.impact}`);
+        if (f.recommendation) L.push(`  - Recommandation : ${f.recommendation}`);
+      }
+    } else for (const p of nc.failingPages) if (p.comment) L.push(`  - ${p.name} : ${p.comment}`);
   }
   L.push('', '## Pages auditées', '');
   for (const p of audit.sample) L.push(`- ${p.name}${p.url ? ` : ${p.url}` : ''}`);
+  if (gaps.length) {
+    L.push('', `Pages attendues par la méthode RGAA dont on n’a pas indiqué si elles existent sur le site : ${gaps.map((g) => g.label).join(', ')}. Si elles existent, elles devraient faire partie de l’échantillon.`);
+  }
+  L.push('', '## Méthode', '');
+  L.push('Les vérifications automatiques (axe-core) et les propositions d’un agent IA n’ont compté qu’après validation humaine. Décisions humaines enregistrées :', '');
+  for (const r of who) L.push(`- ${r.name} : ${r.decisions} décision${r.decisions > 1 ? 's' : ''}`);
+  L.push('', info.testEnvironment.length
+    ? `Restitution par les technologies d’assistance vérifiée avec : ${info.testEnvironment.join(' ; ')}.`
+    : 'Restitution par les technologies d’assistance estimée à partir de l’arbre d’accessibilité calculé par le navigateur, sans test avec un lecteur d’écran.');
   return L.join('\n') + '\n';
 }
 
@@ -311,8 +372,14 @@ function renderDeclaration(
   L.push('', '### Technologies utilisées pour la réalisation du site', '');
   L.push(...list(info.technologies, 'technologies : HTML5, CSS, JavaScript…'));
   L.push('', '### Environnement de test', '');
-  L.push('Les vérifications de restitution de contenus ont été réalisées sur la base de la combinaison fournie par la base de référence du RGAA, avec les versions suivantes :', '');
-  L.push(...list(info.testEnvironment, 'agent utilisateur et technologie d’assistance, ex. Firefox et NVDA'));
+  if (info.testEnvironment.length) {
+    // L'auditeur a testé avec de vraies technologies d'assistance : formule du modèle.
+    L.push('Les vérifications de restitution de contenus ont été réalisées sur la base de la combinaison fournie par la base de référence du RGAA, avec les versions suivantes :', '');
+    L.push(...info.testEnvironment.map((x) => `- ${x}`));
+  } else {
+    // Par défaut, rien n'a été testé avec un lecteur d'écran : le dire, sans reprendre la formule du modèle.
+    L.push('La restitution des contenus par les technologies d’assistance a été estimée à partir de l’arbre d’accessibilité calculé par le navigateur (Chromium), sans test avec un lecteur d’écran.');
+  }
   L.push('', '### Outils pour évaluer l’accessibilité', '');
   L.push(...toolsUsed(audit, info.extraTools).map((t) => `- ${t}`));
   L.push('', '### Pages du site ayant fait l’objet de la vérification de conformité', '');

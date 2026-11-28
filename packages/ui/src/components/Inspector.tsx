@@ -51,7 +51,10 @@ export function Inspector({ board, criterionId, sampleId, onFocusEvidence }: Ins
   };
   const kind = crit.bySample[sampleId] ?? 'untested';
   const proposals = pendingResults(board, { sampleId, criterionId }).sort(byConfidence);
-  const handoffs = board.audit.handoffs.filter((h) => h.criterionId === criterionId && !h.closed && (!h.sampleId || h.sampleId === sampleId));
+  // Un passage de main ne sert plus quand le point est évalué : on ne le montre plus.
+  const handoffs = board.audit.handoffs.filter(
+    (h) => h.criterionId === criterionId && !h.closed && (!h.sampleId || h.sampleId === sampleId) && (crit?.bySample[sampleId] ?? 'untested') === 'untested',
+  );
   const findings = board.audit.findings.filter((f) => f.criterionIds.includes(criterionId) && f.sampleIds.includes(sampleId));
   const history = board.audit.results
     .filter((r) => r.criterionId === criterionId && r.sampleId === sampleId && r.review.state !== 'proposed')
@@ -74,6 +77,13 @@ export function Inspector({ board, criterionId, sampleId, onFocusEvidence }: Ins
     if (!by) return;
     await attempt(() => api.review(auditId, r.id, decision, by), decision === 'validated' ? 'Proposition validée' : 'Proposition rejetée');
   };
+
+  const correct = async (r: Result, status: string) => {
+    const by = need();
+    if (!by) return;
+    await attempt(() => api.correct(auditId, r.id, status, by), `Corrigé : ${statusOf(board, status)?.label ?? status}`);
+  };
+  const failing = board.audit.sample.filter((s) => crit.bySample[s.id] === 'fail').map((s) => s.id);
 
   return (
     <aside className="inspect" aria-label={`Critère ${crit.number}`}>
@@ -117,7 +127,7 @@ export function Inspector({ board, criterionId, sampleId, onFocusEvidence }: Ins
             )}
           </div>
           {proposals.map((p) => (
-            <Proposal key={p.id} board={board} result={p} onReview={(d) => review(p, d)} onFocusEvidence={onFocusEvidence} />
+            <Proposal key={p.id} board={board} result={p} onReview={(d) => review(p, d)} onCorrect={(st) => correct(p, st)} onFocusEvidence={onFocusEvidence} />
           ))}
         </section>
       )}
@@ -139,7 +149,8 @@ export function Inspector({ board, criterionId, sampleId, onFocusEvidence }: Ins
           </div>
           <strong>{f.title}</strong>
           {f.description && <p>{f.description}</p>}
-          {f.recommendation && <p className="muted">→ {f.recommendation}</p>}
+          {f.impact && <p className="muted">Impact : {f.impact}</p>}
+          {f.recommendation && <p>→ {f.recommendation}</p>}
           {f.review.state === 'proposed' && f.author.origin !== 'human' && (
             <div className="row">
               <button type="button" className="btn small primary" onClick={async () => { const by = need(); if (by) await attempt(() => api.reviewFinding(auditId, f.id, 'validated', by), 'Non-conformité validée'); }}>Valider</button>
@@ -148,6 +159,10 @@ export function Inspector({ board, criterionId, sampleId, onFocusEvidence }: Ins
           )}
         </div>
       ))}
+
+      {(kind === 'fail' || proposals.some((p) => statusOf(board, p.status)?.kind === 'fail')) && (
+        <FindingForm board={board} criterionId={criterionId} sampleId={sampleId} failing={failing} need={need} hasOne={findings.length > 0} />
+      )}
 
       {crit.tests.length > 0 && (
         <section className="tests" aria-label="Tests">
@@ -264,6 +279,7 @@ export function Proposal({
   result,
   onReview,
   onFocusEvidence,
+  onCorrect,
   large,
 }: {
   /** Boutons plus grands, avec leurs raccourcis (vue Revue). */
@@ -272,9 +288,13 @@ export function Proposal({
   result: Result;
   onReview: (d: 'validated' | 'rejected') => void;
   onFocusEvidence?: (e: Evidence) => void;
+  /** Poser un autre statut que celui proposé, en gardant les preuves. */
+  onCorrect?: (status: string) => void;
 }) {
   const st = statusOf(board, result.status);
   const [more, setMore] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
+  const inferred = result.inferredFrom.map((id) => board.audit.sample.find((s) => s.id === id)?.name ?? id);
   const ev = result.evidence;
   const shown = more ? ev : ev.slice(0, 4);
   return (
@@ -299,6 +319,11 @@ export function Proposal({
           </span>
         )}
       </div>
+      {inferred.length > 0 && (
+        <p className="inferred" role="note">
+          ↺ Constat repris de {inferred.join(', ')}, non refait sur cette page.
+        </p>
+      )}
       {result.comment && <p>{result.comment}</p>}
       {shown.length > 0 && (
         <div className="evidence">
@@ -320,10 +345,34 @@ export function Proposal({
           <button type="button" className={`btn ghost ${large ? '' : 'small'}`} onClick={() => onReview('rejected')}>
             Rejeter{large && <kbd>X</kbd>}
           </button>
+          {onCorrect && (
+            <button type="button" className={`btn ghost ${large ? '' : 'small'}`} aria-expanded={correcting} onClick={() => setCorrecting(!correcting)}>
+              Corriger…
+            </button>
+          )}
         </div>
-      ) : (
+      ) : null}
+      {result.review.state === 'proposed' && correcting && onCorrect && (
+        <div className="row" role="group" aria-label="Statut corrigé">
+          <span className="muted">Statut correct :</span>
+          {board.referential.statuses
+            .filter((s) => s.code !== result.status)
+            .map((s) => (
+              <button key={s.code} type="button" className="btn small" onClick={() => onCorrect(s.code)} title={`${s.label}, en gardant les preuves`}>
+                {s.code}
+              </button>
+            ))}
+        </div>
+      )}
+      {result.review.state !== 'proposed' && (
         <p className={`decision ${result.review.state}`} role="status">
-          {result.review.state === 'validated' ? '✓ Validée' : result.review.state === 'rejected' ? '✕ Rejetée' : 'Remplacée par un scan plus récent'}
+          {result.review.state === 'validated'
+            ? '✓ Validée'
+            : result.review.state === 'rejected'
+              ? result.review.comment?.startsWith('Corrigé')
+                ? `✎ ${result.review.comment.replace(/^Corrigé/, 'Corrigée')}`
+                : '✕ Rejetée'
+              : 'Remplacée par un scan plus récent'}
           {result.review.by && ` par ${result.review.by.name}`}
         </p>
       )}
@@ -357,6 +406,105 @@ export function EvidenceLine({ e, onFocus }: { e: Evidence; onFocus?: (e: Eviden
         </p>
       );
   }
+}
+
+/** Documenter une non-conformité : ce que le rapport de restitution donnera au client. */
+function FindingForm({
+  board,
+  criterionId,
+  sampleId,
+  failing,
+  need,
+  hasOne,
+}: {
+  board: BoardView;
+  criterionId: string;
+  sampleId: string;
+  failing: string[];
+  need: () => { origin: 'human'; name: string } | null;
+  hasOne: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [impact, setImpact] = useState('');
+  const [recommendation, setRecommendation] = useState('');
+  const [severity, setSeverity] = useState<'' | 'blocking' | 'major' | 'minor'>('');
+  const [pages, setPages] = useState<string[]>([]);
+  useEffect(() => setPages([...new Set([sampleId, ...failing])]), [sampleId, failing.join()]);
+
+  if (!open) {
+    return (
+      <button type="button" className="btn small" onClick={() => setOpen(true)} style={{ justifySelf: 'start' }}>
+        {hasOne ? 'Documenter une autre non-conformité' : 'Documenter la non-conformité'}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="card finding-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const by = need();
+        if (!by) return;
+        const ok = await attempt(
+          () => api.addFinding(board.audit.id, { title, description, impact, recommendation, severity: severity || undefined, criterionIds: [criterionId], sampleIds: pages, author: by }),
+          'Non-conformité documentée',
+        );
+        if (ok) {
+          setOpen(false);
+          setTitle('');
+          setDescription('');
+          setImpact('');
+          setRecommendation('');
+        }
+      }}
+    >
+      <div className="who">Non-conformité</div>
+      <label className="field">
+        <span>Titre</span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Les liens sociaux n’ont pas d’intitulé" />
+      </label>
+      <label className="field">
+        <span>Constat</span>
+        <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Impact pour les personnes</span>
+        <textarea rows={2} value={impact} onChange={(e) => setImpact(e.target.value)} placeholder="Un lecteur d’écran annonce « lien » sans dire où il mène." />
+      </label>
+      <label className="field">
+        <span>Recommandation</span>
+        <textarea rows={2} value={recommendation} onChange={(e) => setRecommendation(e.target.value)} required placeholder="Ajouter un texte masqué « Facebook de la mairie » dans le lien." />
+      </label>
+      <label className="field">
+        <span>Gravité</span>
+        <select value={severity} onChange={(e) => setSeverity(e.target.value as typeof severity)}>
+          <option value="">Non précisée</option>
+          <option value="blocking">Bloquante</option>
+          <option value="major">Majeure</option>
+          <option value="minor">Mineure</option>
+        </select>
+      </label>
+      <fieldset className="pages-pick">
+        <legend>Pages concernées</legend>
+        {board.audit.sample.map((s) => (
+          <label key={s.id}>
+            <input type="checkbox" checked={pages.includes(s.id)} onChange={(e) => setPages((p) => (e.target.checked ? [...p, s.id] : p.filter((x) => x !== s.id)))} />
+            {s.name}
+          </label>
+        ))}
+      </fieldset>
+      <div className="row">
+        <button type="submit" className="btn small primary" disabled={!title.trim() || !recommendation.trim() || !pages.length}>
+          Enregistrer
+        </button>
+        <button type="button" className="btn small ghost" onClick={() => setOpen(false)}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
 }
 
 const BLOCKER_LABEL: Record<NonNullable<Handoff['blocker']>, string> = {

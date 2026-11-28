@@ -8,6 +8,7 @@ import type {
   CreateAuditInput,
   CriterionView,
   DeclarationInfo,
+  PageType,
   Deliverables,
   Evidence,
   Finding,
@@ -16,7 +17,7 @@ import type {
   SampleItem,
 } from '@auditr/core';
 
-export type { DeclarationInfo, Deliverables, CriterionView, Audit, AuditSummary, BoardCriterion, BoardView, Capture, Evidence, Finding, Handoff, Result, SampleItem };
+export type { PageType, DeclarationInfo, Deliverables, CriterionView, Audit, AuditSummary, BoardCriterion, BoardView, Capture, Evidence, Finding, Handoff, Result, SampleItem };
 export type StatusKind = 'pass' | 'fail' | 'partial' | 'inapplicable' | 'untested';
 export type Status = BoardView['referential']['statuses'][number];
 
@@ -85,6 +86,14 @@ export const api = {
   audits: () => call<AuditSummary[]>('GET', '/api/audits'),
   createAudit: (input: CreateAuditInput) => call<Audit>('POST', '/api/audits', input),
   deleteAudit: (id: string) => call<void>('DELETE', `/api/audits/${id}`),
+  sampleGuide: () => call<{ expected: { type: PageType; label: string }[]; types: PageType[] }>('GET', '/api/sample-guide'),
+  setAbsentPageTypes: (id: string, absentPageTypes: PageType[]) => call<Audit>('PATCH', `/api/audits/${id}`, { absentPageTypes }),
+  correct: (id: string, resultId: string, status: string, by: Human, comment?: string) =>
+    call<Result>('POST', `/api/audits/${id}/results/${resultId}/correct`, { status, by, comment }),
+  addFinding: (
+    id: string,
+    f: { title: string; description: string; impact: string; recommendation: string; severity?: 'blocking' | 'major' | 'minor'; criterionIds: string[]; sampleIds: string[]; author: Human },
+  ) => call<Finding>('POST', `/api/audits/${id}/findings`, f),
   deliverables: (id: string) => call<Deliverables>('GET', `/api/audits/${id}/deliverables`),
   deliverableUrl: (id: string, doc: 'rapport' | 'declaration') => `/api/audits/${id}/deliverables/${doc}.md`,
   saveDeclaration: (id: string, declaration: DeclarationInfo) => call<Audit>('PATCH', `/api/audits/${id}`, { declaration }),
@@ -92,6 +101,7 @@ export const api = {
   auditCriterion: (id: string, criterionId: string) => call<CriterionView>('GET', `/api/audits/${id}/criteria/${encodeURIComponent(criterionId)}`),
   criterion: (ref: string, id: string) => call<CriterionDetail>('GET', `/api/referentials/${ref}/criteria/${encodeURIComponent(id)}`),
   addSample: (id: string, input: AddSampleInput) => call<SampleItem>('POST', `/api/audits/${id}/sample`, input),
+  updateSample: (id: string, sampleId: string, patch: Partial<AddSampleInput>) => call<SampleItem>('PATCH', `/api/audits/${id}/sample/${sampleId}`, patch),
   removeSample: (id: string, sampleId: string) => call<void>('DELETE', `/api/audits/${id}/sample/${sampleId}`),
   record: (id: string, input: { criterionId: string; testId?: string; sampleId: string; status: string; author: Human; comment?: string }) =>
     call<Result>('POST', `/api/audits/${id}/results`, input),

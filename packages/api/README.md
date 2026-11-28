@@ -54,6 +54,7 @@ GET    /api/audits/:id/criteria/:cid
 POST   /api/audits/:id/sample          PATCH/DELETE /api/audits/:id/sample/:sid
 POST   /api/audits/:id/results         (objet ou tableau)
 POST   /api/audits/:id/results/:rid/review
+POST   /api/audits/:id/results/:rid/correct     { status, by, comment? }   (corriger une proposition : autre statut, mêmes preuves)
 POST   /api/audits/:id/results/review      { ids, decision, by }   (revue par lot, une écriture ; ignore ce qui est déjà revu)
 POST   /api/audits/:id/findings        PATCH/DELETE /api/audits/:id/findings/:fid
 POST   /api/audits/:id/findings/:fid/review
@@ -62,6 +63,7 @@ POST   /api/audits/:id/scans           { sampleIds? } → 202, scan en tâche de
 GET    /api/audits/:id/scans           GET /api/scans/:jobId    (avancement, bilan par page)
 GET    /api/audits/:id/captures/:cid/image   (PNG)
 POST   /api/audits/:id/handoffs/:hid/close   { by }   (un humain prend la vérification en charge)
+GET    /api/sample-guide           (pages que la méthode RGAA demande d'inclure quand elles existent)
 GET    /api/missing-tools              (outils manquants signalés par les agents)
 
 GET    /api/events?auditId=            (SSE : created | updated | deleted)

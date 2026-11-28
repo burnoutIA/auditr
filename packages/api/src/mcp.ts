@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { Attempt, AuditError, Blocker, Evidence, Severity, type AuditService } from '@auditr/core';
+import { Attempt, AuditError, Blocker, EXPECTED_PAGE_TYPES, Evidence, PageType, Severity, type AuditService } from '@auditr/core';
 import { listReferentials } from '@auditr/referentiels';
 import { z } from 'zod';
 import type { ScanJobs } from './scans.ts';
@@ -28,6 +28,11 @@ Démarche : une passe par critère restant
    Un critère qui demande un jugement se range dans « Oui » : juge, propose avec une confiance honnête, l'humain validera.
    defer_to_human exige ce que tu as essayé (tried) et la nature de l'obstacle (blocker). Si l'obstacle est un instrument manquant, décris l'outil dans missingTool.
 4. Continue jusqu'à ce que next_to_evaluate soit vide.
+5. Documente chaque non-conformité avec propose_finding : constat, impact pour les personnes, recommandation de correction concrète, gravité. C'est ce que le rapport de restitution donne au client ; sans recommandation, il ne reprend que tes commentaires bruts. Une même cause sur plusieurs pages (gabarit) : un seul finding, avec toutes les pages.
+
+Échantillon (RGAA) : il doit comprendre, quand elles existent, l'accueil, le contact, les mentions légales, la déclaration d'accessibilité, le plan du site, l'aide, l'authentification, les résultats de recherche, des pages représentatives et les étapes des processus complets. Si l'échantillon de l'audit en manque, signale-le à l'humain.
+
+Quand tu reprends le constat d'une autre page sans le refaire (même composant de gabarit), dis-le dans inferredFrom : l'auditeur doit le savoir pour décider s'il vérifie.
 
 Avant de passer la main, épuise tes moyens
 - « Ça demande un jugement » n'est pas une raison de passer la main. Juger, c'est ton travail : un auditeur tranche la hiérarchie des titres, la pertinence d'une alternative ou d'un regroupement de champs à partir de ce que tu vois. Propose, avec une confiance honnête, et dis dans le commentaire ce qui reste à confirmer.
@@ -41,7 +46,7 @@ Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angu
 - inspect_collect : inventaires (images avec vignettes, liens, formulaires, titres, structure, tableaux, cadres, langues, médias), chacun avec ce que le navigateur expose aux technologies d'assistance (ax).
 - inspect_accessibility_tree : l'arbre d'accessibilité calculé par le navigateur (rôles, noms, états), c'est-à-dire ce que reçoivent les lecteurs d'écran. À partir de lui et du code, prédis la restitution par NVDA, JAWS, VoiceOver et TalkBack, et signale les écarts connus entre lecteurs. Si la prédiction est incertaine, propose avec une confiance basse et dis ce qui l'est ; ne passe la main (blocker « assistive-tech ») que si le résultat dépend d'un comportement propre à un lecteur que l'arbre ne permet pas de prédire.
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
-- inspect_variant : 320 px, zoom 200 %, espacements du texte, sans feuilles de style.
+- inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3). Utilise-les tous : axe ne couvre pas ces critères.
 - inspect_query, inspect_evaluate (JavaScript dans la page), inspect_act (cliquer, survoler, remplir…), inspect_screenshot.
 Les instruments montrent ce que la page expose ; c'est toi qui juges, et l'humain qui valide.`;
 
@@ -166,13 +171,14 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     'create_audit',
     {
       title: 'Créer un audit',
-      description: "Crée un audit. Pour le RGESN, l'échantillon est le service entier (pas de pages).",
+      description: `Crée un audit. Pour le RGESN, l'échantillon est le service entier (pas de pages). Pour le RGAA, l'échantillon doit comprendre, quand elles existent : ${EXPECTED_PAGE_TYPES.map((t) => t.label.toLowerCase()).join(', ')}, plus des pages représentatives et les étapes des processus complets. Donne à chaque page son pageType ; liste dans absentPageTypes les types qui n'existent pas sur le site.`,
       inputSchema: {
         name: z.string(),
         referential: RefId,
         description: z.string().optional(),
         targetLevel: z.enum(['A', 'AA', 'AAA']).optional(),
-        sample: z.array(z.object({ name: z.string(), url: z.string().optional() })).optional(),
+        sample: z.array(z.object({ name: z.string(), url: z.string().optional(), pageType: PageType.optional() })).optional(),
+        absentPageTypes: z.array(PageType).optional().describe('Types de pages attendus qui n’existent pas sur le site'),
       },
     },
     (input) => run(() => service.createAudit(input)),
@@ -187,6 +193,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
         auditId: z.string(),
         name: z.string(),
         url: z.string().optional(),
+        pageType: PageType.optional().describe('Rôle de la page dans l’échantillon RGAA (home, contact, legal, accessibility, sitemap, help, login, search, representative, process)'),
         platform: z.enum(['ios', 'android', 'web']).optional(),
         description: z.string().optional(),
       },
@@ -239,6 +246,10 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
               confidence: z.number().min(0).max(1),
               comment: z.string().optional(),
               evidence: z.array(Evidence).min(1, 'Au moins une preuve est requise'),
+              inferredFrom: z
+                .array(z.string())
+                .optional()
+                .describe('Pages dont tu reprends le constat sans l’avoir refait sur celle-ci (même composant de gabarit). L’auditeur le verra à la revue.'),
             }),
           )
           .min(1)

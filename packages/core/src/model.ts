@@ -49,11 +49,44 @@ export const Review = z.object({
 });
 export type Review = z.infer<typeof Review>;
 
+/**
+ * Types de pages que la méthode RGAA demande d'inclure dans l'échantillon
+ * quand ils existent sur le site, plus les pages représentatives et les étapes
+ * de processus (parcours complets).
+ */
+export const PageType = z.enum([
+  'home',
+  'contact',
+  'legal',
+  'accessibility',
+  'sitemap',
+  'help',
+  'login',
+  'search',
+  'representative',
+  'process',
+]);
+export type PageType = z.infer<typeof PageType>;
+
+/** Types attendus quand ils existent sur le site (les deux derniers sont libres). */
+export const EXPECTED_PAGE_TYPES: { type: PageType; label: string }[] = [
+  { type: 'home', label: 'Accueil' },
+  { type: 'contact', label: 'Contact' },
+  { type: 'legal', label: 'Mentions légales' },
+  { type: 'accessibility', label: 'Déclaration d’accessibilité' },
+  { type: 'sitemap', label: 'Plan du site' },
+  { type: 'help', label: 'Aide' },
+  { type: 'login', label: 'Authentification' },
+  { type: 'search', label: 'Résultats de recherche' },
+];
+
 export const SampleItem = z.object({
   id: z.string(),
   kind: z.enum(['page', 'screen', 'service']),
   name: z.string().min(1),
   url: z.string().optional(),
+  /** Rôle de la page dans l'échantillon RGAA. */
+  pageType: PageType.optional(),
   /** Plateforme pour les écrans d'application (RAAM). */
   platform: z.enum(['ios', 'android', 'web']).optional(),
   description: z.string().optional(),
@@ -73,6 +106,13 @@ export const Result = z.object({
   confidence: z.number().min(0).max(1).optional(),
   comment: z.string().optional(),
   evidence: z.array(Evidence).default([]),
+  /**
+   * Pages dont le constat est repris sans avoir été refait sur celle-ci (même
+   * composant de gabarit, par exemple). L'interface le signale à la revue.
+   */
+  inferredFrom: z.array(z.string()).default([]),
+  /** Résultat humain qui corrige une proposition : l'identifiant de la proposition corrigée. */
+  correcting: z.string().optional(),
   review: Review,
   createdAt: z.iso.datetime(),
 });
@@ -233,6 +273,8 @@ export const Audit = z.object({
   captures: z.array(Capture).default([]),
   handoffs: z.array(Handoff).default([]),
   declaration: DeclarationInfo.optional(),
+  /** Types de pages attendus déclarés absents du site (pas de page d'aide, pas d'authentification…). */
+  absentPageTypes: z.array(PageType).default([]),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -243,6 +285,14 @@ export type Audit = z.infer<typeof Audit>;
 export const AddSampleInput = SampleItem.omit({ id: true, kind: true });
 export type AddSampleInput = z.infer<typeof AddSampleInput>;
 
+/** Corriger une proposition : un humain pose un autre statut en gardant ses preuves. */
+export const CorrectInput = z.object({
+  status: z.string(),
+  by: Actor.refine((a) => a.origin === 'human', 'Seul un humain peut corriger une proposition'),
+  comment: z.string().optional(),
+});
+export type CorrectInput = z.infer<typeof CorrectInput>;
+
 export const CreateAuditInput = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
@@ -251,6 +301,7 @@ export const CreateAuditInput = z.object({
   criteriaSubset: z.array(z.string()).optional(),
   /** Ignoré pour un référentiel à portée « service » (un élément unique est créé). */
   sample: z.array(AddSampleInput).optional(),
+  absentPageTypes: z.array(PageType).optional(),
 });
 export type CreateAuditInput = z.infer<typeof CreateAuditInput>;
 
@@ -263,6 +314,7 @@ export const RecordResultInput = z.object({
   confidence: z.number().min(0).max(1).optional(),
   comment: z.string().optional(),
   evidence: z.array(Evidence).optional(),
+  inferredFrom: z.array(z.string()).optional(),
 });
 export type RecordResultInput = z.infer<typeof RecordResultInput>;
 

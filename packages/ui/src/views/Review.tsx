@@ -55,6 +55,10 @@ export function Review({ board }: { board: BoardView }) {
     if (!name) notify('Indique d’abord ton nom (en haut à droite) : il signe la validation.', true);
     return name ? { origin: 'human' as const, name } : null;
   };
+  const correct = async (r: Result, status: string) => {
+    const by = me();
+    if (by) await attempt(() => api.correct(board.audit.id, r.id, status, by), 'Proposition corrigée');
+  };
   const decide = async (r: Result, decision: 'validated' | 'rejected') => {
     const by = me();
     if (by) await attempt(() => api.review(board.audit.id, r.id, decision, by));
@@ -96,7 +100,7 @@ export function Review({ board }: { board: BoardView }) {
       <aside className="inspect review-panel" aria-label="Proposition en cours">
         {current && (
           <>
-            <Focus board={board} result={current} index={index} total={sequence.length} onDecide={(d) => decide(current, d)} />
+            <Focus board={board} result={current} index={index} total={sequence.length} onDecide={(d) => decide(current, d)} onCorrect={(st) => correct(current, st)} />
             <nav className="review-nav" aria-label="Parcourir les propositions">
               <button type="button" className="btn ghost" onClick={() => go(prev)} disabled={!prev}>
                 ← Précédente
@@ -187,6 +191,11 @@ function Queue({
                     <span className={`cell ${st?.kind ?? ''}`}>{done ? (r.review.state === 'validated' ? '✓' : '✕') : r.status}</span>
                     <span className="q-main">
                       <b>{crit?.number ?? r.criterionId}</b>
+                      {r.inferredFrom.length > 0 && (
+                        <span className="q-inferred" title="Constat repris d’une autre page, non refait ici" aria-label="repris d’une autre page">
+                          ↺
+                        </span>
+                      )}
                       {r.testId && <span className="muted"> · {r.testId}</span>}
                       <span className="q-page">{sample?.name}</span>
                     </span>
@@ -197,8 +206,49 @@ function Queue({
             </section>
           );
         })}
+        <HumanChecks board={board} />
       </div>
     </nav>
+  );
+}
+
+/**
+ * Ce que l'agent a laissé à l'humain et qui attend encore : un passage de main
+ * dont au moins un point reste non testé. Les autres sont sans objet.
+ */
+function HumanChecks({ board }: { board: BoardView }) {
+  const items = board.audit.handoffs.flatMap((h) => {
+    if (h.closed) return [];
+    const crit = board.criteria.find((c) => c.id === h.criterionId);
+    if (!crit) return [];
+    const samples = (h.sampleId ? [h.sampleId] : board.audit.sample.map((s) => s.id)).filter((sid) => crit.bySample[sid] === 'untested');
+    return samples.length ? [{ h, crit, samples }] : [];
+  });
+  if (!items.length) return null;
+  const name = (sid: string) => board.audit.sample.find((s) => s.id === sid)?.name ?? sid;
+  return (
+    <section aria-label="À vérifier par toi">
+      <div className="band">
+        <div className="band-title">
+          <span>
+            À vérifier par toi <small className="muted">· laissé par l’agent</small>
+          </span>
+          <small className="muted">{items.reduce((n, i) => n + i.samples.length, 0)}</small>
+        </div>
+      </div>
+      {items.map(({ h, crit, samples }) =>
+        samples.map((sid) => (
+          <a key={`${h.id}-${sid}`} className="queue-item" href={href(['a', board.audit.id], { p: sid, c: crit.id })} title={h.humanCheck}>
+            <span className="cell untested">◐</span>
+            <span className="q-main">
+              <b>{crit.number}</b>
+              <span className="q-page">{name(sid)}</span>
+            </span>
+            <span className="q-conf">→</span>
+          </a>
+        )),
+      )}
+    </section>
   );
 }
 
@@ -257,7 +307,21 @@ function BandHeader({ board, band, items }: { board: BoardView; band: (typeof BA
 
 // ── Proposition en cours ──────────────────────────────────────────────────
 
-function Focus({ board, result, index, total, onDecide }: { board: BoardView; result: Result; index: number; total: number; onDecide: (d: 'validated' | 'rejected') => void }) {
+function Focus({
+  board,
+  result,
+  index,
+  total,
+  onDecide,
+  onCorrect,
+}: {
+  board: BoardView;
+  result: Result;
+  index: number;
+  total: number;
+  onDecide: (d: 'validated' | 'rejected') => void;
+  onCorrect: (status: string) => void;
+}) {
   const crit = board.criteria.find((c) => c.id === result.criterionId);
   const sample = board.audit.sample.find((s) => s.id === result.sampleId);
   const band = BANDS.find((b) => b.id === bandOf(result))!;
@@ -273,7 +337,7 @@ function Focus({ board, result, index, total, onDecide }: { board: BoardView; re
       <h3>
         {board.referential.shortName} {crit?.number ?? result.criterionId} · <Inline text={crit?.title ?? ''} />
       </h3>
-      <Proposal board={board} result={result} onReview={onDecide} large />
+      <Proposal board={board} result={result} onReview={onDecide} onCorrect={onCorrect} large />
       <a className="muted" style={{ fontSize: 12 }} href={href(['a', board.audit.id], { p: result.sampleId, c: result.criterionId })}>
         Voir le critère sur la planche (tests, autres propositions, historique)
       </a>

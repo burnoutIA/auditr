@@ -1697,3 +1697,96 @@ dialog::backdrop {
 .missing-pages .chip {
   text-decoration: none;
 }
+dialog.wide {
+  width: min(680px, calc(100vw - 32px));
+}
+.sample-guide {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px 12px;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.sample-guide legend {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.sample-guide > p {
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+.guide-row {
+  display: grid;
+  grid-template-columns: 170px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.guide-row .absent {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--muted);
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .guide-row {
+    grid-template-columns: 1fr auto;
+  }
+  .guide-row > label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+.inferred {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--partial);
+}
+.q-inferred {
+  color: var(--partial);
+  font-weight: 700;
+  margin-left: 4px;
+}
+.finding-form {
+  gap: 10px;
+}
+.pages-pick {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.pages-pick legend {
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.pages-pick label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+a.queue-item {
+  text-decoration: none;
+}
+.warnings {
+  display: grid;
+  gap: 10px;
+}
+.warning {
+  background: color-mix(in srgb, var(--partial) 10%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--partial) 45%, var(--line));
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.warning ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}

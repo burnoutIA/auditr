@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { getReferential as defaultGetReferential, type Criterion, type Referential, type StatusKind } from '@auditr/referentiels';
 import { evaluate, kindOf, latestResults, resultKey, type Evaluation } from './evaluate.ts';
+import { handoffIsOpen, pruneCaptures } from './upkeep.ts';
 import {
   AddSampleInput,
   Audit,
@@ -11,6 +12,7 @@ import {
   UpdateFindingInput,
   ScanInput,
   HandoffInput,
+  CorrectInput,
   type Capture,
   type Handoff,
   type Finding,
@@ -182,7 +184,7 @@ export class AuditService {
     const audit = await this.getAudit(auditId);
     const ref = this.referentialOf(audit);
     const { evaluation: ev } = this.evaluation(audit);
-    const openHandoffs = audit.handoffs.filter((h) => !h.closed);
+    const openHandoffs = audit.handoffs.filter((h) => handoffIsOpen(audit, h, ev));
     const criteria = ev.criteria.map((c): BoardCriterion => {
       const bySample: Record<string, StatusKind> = {};
       const pendingBySample: Record<string, number> = {};
@@ -284,6 +286,7 @@ export class AuditService {
       referential: { id: ref.id, version: ref.version },
       targetLevel: data.targetLevel,
       criteriaSubset: data.criteriaSubset ?? [],
+      absentPageTypes: data.absentPageTypes ?? [],
       sample,
       results: [],
       findings: [],
@@ -297,7 +300,7 @@ export class AuditService {
 
   async updateAudit(
     id: string,
-    patch: Partial<Pick<Audit, 'name' | 'description' | 'targetLevel' | 'criteriaSubset' | 'declaration'>>,
+    patch: Partial<Pick<Audit, 'name' | 'description' | 'targetLevel' | 'criteriaSubset' | 'declaration' | 'absentPageTypes'>>,
   ): Promise<Audit> {
     return this.mutate(id, (audit, ref) => {
       if (patch.criteriaSubset) {
@@ -401,6 +404,7 @@ export class AuditService {
     const results: Result[] = [];
     let superseded = 0;
     let alreadyDone = 0;
+    const removed: string[] = [];
     await this.mutate(auditId, (audit, ref) => {
       const done = latestResults(audit);
       this.sampleOf(audit, data.sampleId);
@@ -422,10 +426,14 @@ export class AuditService {
         const evidence = (raw.evidence ?? []).map((e) => (e.captureId === '$capture' ? { ...e, captureId } : e));
         results.push(this.addResult(audit, ref, { ...raw, sampleId: data.sampleId, evidence }));
       }
+      // Une fois les anciennes propositions remplacées, leurs captures non citées partent.
+      pruneCaptures(audit, data.sampleId, data.capture.tool.name, captureId, removed);
     }, async () => {
       // L'image est écrite avant le JSON qui la référence.
       if (image && imageName) await this.store.putAsset(auditId, imageName, image);
     });
+    // Les images des captures remplacées sont supprimées une fois le JSON écrit.
+    for (const name of removed) await this.store.deleteAsset(auditId, name).catch(() => undefined);
     return { capture, results, superseded, alreadyDone };
   }
 
@@ -509,6 +517,10 @@ export class AuditService {
         `Statut « ${input.status} » invalide pour ${ref.shortName} (attendus : ${ref.statuses.map((s) => s.code).join(', ')})`,
       );
     }
+    for (const sid of input.inferredFrom ?? []) {
+      if (sid === input.sampleId) throw new AuditError('invalid', 'Un constat ne peut pas être repris de la page elle-même');
+      this.sampleOf(audit, sid);
+    }
     for (const e of input.evidence ?? []) {
       if (e.captureId && !audit.captures.some((c) => c.id === e.captureId)) {
         throw new AuditError('invalid', `Capture inconnue dans une preuve : ${e.captureId}`);
@@ -520,6 +532,7 @@ export class AuditService {
       id: shortId('r_', 6),
       ...input,
       evidence: input.evidence ?? [],
+      inferredFrom: input.inferredFrom ?? [],
       review: human ? { state: 'validated', by: input.author, at } : { state: 'proposed' },
       createdAt: at,
     };
@@ -550,6 +563,35 @@ export class AuditService {
       }
     });
     return { reviewed, skipped };
+  }
+
+  /**
+   * Corriger une proposition : elle est rejetée (avec la raison), et un résultat
+   * humain prend sa place avec le statut corrigé, en gardant ses preuves.
+   */
+  async correctResult(auditId: string, resultId: string, input: CorrectInput): Promise<Result> {
+    const data = CorrectInput.parse(input);
+    let created!: Result;
+    await this.mutate(auditId, (audit, ref) => {
+      const original = audit.results.find((r) => r.id === resultId);
+      if (!original) throw new AuditError('not_found', `Résultat introuvable : ${resultId}`);
+      if (original.review.state !== 'proposed') throw new AuditError('conflict', 'Cette proposition a déjà été revue');
+      if (data.status === original.status) throw new AuditError('invalid', 'Même statut que la proposition : valide-la plutôt');
+      const at = this.now().toISOString();
+      const label = ref.statuses.find((s) => s.code === data.status)?.label ?? data.status;
+      original.review = { state: 'rejected', by: data.by, at, comment: `Corrigé en « ${label} »${data.comment ? ` : ${data.comment}` : ''}` };
+      created = this.addResult(audit, ref, {
+        criterionId: original.criterionId,
+        testId: original.testId,
+        sampleId: original.sampleId,
+        status: data.status,
+        author: data.by,
+        comment: data.comment ?? original.comment,
+        evidence: original.evidence,
+      });
+      created.correcting = original.id;
+    });
+    return created;
   }
 
   async reviewResult(auditId: string, resultId: string, input: ReviewInput): Promise<Result> {
@@ -636,7 +678,7 @@ export class AuditService {
       sample: audit.sample.length,
       findings: audit.findings.length,
       pending: evaluation.pending.length,
-      handoffs: audit.handoffs.filter((h) => !h.closed).length,
+      handoffs: audit.handoffs.filter((h) => handoffIsOpen(audit, h, evaluation)).length,
       scores,
       previews: audit.sample
         .map((s) => {

@@ -4,6 +4,9 @@ import {
   AuditError,
   CreateAuditInput,
   DeclarationInfo,
+  CorrectInput,
+  EXPECTED_PAGE_TYPES,
+  PageType,
   FindingInput,
   RecordResultInput,
   ReviewInput,
@@ -54,6 +57,7 @@ const PatchAudit = z.object({
   targetLevel: z.enum(['A', 'AA', 'AAA']).optional(),
   criteriaSubset: z.array(z.string()).optional(),
   declaration: DeclarationInfo.optional(),
+  absentPageTypes: z.array(PageType).optional(),
 });
 
 async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
@@ -96,6 +100,8 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
   }
 
   app.get('/api/health', (c) => c.json({ ok: true }));
+  // Pages que la méthode RGAA demande d'inclure dans l'échantillon quand elles existent.
+  app.get('/api/sample-guide', (c) => c.json({ expected: EXPECTED_PAGE_TYPES, types: PageType.options }));
 
   // ── Référentiels ───────────────────────────────────────────────────────
   app.get('/api/referentials', (c) => c.json(listReferentials()));
@@ -177,6 +183,10 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
     const created = await service.recordResults(c.req.param('id'), Array.isArray(input) ? input : [input]);
     return c.json(Array.isArray(input) ? created : created[0], 201);
   });
+  // Corriger une proposition : autre statut, mêmes preuves, signé par l'humain.
+  app.post('/api/audits/:id/results/:resultId/correct', async (c) =>
+    c.json(await service.correctResult(c.req.param('id'), c.req.param('resultId'), await body(c, CorrectInput)), 201),
+  );
   // Revue par lot (« tout valider »), en une seule écriture.
   app.post('/api/audits/:id/results/review', async (c) => {
     const { ids, ...review } = await body(c, ReviewInput.extend({ ids: z.array(z.string()).min(1).max(1000) }));

@@ -6,6 +6,7 @@ import { HIDE_OVERLAYS, RESTORE_OVERLAYS, assertWebUrl } from '../scan.ts';
 import { NetworkLog, probeScroll, startCoverage, stopCoverage, summarizeNetwork, type NetworkSummary, type ResourceEntry } from '../network.ts';
 import { collectSobriety } from '../sobriety.ts';
 import type { PageNavigation } from './compare.ts';
+import { listenerInventory, type ListenerInventory } from './listeners.ts';
 import { FormSandbox, type InterceptedRequest, type SandboxResponse } from './sandbox.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
@@ -691,6 +692,13 @@ export class PageSession {
     };
   }
 
+  /** Écouteurs d'événements de la page et des délégations jQuery (voir listeners.ts). */
+  async listeners(opts: { limit?: number; selector?: string } = {}): Promise<ListenerInventory> {
+    await this.lib('unmarkAll()');
+    const detailsFor = opts.selector ? [...(opts.selector === 'window' || opts.selector === 'document' ? [opts.selector] : await this.lib<string[]>(`selectorsOf(${JSON.stringify(opts.selector)})`))] : [];
+    return listenerInventory(this.cdp, { limit: opts.limit, detailsFor }, () => this.lib('jqueryDelegates()'));
+  }
+
   /** Régions de navigation, liens et moyens d'aide, pour comparer les pages entre elles (voir compare.ts). */
   async navigation(): Promise<PageNavigation> {
     return this.lib<PageNavigation>('navigation()');
@@ -724,6 +732,7 @@ export class PageSession {
       if (!loc) throw new Error(`L'action ${a.action} demande un sélecteur`);
       return loc;
     };
+    const interceptedBefore = this.sandbox.intercepted.length;
     // Un clic sur un bouton d'envoi, ou Entrée dans un champ, soumet le formulaire : bac à sable d'office.
     if (!this.sandbox.enabled && (a.action === 'click' || (a.action === 'press' && (a.value ?? 'Enter') === 'Enter'))) {
       const target = loc ?? this.page.locator(':focus').first();
@@ -773,8 +782,9 @@ export class PageSession {
     }
     await this.page.waitForTimeout(300);
     await this.settle();
-    const blocked = this.sandbox.intercepted.slice(-5).filter((r) => r.answered);
-    return { ...(await this.where()), focused: await this.lib('focused()'), ...(this.sandbox.enabled ? { sandbox: { active: true, intercepted: this.sandbox.intercepted.length, last: blocked } } : {}) };
+    // Seules les requêtes interceptées pendant cette action, sans leur corps : le détail est dans inspect_submit.
+    const blocked = this.sandbox.intercepted.slice(interceptedBefore).map(({ n, method, url, navigation, fields }) => ({ n, method, url, navigation, fields: fields?.slice(0, 8) }));
+    return { ...(await this.where()), focused: await this.lib('focused()'), ...(this.sandbox.enabled ? { sandbox: { active: true, intercepted: this.sandbox.intercepted.length, duringThisAction: blocked } } : {}) };
   }
 
   async screenshot(opts: { selector?: string; fullPage?: boolean } = {}): Promise<Uint8Array> {

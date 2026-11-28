@@ -47,6 +47,7 @@ Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angu
 - inspect_collect : inventaires (images avec vignettes, liens, formulaires, titres, structure, tableaux, cadres, langues, médias), chacun avec ce que le navigateur expose aux technologies d'assistance (ax).
 - inspect_accessibility_tree : l'arbre d'accessibilité calculé par le navigateur (rôles, noms, états), c'est-à-dire ce que reçoivent les lecteurs d'écran. À partir de lui et du code, prédis la restitution par NVDA, JAWS, VoiceOver et TalkBack, et signale les écarts connus entre lecteurs. Si la prédiction est incertaine, propose avec une confiance basse et dis ce qui l'est ; ne passe la main (blocker « assistive-tech ») que si le résultat dépend d'un comportement propre à un lecteur que l'arbre ne permet pas de prédire.
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
+- inspect_listeners : qui écoute quoi (clavier sur la page, clic sur un élément non focalisable, changement sur une liste) : 7.3, 7.4, 12.10. Confirme en agissant (inspect_act).
 - inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3), portrait et paysage (13.9). Utilise-les tous : axe ne couvre pas ces critères.
 - inspect_submit : soumet un formulaire dans un bac à sable, sans aucun envoi réel. Remplis les champs (inspect_act fill) avec des valeurs vides, fausses puis valides, et soumets : contrôle de saisie, messages d'erreur, leur restitution (zones live, aria-invalid, focus), indicateur d'attente (thème 11, 7.5). Ce n'est plus une raison de passer la main ; seuls les contrôles faits par le serveur le restent.
 - compare_pages : compare les pages de l'échantillon entre elles (navigation à la même place et dans le même ordre, 12.2 ; mêmes destinations nommées de la même façon ; aide au même endroit). Pour les critères qui portent sur un ensemble de pages, ce n'est plus une raison de passer la main.
@@ -739,6 +740,21 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
       inputSchema: { ...sid, since: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() },
     },
     ({ sessionId, since, limit }) => run(() => inspect.get(sessionId).session.networkSince(since, limit)),
+  );
+
+  server.registerTool(
+    'inspect_listeners',
+    {
+      title: 'Écouteurs d’événements',
+      description:
+        "Inventaire des écouteurs d'événements de la page (protocole DevTools) : pour chaque élément, les événements écoutés (le détail, script, ligne et code, pour les éléments donnés par selector) ; plus les délégations jQuery. Signale à vérifier : touches écoutées sur toute la page (raccourcis d'une touche, 12.10), clic sur un élément non focalisable (7.3), survol sans focus (7.3, 10.13), changement sur une liste ou une case (changement de contexte, 7.4), gestionnaires de focus (7.4). Confirme ensuite en agissant : inspect_act press d'une lettre seule, select d'une option, focus.",
+      inputSchema: {
+        ...sid,
+        selector: z.string().optional().describe('Détail des gestionnaires (script, ligne, code) pour ces éléments ; window ou document pour la page'),
+        limit: z.number().int().min(1).max(1000).optional().describe('Éléments examinés au plus (300 par défaut)'),
+      },
+    },
+    ({ sessionId, selector, limit }) => run(() => inspect.get(sessionId).session.listeners({ selector, limit })),
   );
 
   server.registerTool(

@@ -63,3 +63,37 @@ describe('comparaison des pages d’un ensemble', () => {
     expect(cmp.helpSameOrder).toBe(true);
   });
 });
+
+describe('inventaire des écouteurs d’événements', () => {
+  it('relève qui écoute quoi, et signale les cas à vérifier', async () => {
+    const LISTEN = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Écouteurs</title></head><body>
+      <div id="carte" style="width:100px;height:40px">Ouvrir</div>
+      <button id="ok">OK</button>
+      <select id="tri"><option>A</option><option>B</option></select>
+      <span id="bulle">Aide</span>
+      <script>
+        document.addEventListener('keydown', (e) => { if (e.key === 's') document.title = 'raccourci'; });
+        document.getElementById('carte').addEventListener('click', () => {});
+        document.getElementById('ok').addEventListener('click', () => {});
+        document.getElementById('tri').addEventListener('change', () => { location.hash = 'tri'; });
+        document.getElementById('bulle').addEventListener('mouseenter', () => {});
+      </script></body></html>`;
+    const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(LISTEN));
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const s = await PageSession.open(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+    try {
+      const inv = await s.listeners();
+      expect(inv.flags.pageKeyListeners).toEqual([expect.objectContaining({ on: 'document', type: 'keydown', line: expect.any(Number) })]);
+      expect(inv.flags.clickNotFocusable.map((e) => e.selector)).toEqual(['#carte']);
+      expect(inv.flags.changeOnControl.map((e) => e.selector)).toEqual(['#tri']);
+      expect(inv.flags.hoverWithoutFocus.map((e) => e.selector)).toEqual(['#bulle']);
+      expect(inv.elements.find((e) => e.selector === '#ok')!.types).toEqual(['click']);
+      expect(inv.details).toEqual([]);
+      const ok = await s.listeners({ selector: 'button' });
+      expect(ok.details[0]!.listeners[0]).toMatchObject({ type: 'click', handler: expect.stringContaining('=>') });
+    } finally {
+      await s.close();
+      srv.close();
+    }
+  }, 60_000);
+});

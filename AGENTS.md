@@ -29,6 +29,7 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - l'ordre des moyens d'aide (WCAG 3.2.6).
 
   Les liens `#` et `javascript:` ne sont pas des destinations : ils se distinguent par leur nom.
+- **Écouteurs d'événements** (`inspect_listeners`, [listeners.ts](packages/scan/src/inspect/listeners.ts)). Il passe par `DOMDebugger.getEventListeners` sur tout l'arbre en un appel, et lit aussi les délégations jQuery. Il signale les touches écoutées sur la page (12.10), les clics sur un élément non focalisable (7.3), les survols sans focus (7.3, 10.13), les changements sur une liste ou une case (7.4) et les gestionnaires de focus. Par défaut, la sortie est compacte : signalements, plus éléments et types d'événements. Le détail (script, ligne, code) n'est donné que pour un `selector`, car une application React pose des centaines d'écouteurs.
 - **Variantes `slow-device` et `orientation`** (`inspect_variant`).
   - `slow-device` compare deux chargements à froid : processeur ralenti (×4 par défaut) avec 4G lente, puis chargement normal. Il relève premier affichage, LCP, temps de blocage et tâches longues, avec une capture à 3 s. Sert au RGESN 2.2.
   - `orientation` émule un mobile en portrait puis en paysage. Il relève les débordements, les textes propres à une orientation, les règles CSS d'orientation et les appels à `screen.orientation.lock`. Sert au RGAA 13.9.
@@ -93,6 +94,8 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - le bac à sable a établi champs sans nom accessible (labels en `display:none`), obligation non signalée, erreurs sans `aria-invalid` ni zone live, aucun état pendant l'envoi ;
   - `compare_pages` a trouvé un 12.2 non conforme que la première passe n'avait pas vu : la page de résultats de recherche a un autre gabarit, sans le menu latéral ;
   - défauts d'instrument trouvés et corrigés : captures de la variante `orientation` en rendu bureau (prises maintenant par CDP) ; réponse simulée en HTML possible (`responseBody` qui commence par `<`), car le formulaire Divi attend une page ;
+  - `inspect_listeners`, essayé sur l'accueil, a mené à deux non-conformités 7.3 majeures : sous-menus ouverts seulement au survol, et tuiles d'accès rapide cliquables seulement à la souris. Sur le 12.10, il a montré qu'aucune lettre seule ne déclenche rien ;
+  - `inspect_act` ne rend plus que les requêtes interceptées pendant l'action, sans leur corps ;
   - reste à faire : la passe complète des autres critères sur ces pages.
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.

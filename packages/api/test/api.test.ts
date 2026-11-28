@@ -305,6 +305,7 @@ describe('MCP', () => {
       'inspect_evaluate',
       'inspect_goto',
       'inspect_keyboard',
+      'inspect_listeners',
       'inspect_network',
       'inspect_open',
       'inspect_query',

@@ -724,6 +724,43 @@
     return { url: location.href, title: document.title, docHeight: document.documentElement.scrollHeight, regions: out, help: help.map((h, i) => ({ ...h, focusIndex: helpOrder[i] })), links: pageLinks };
   }
 
+  // ── Écouteurs d'événements : description des éléments, délégations jQuery ──
+
+  const NATIVE_FOCUSABLE = 'a[href], area[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, [contenteditable="true"], audio[controls], video[controls]';
+  /** Ce qu'il faut savoir d'un élément qui porte un écouteur (appelé par Node sur chaque nœud). */
+  function describe(el) {
+    if (el === window) return { selector: 'window', tag: 'window' };
+    if (el === document) return { selector: 'document', tag: 'document' };
+    if (!(el instanceof Element)) return { selector: '', tag: String(el && el.nodeName) };
+    return {
+      selector: selector(el),
+      tag: el.localName,
+      role: el.getAttribute('role') || undefined,
+      name: accName(el),
+      focusable: el.matches(NATIVE_FOCUSABLE) ? !el.disabled : el.tabIndex >= 0 && el.hasAttribute('tabindex'),
+      visible: visible(el),
+      box: box(el),
+      type: el.getAttribute('type') || undefined,
+    };
+  }
+  /** Sélecteurs des éléments qui correspondent à un sélecteur CSS (pour cibler le détail des écouteurs). */
+  function selectorsOf(sel) {
+    return [...document.querySelectorAll(sel)].slice(0, 100).map((el) => selector(el));
+  }
+  /** Gestionnaires délégués par jQuery (sur document, body…) : le sélecteur visé n'apparaît pas dans le protocole DevTools. */
+  function jqueryDelegates() {
+    const jq = window.jQuery;
+    if (!jq || !jq._data) return [];
+    const out = [];
+    for (const target of [document, document.body, document.documentElement]) {
+      const events = jq._data(target, 'events') || {};
+      for (const [type, handlers] of Object.entries(events)) {
+        for (const h of handlers) if (out.length < 200) out.push({ on: target === document ? 'document' : target.localName, type, selector: h.selector || undefined, namespace: h.namespace || undefined, handler: clean(String(h.handler), 160) });
+      }
+    }
+    return out;
+  }
+
   function query(sel, limit = 10) {
     const props = ['display', 'visibility', 'opacity', 'position', 'color', 'background-color', 'font-size', 'font-weight', 'outline', 'clip', 'clip-path', 'overflow'];
     return [...document.querySelectorAll(sel)].slice(0, limit).map((el) => {
@@ -738,5 +775,5 @@
     });
   }
 
-  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety, perf, textSnapshot, formState, orientationRules, navigation, sensorCalls: () => sensorCalls.slice() };
+  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety, perf, textSnapshot, formState, orientationRules, navigation, describe, jqueryDelegates, selectorsOf, sensorCalls: () => sensorCalls.slice() };
 })();

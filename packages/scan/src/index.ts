@@ -8,3 +8,4 @@ export * from './inspect/session.ts';
 export * from './hosting.ts';
 export * from './inspect/sandbox.ts';
 export * from './inspect/compare.ts';
+export * from './inspect/listeners.ts';

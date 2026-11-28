@@ -22,6 +22,13 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - **En passant la main, l'agent se demande aussi quel outil lui manquerait** (`missingTool`, obligatoire si l'obstacle est `instrument`). Agrégés sur tous les audits (`list_missing_tools`), ces outils forment la feuille de route de l'automatisation.
 - **Faire grandir les instruments génériques plutôt que d'ajouter des règles par critère.** Ces instruments (`packages/scan/src/inspect/`) sont l'arbre d'accessibilité, le parcours clavier, les variantes de la page, les inventaires, et JavaScript dans la page. Pour l'écoconception, s'y ajoutent le journal réseau (cache, compression, tiers), la couverture du code, l'inventaire de sobriété et la sonde de défilement ([network.ts](packages/scan/src/network.ts), [sobriety.ts](packages/scan/src/sobriety.ts)). Le scan RGESN les relève sur chaque écran (`capture.sobriety`) ; l'agent les a aussi en inspection (`inspect_network`, `inspect_sobriety`).
 - **Bac à sable des formulaires** ([sandbox.ts](packages/scan/src/inspect/sandbox.ts), `inspect_submit`). Une fois actif, toute requête autre que GET, HEAD ou OPTIONS est interceptée et reçoit une réponse simulée : succès, erreur 500 ou panne réseau. Les messages WebSocket sont retenus, et la navigation GET pendant l'envoi aussi, sauf pour une recherche. La requête peut être retenue un moment pour voir l'indicateur d'attente. Le bac à sable reste actif jusqu'à la fermeture de la session. `inspect_act` l'active d'office avant un clic ou Entrée qui soumettrait un formulaire. Un service worker échapperait à l'interception : l'instrument refuse alors, et il faut rouvrir avec `sandbox: true`, qui bloque les service workers. Les contrôles faits par le serveur restent hors de portée.
+- **Comparaison des pages** (`compare_pages`, [compare.ts](packages/scan/src/inspect/compare.ts)). Elle ouvre chaque page de l'échantillon à la même largeur et enregistre une capture de chacune. Elle apparie les régions de navigation par leurs destinations communes, leur rôle et leur nom, et relève pour chacune :
+  - si elle est à la même place, ou à la même distance du bas de la page pour un pied de page ;
+  - si elle a les mêmes liens, et l'ordre relatif des régions dans le code (RGAA 12.2) ;
+  - les destinations nommées différemment d'une page à l'autre (WCAG 3.2.4) ;
+  - l'ordre des moyens d'aide (WCAG 3.2.6).
+
+  Les liens `#` et `javascript:` ne sont pas des destinations : ils se distinguent par leur nom.
 - **Variantes `slow-device` et `orientation`** (`inspect_variant`).
   - `slow-device` compare deux chargements à froid : processeur ralenti (×4 par défaut) avec 4G lente, puis chargement normal. Il relève premier affichage, LCP, temps de blocage et tâches longues, avec une capture à 3 s. Sert au RGESN 2.2.
   - `orientation` émule un mobile en portrait puis en paysage. Il relève les débordements, les textes propres à une orientation, les règles CSS d'orientation et les appels à `screen.orientation.lock`. Sert au RGAA 13.9.
@@ -72,7 +79,8 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 
 ## Pistes ouvertes
 
-- Première passe réelle faite le 2026-11-28 (lalandedefronsac.fr, page d'accueil) : 102 critères sur 106 couverts par une proposition. Reste à la faire sur plusieurs pages pour les critères qui les comparent (12.2).
+- Les audits de lalandedefronsac.fr servent à tester l'application : les validations humaines n'y sont pas celles d'un auditeur (ex. 12.2 « non conforme » sur l'accueil, où il est non applicable). Ne pas les prendre comme référence.
+- Première passe réelle faite le 2026-11-28 (lalandedefronsac.fr) : 102 critères sur 106 couverts par une proposition sur l'accueil, puis 3 pages. Le 12.2 y a été comparé à la main ; c'est devenu `compare_pages` ([compare.ts](packages/scan/src/inspect/compare.ts)). Sur ce site, il trouve menu, en-tête et pied à la même place, avec les mêmes liens et dans le même ordre sur les 3 pages.
 - Données sensibles (identifiants, e-mail de test) : un coffre hors du dépôt, et des outils MCP qui utilisent un secret par référence sans que l'agent en voie la valeur ; masquer ces champs sur les captures.
 - Instruments à ajouter : contrôle PDF/UA avec veraPDF (13.3, demande Java) ; user agent mobile pour la variante `orientation` (les sites qui choisissent leur version mobile d'après lui ne sont pas couverts).
 - Scanner des pages derrière une connexion, et la vue mobile.

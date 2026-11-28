@@ -5,6 +5,7 @@ import type { Sobriety } from '@auditr/core';
 import { HIDE_OVERLAYS, RESTORE_OVERLAYS, assertWebUrl } from '../scan.ts';
 import { NetworkLog, probeScroll, startCoverage, stopCoverage, summarizeNetwork, type NetworkSummary, type ResourceEntry } from '../network.ts';
 import { collectSobriety } from '../sobriety.ts';
+import type { PageNavigation } from './compare.ts';
 import { FormSandbox, type InterceptedRequest, type SandboxResponse } from './sandbox.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
@@ -686,6 +687,11 @@ export class PageSession {
       },
       screenshots,
     };
+  }
+
+  /** Régions de navigation, liens et moyens d'aide, pour comparer les pages entre elles (voir compare.ts). */
+  async navigation(): Promise<PageNavigation> {
+    return this.lib<PageNavigation>('navigation()');
   }
 
   // ── Accès libre ────────────────────────────────────────────────────────

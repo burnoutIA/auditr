@@ -287,6 +287,7 @@ describe('MCP', () => {
       'add_sample_item',
       'add_screen',
       'ask_sponsor',
+      'compare_pages',
       'create_audit',
       'defer_to_human',
       'get_audit',

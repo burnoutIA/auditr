@@ -4,7 +4,7 @@ import { listReferentials } from '@auditr/referentiels';
 import { z } from 'zod';
 import type { ScanJobs } from './scans.ts';
 import type { InspectSessions } from './inspect.ts';
-import { COLLECTORS, VARIANTS, hostProtocols, hostingFacts, type Variant } from '@auditr/scan';
+import { COLLECTORS, PageSession, VARIANTS, compareNavigation, hostProtocols, hostingFacts, type ComparedPage, type Variant } from '@auditr/scan';
 import { criterionDetail, glossaryEntry, isReferentialId, searchCriteria } from './knowledge.ts';
 
 const RefId = z.enum(['rgaa', 'wcag', 'raam', 'rgesn']);
@@ -49,6 +49,7 @@ Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angu
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
 - inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3), portrait et paysage (13.9). Utilise-les tous : axe ne couvre pas ces critères.
 - inspect_submit : soumet un formulaire dans un bac à sable, sans aucun envoi réel. Remplis les champs (inspect_act fill) avec des valeurs vides, fausses puis valides, et soumets : contrôle de saisie, messages d'erreur, leur restitution (zones live, aria-invalid, focus), indicateur d'attente (thème 11, 7.5). Ce n'est plus une raison de passer la main ; seuls les contrôles faits par le serveur le restent.
+- compare_pages : compare les pages de l'échantillon entre elles (navigation à la même place et dans le même ordre, 12.2 ; mêmes destinations nommées de la même façon ; aide au même endroit). Pour les critères qui portent sur un ensemble de pages, ce n'est plus une raison de passer la main.
 - inspect_query, inspect_evaluate (JavaScript dans la page), inspect_act (cliquer, survoler, remplir…), inspect_screenshot.
 Les instruments montrent ce que la page expose ; c'est toi qui juges, et l'humain qui valide.
 
@@ -492,6 +493,50 @@ async function guard(fn: () => Promise<{ content: any[] }>) {
 
 function registerInspectTools(server: McpServer, service: AuditService, inspect: InspectSessions) {
   const sid = { sessionId: z.string() };
+
+  server.registerTool(
+    'compare_pages',
+    {
+      title: 'Comparer les pages de l’échantillon',
+      description:
+        "Ouvre chaque page (toutes celles de l'échantillon qui ont une URL, ou sampleIds) à la même largeur, enregistre une capture de chacune et compare leurs régions de navigation (en-tête, menus, pied, recherche, groupes de liens hors du contenu) avec la page de référence : retrouvée ou non, écart de position, mêmes liens dans le même ordre, ordre relatif des régions dans le code (RGAA 12.2, WCAG 3.2.3). Relève aussi les liens vers une même destination nommés différemment (WCAG 3.2.4) et l'ordre des moyens d'aide, contact, aide, FAQ (WCAG 3.2.6). Des faits : à toi de juger, en citant les captures (captureId, box). Choisis comme référence une page qui n'est pas l'accueil (12.2 y est non applicable).",
+      inputSchema: {
+        auditId: z.string(),
+        sampleIds: z.array(z.string()).min(2).max(12).optional(),
+        reference: z.string().optional().describe('sampleId de la page de référence (par défaut la première)'),
+      },
+    },
+    ({ auditId, sampleIds, reference }) =>
+      run(async () => {
+        const audit = await service.getAudit(auditId);
+        const items = (sampleIds ? sampleIds.map((id) => audit.sample.find((s) => s.id === id) ?? notFound(`Élément introuvable : ${id}`)) : audit.sample).filter((s) => s.url);
+        if (items.length < 2) throw new AuditError('invalid', 'Il faut au moins deux pages avec une URL pour les comparer');
+        const pages: ComparedPage[] = [];
+        for (const s of items.slice(0, 12)) {
+          const session = await PageSession.open(s.url!).catch((e: Error) => {
+            throw new AuditError('invalid', `Impossible d'ouvrir ${s.url} : ${e.message.split('\n')[0]}`);
+          });
+          try {
+            const nav = await session.navigation();
+            const c = await session.capture();
+            const saved = await service.recordScan(
+              auditId,
+              {
+                sampleId: s.id,
+                capture: { url: s.url!, finalUrl: c.url, title: c.title, viewport: c.viewport, size: c.size, hiddenOverlays: c.hiddenOverlays, tool: { origin: 'tool', name: 'auditr-compare' }, takenAt: new Date().toISOString() },
+              },
+              c.png,
+            );
+            pages.push({ sampleId: s.id, name: s.name, nav, captureId: saved.capture.id });
+          } finally {
+            await session.close();
+          }
+        }
+        const ref = reference ? pages.findIndex((p) => p.sampleId === reference) : 0;
+        if (reference && ref < 0) notFound(`Page de référence absente de la comparaison : ${reference}`);
+        return compareNavigation(pages, Math.max(0, ref));
+      }),
+  );
 
   server.registerTool(
     'inspect_open',

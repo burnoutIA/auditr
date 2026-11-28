@@ -657,6 +657,73 @@
     return out;
   }
 
+  // ── Navigation, pour comparer les pages entre elles ────────────────────
+
+  const NAV_REGIONS = 'header, nav, footer, aside, search, [role="banner"], [role="navigation"], [role="contentinfo"], [role="complementary"], [role="search"]';
+  const HELP = /\b(contact|contacter|nous [ée]crire|aide|help|faq|questions fr[ée]quentes|assistance|support|chat)\b/i;
+  const linkPath = (a) => {
+    const raw = a.getAttribute('href') || '';
+    // Ancre ou script : pas une destination ; le nom distinguera ces liens.
+    if (raw.startsWith('#') || /^javascript:/i.test(raw)) return raw.startsWith('#') ? raw : 'javascript:';
+    try {
+      const u = new URL(a.href, location.href);
+      return u.origin === location.origin ? u.pathname.replace(/\/$/, '') + u.search + u.hash || '/' : u.href;
+    } catch {
+      return a.getAttribute('href') || '';
+    }
+  };
+  const accName = (el) => clean(idrefText(el, 'aria-labelledby') || el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || (el.querySelector('img[alt]') && el.querySelector('img[alt]').getAttribute('alt')), 120);
+  /**
+   * Régions de navigation de la page (en-tête, menus, pied, recherche) et
+   * groupes de liens hors du contenu principal, dans l'ordre du code, avec
+   * leur position et leurs liens ; liens d'aide ; tous les liens et leur nom.
+   * Pour comparer les pages d'un ensemble (RGAA 12.2, WCAG 3.2.3, 3.2.4, 3.2.6).
+   */
+  function navigation() {
+    const all = [...document.querySelectorAll('body *')];
+    const order = new Map(all.map((el, i) => [el, i]));
+    const regions = [];
+    const take = (el, kind) => {
+      if (regions.some((r) => r.el === el)) return;
+      // Tous les liens, sous-menus repliés compris : ils font partie de la navigation.
+      const links = [...el.querySelectorAll('a[href]')];
+      regions.push({ el, kind, links });
+    };
+    for (const el of document.querySelectorAll(NAV_REGIONS)) {
+      if (el.closest('main, [role="main"]') && !el.matches('nav, [role="navigation"], search, [role="search"]')) continue;
+      const role = el.getAttribute('role');
+      const kind = role || { header: 'banner', nav: 'navigation', footer: 'contentinfo', aside: 'complementary', search: 'search' }[el.localName];
+      take(el, kind);
+    }
+    // Groupes d'au moins 3 liens hors du contenu principal et des régions déjà relevées : menus sans balise nav.
+    for (const list of document.querySelectorAll('ul, ol, [role="menubar"], [role="menu"]')) {
+      if (list.closest('main, [role="main"]') || regions.some((r) => r.el.contains(list))) continue;
+      if (list.querySelectorAll('a[href]').length >= 3 && !regions.some((r) => list.contains(r.el))) take(list, 'link-group');
+    }
+    regions.sort((a, b) => order.get(a.el) - order.get(b.el));
+    const out = regions.slice(0, 30).map((r, i) => ({
+      n: i + 1,
+      kind: r.kind,
+      selector: selector(r.el),
+      label: r.el.getAttribute('aria-label') || idrefText(r.el, 'aria-labelledby') || undefined,
+      nestedIn: (() => {
+        const p = regions.find((o) => o.el !== r.el && o.el.contains(r.el));
+        return p ? selector(p.el) : undefined;
+      })(),
+      box: box(r.el),
+      visible: visible(r.el),
+      links: r.links.slice(0, 80).map((a) => ({ name: accName(a), path: linkPath(a) })),
+    }));
+    const help = [...document.querySelectorAll('a[href], button')]
+      .filter((el) => HELP.test(accName(el) || '') && visible(el))
+      .slice(0, 20)
+      .map((el) => ({ name: accName(el), path: el.localName === 'a' ? linkPath(el) : undefined, selector: selector(el), box: box(el), inMain: !!el.closest('main, [role="main"]') }));
+    const focusables = [...document.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.tabIndex >= 0);
+    const helpOrder = help.map((h) => focusables.findIndex((f) => selector(f) === h.selector));
+    const pageLinks = [...document.querySelectorAll('a[href]')].slice(0, 600).map((a) => ({ name: accName(a), path: linkPath(a) }));
+    return { url: location.href, title: document.title, docHeight: document.documentElement.scrollHeight, regions: out, help: help.map((h, i) => ({ ...h, focusIndex: helpOrder[i] })), links: pageLinks };
+  }
+
   function query(sel, limit = 10) {
     const props = ['display', 'visibility', 'opacity', 'position', 'color', 'background-color', 'font-size', 'font-weight', 'outline', 'clip', 'clip-path', 'overflow'];
     return [...document.querySelectorAll(sel)].slice(0, limit).map((el) => {
@@ -671,5 +738,5 @@
     });
   }
 
-  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety, perf, textSnapshot, formState, orientationRules, sensorCalls: () => sensorCalls.slice() };
+  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety, perf, textSnapshot, formState, orientationRules, navigation, sensorCalls: () => sensorCalls.slice() };
 })();

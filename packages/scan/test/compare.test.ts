@@ -71,12 +71,14 @@ describe('inventaire des écouteurs d’événements', () => {
       <button id="ok">OK</button>
       <select id="tri"><option>A</option><option>B</option></select>
       <span id="bulle">Aide</span>
+      <svg width="40" height="40"><a xlink:href="#q" id="svglien"><rect width="40" height="40"/></a></svg>
       <script>
         document.addEventListener('keydown', (e) => { if (e.key === 's') document.title = 'raccourci'; });
         document.getElementById('carte').addEventListener('click', () => {});
         document.getElementById('ok').addEventListener('click', () => {});
         document.getElementById('tri').addEventListener('change', () => { location.hash = 'tri'; });
         document.getElementById('bulle').addEventListener('mouseenter', () => {});
+        document.getElementById('svglien').addEventListener('click', () => {});
       </script></body></html>`;
     const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(LISTEN));
     await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
@@ -152,4 +154,25 @@ describe('validation : écarts avec la norme HTML', () => {
     const v = await validateHtml('<!doctype html><html lang="fr"><head><title>t</title></head><body><iframe src="https://example.org/"></iframe></body></html>');
     expect(v.errors).toBe(0);
   });
+});
+
+describe('parcours clavier : éléments hors champ', () => {
+  it("ne compte pas comme visible le focus d'un lien poussé hors de l'écran", async () => {
+    const HTML = `<!doctype html><html lang="fr"><title>Hors champ</title><style>a:focus{outline:3px solid blue}</style>
+<nav style="position:absolute;left:-500px;width:300px"><a href="/1">Caché 1</a> <a href="/2">Caché 2</a></nav><main><a href="/v">Visible</a></main></html>`;
+    const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(HTML));
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const s = await PageSession.open(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+    try {
+      const { steps } = await s.keyboard({ max: 5 });
+      expect(steps.map((x) => [x.name, x.focusVisible, !!x.offscreen])).toEqual([
+        ['Caché 1', false, true],
+        ['Caché 2', false, true],
+        ['Visible', true, false],
+      ]);
+    } finally {
+      await s.close();
+      srv.close();
+    }
+  }, 60_000);
 });

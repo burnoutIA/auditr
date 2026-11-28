@@ -721,12 +721,13 @@
     const focusables = [...document.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.tabIndex >= 0);
     const helpOrder = help.map((h) => focusables.findIndex((f) => selector(f) === h.selector));
     const pageLinks = [...document.querySelectorAll('a[href]')].slice(0, 600).map((a) => ({ name: accName(a), path: linkPath(a) }));
-    return { url: location.href, title: document.title, docHeight: document.documentElement.scrollHeight, regions: out, help: help.map((h, i) => ({ ...h, focusIndex: helpOrder[i] })), links: pageLinks };
+    return { url: location.href, title: document.title, // Hauteur réelle : certains gabarits font défiler un conteneur, et scrollHeight ne vaut alors que la fenêtre.
+      docHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, ...out.map((r) => (r.box ? r.box.y + r.box.height : 0))),
+      regions: out, help: help.map((h, i) => ({ ...h, focusIndex: helpOrder[i] })), links: pageLinks };
   }
 
   // ── Écouteurs d'événements : description des éléments, délégations jQuery ──
 
-  const NATIVE_FOCUSABLE = 'a[href], area[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, [contenteditable="true"], audio[controls], video[controls]';
   /** Ce qu'il faut savoir d'un élément qui porte un écouteur (appelé par Node sur chaque nœud). */
   function describe(el) {
     if (el === window) return { selector: 'window', tag: 'window' };
@@ -737,7 +738,8 @@
       tag: el.localName,
       role: el.getAttribute('role') || undefined,
       name: accName(el),
-      focusable: el.matches(NATIVE_FOCUSABLE) ? !el.disabled : el.tabIndex >= 0 && el.hasAttribute('tabindex'),
+      // tabIndex calculé par le navigateur : 0 ou plus pour tout élément atteignable à la tabulation, y compris les liens SVG (xlink:href) qu'un sélecteur a[href] ne voit pas.
+      focusable: el.tabIndex >= 0 && !el.disabled && !el.closest('[inert]'),
       visible: visible(el),
       box: box(el),
       type: el.getAttribute('type') || undefined,

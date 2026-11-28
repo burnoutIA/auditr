@@ -57,6 +57,8 @@ export interface KeyStep {
   outline: string;
   /** Le focus remonte nettement plus haut que l'élément précédent. */
   jumpsBack?: boolean;
+  /** L'élément focalisé reste hors de la fenêtre (ou sans taille) : la prise de focus ne peut pas se voir. */
+  offscreen?: boolean;
   /** Cadre d'une autre origine : tabulations passées dedans avant que le focus en sorte (100 sans sortie : piège). */
   framePresses?: number;
 }
@@ -444,6 +446,9 @@ export class PageSession {
         focusVisible = !on.equals(off);
         if (opts.withCrops) crop = new Uint8Array(on);
       }
+      // Hors de la fenêtre même après le défilement du navigateur (menu hors champ, x négatif) ou sans taille : rien ne se voit.
+      const offscreen = !v || v.width <= 0 || v.height <= 0 || !f.inViewport;
+      if (offscreen) focusVisible = false;
       const step: KeyStep = {
         n: steps.length + 1,
         selector: f.selector,
@@ -453,6 +458,7 @@ export class PageSession {
         tabindex: f.tabindex,
         box: f.box,
         focusVisible,
+        ...(offscreen ? { offscreen: true } : {}),
         outline: f.outline,
       };
       if (prevY !== undefined && f.box && f.box.y < prevY - 80) step.jumpsBack = true;

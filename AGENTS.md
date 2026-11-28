@@ -100,6 +100,10 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - passe complète ensuite, sur les 106 critères et les 5 pages : seuls 4 passages de main restent, tous sur le 8.2, faute de validateur HTML (depuis : `inspect_validate`, qui trouve des erreurs sur les 5 pages ; sous Divi, l'attribut `as` reste sur les feuilles chargées en différé) (contre 17 à la première passe). Les faits propres à chaque page sont mesurés sur la page ; ce qui tient au gabarit commun (menu, pied, formulaire, barre d'outils) est repris de l'accueil avec `inferredFrom` ;
   - le parcours clavier concluait à tort à un piège dans un cadre d'une autre origine, faute de voir le focus à l'intérieur. Il continue maintenant de tabuler jusqu'à ce que le focus en ressorte (`framePresses`) ;
   - PDF : regarder la structure du fichier (`/StructTreeRoot`, polices, images) suffit à repérer un scan sans texte. veraPDF ne reste nécessaire que pour les PDF balisés.
+- Passe IA sur l'audit `villenave-mairie-cab3` le 2026-11-29 (villenavedornon.fr, TYPO3, 5 pages) : 530 propositions, aucun passage de main, 9 non-conformités. La plus grave : le menu replié, poussé hors de l'écran, reste focalisable (190 tabulations invisibles). Défauts d'instrument trouvés et corrigés :
+  - `inspect_keyboard` tenait pour visible le focus d'un élément hors de la fenêtre. Ce focus compte maintenant comme invisible (`offscreen`) ;
+  - les signalements d'`inspect_listeners` prenaient les liens SVG (`xlink:href`) pour non focalisables. Ils s'appuient maintenant sur le `tabIndex` calculé ;
+  - `compare_pages` mesurait mal la hauteur de la page quand un conteneur défile à sa place, si bien que le pied semblait déplacé. La hauteur prend maintenant le bas de la dernière région.
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.

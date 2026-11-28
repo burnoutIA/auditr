@@ -56,6 +56,8 @@ export interface KeyStep {
   outline: string;
   /** Le focus remonte nettement plus haut que l'élément précédent. */
   jumpsBack?: boolean;
+  /** Cadre d'une autre origine : tabulations passées dedans avant que le focus en sorte (100 sans sortie : piège). */
+  framePresses?: number;
 }
 
 export type Variant = 'reflow-320' | 'zoom-200' | 'text-spacing' | 'no-css' | 'slow-device' | 'orientation';
@@ -405,6 +407,17 @@ export class PageSession {
         break;
       }
       if (steps.length && steps[steps.length - 1].selector === f.selector) {
+        // Dans un cadre d'une autre origine, la page ne voit que l'iframe : on continue jusqu'à ce que le focus en sorte.
+        const last = steps[steps.length - 1];
+        if (f.tag === 'iframe') {
+          last.framePresses = (last.framePresses ?? 0) + 1;
+          if (last.framePresses < 100) {
+            n--;
+            continue;
+          }
+          ended = 'trap';
+          break;
+        }
         if (++repeats >= 2) {
           ended = 'trap';
           break;

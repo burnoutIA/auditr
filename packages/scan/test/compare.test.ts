@@ -97,3 +97,27 @@ describe('inventaire des écouteurs d’événements', () => {
     }
   }, 60_000);
 });
+
+describe('parcours clavier à travers un cadre d’une autre origine', () => {
+  it('traverse le cadre sans conclure à un piège', async () => {
+    // Deux serveurs : deux origines différentes (ports distincts).
+    const inner = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><html lang="fr"><title>Cadre</title><a href="/1">Un</a> <a href="/2">Deux</a> <a href="/3">Trois</a></html>'));
+    await new Promise<void>((r) => inner.listen(0, '127.0.0.1', r));
+    const innerUrl = `http://localhost:${(inner.address() as AddressInfo).port}/`;
+    const outer = createServer((_q, res) =>
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(`<!doctype html><html lang="fr"><title>Page</title><a href="/a">Avant</a><iframe title="Cadre" src="${innerUrl}"></iframe><a href="/b">Après</a></html>`),
+    );
+    await new Promise<void>((r) => outer.listen(0, '127.0.0.1', r));
+    const s = await PageSession.open(`http://127.0.0.1:${(outer.address() as AddressInfo).port}/`);
+    try {
+      const { steps, ended } = await s.keyboard({ max: 10 });
+      expect(ended).not.toBe('trap');
+      expect(steps.map((x) => x.name)).toEqual(['Avant', 'Cadre', 'Après']);
+      expect(steps.find((x) => x.tag === 'iframe')!.framePresses).toBeGreaterThanOrEqual(2);
+    } finally {
+      await s.close();
+      inner.close();
+      outer.close();
+    }
+  }, 60_000);
+});

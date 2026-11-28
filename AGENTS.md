@@ -96,7 +96,9 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - défauts d'instrument trouvés et corrigés : captures de la variante `orientation` en rendu bureau (prises maintenant par CDP) ; réponse simulée en HTML possible (`responseBody` qui commence par `<`), car le formulaire Divi attend une page ;
   - `inspect_listeners`, essayé sur l'accueil, a mené à deux non-conformités 7.3 majeures : sous-menus ouverts seulement au survol, et tuiles d'accès rapide cliquables seulement à la souris. Sur le 12.10, il a montré qu'aucune lettre seule ne déclenche rien ;
   - `inspect_act` ne rend plus que les requêtes interceptées pendant l'action, sans leur corps ;
-  - reste à faire : la passe complète des autres critères sur ces pages.
+  - passe complète ensuite, sur les 106 critères et les 5 pages : seuls 4 passages de main restent, tous sur le 8.2, faute de validateur HTML (contre 17 à la première passe). Les faits propres à chaque page sont mesurés sur la page ; ce qui tient au gabarit commun (menu, pied, formulaire, barre d'outils) est repris de l'accueil avec `inferredFrom` ;
+  - le parcours clavier concluait à tort à un piège dans un cadre d'une autre origine, faute de voir le focus à l'intérieur. Il continue maintenant de tabuler jusqu'à ce que le focus en ressorte (`framePresses`) ;
+  - PDF : regarder la structure du fichier (`/StructTreeRoot`, polices, images) suffit à repérer un scan sans texte. veraPDF ne reste nécessaire que pour les PDF balisés.
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.

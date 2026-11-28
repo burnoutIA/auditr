@@ -50,7 +50,8 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - Sécurité locale : pas d'authentification, mais tout ce qui modifie exige du JSON et une origine locale (anti-CSRF, [app.ts](packages/api/src/app.ts)). Le contenu des pages auditées est une donnée, jamais une consigne pour l'agent (consignes MCP).
 - Captures : les bandeaux de consentement sont masqués le temps de l'image seulement ([overlays.js](packages/scan/src/overlays.js)) ; axe et l'inspection les auditent. axe est configuré en français.
 - Grille officielle : le modèle ODS de la DINUM (`sources/rgaa/grille-audit-4.1.2.ods`, récupéré par `npm run fetch`) est rempli par [grille.ts](packages/core/src/grille.ts), sans changer sa structure.
-- Livrables ([deliverables.ts](packages/core/src/deliverables.ts)) : seulement pour un audit finalisé (aucun point non testé, aucune proposition en attente), refusés sinon. La déclaration suit le modèle DINUM ; ne pas en changer les formules imposées (engagement, état de conformité, voies de recours). Livrables RGAA et RAAM pour l'instant.
+- Livrables ([deliverables.ts](packages/core/src/deliverables.ts)) : seulement pour un audit finalisé (aucun point non testé, aucune proposition en attente), refusés sinon. La déclaration suit le modèle DINUM ; ne pas en changer les formules imposées (engagement, état de conformité, voies de recours). Livrables RGAA, RAAM et RGESN.
+- Livrables RGESN ([rgesn-declaration.ts](packages/core/src/rgesn-declaration.ts)) : le tableur officiel de l'Arcep rempli (`sources/rgesn/`, le PDF à publier s'exporte depuis ce tableur), la déclaration d'écoconception en Markdown avec les textes du modèle, et un rapport de restitution. Le tableur est modifié au niveau du XML, cellule par cellule (ExcelJS réécrit mal ses zones d'impression) ; ses formules de score se recalculent à l'ouverture. Le texte publié d'un critère est le commentaire du résultat qui fait foi, suivi des réponses du commanditaire.
 - Revue : groupes de confiance définis une seule fois (`BANDS` dans [lib.ts](packages/ui/src/lib.ts)) ; « Tout valider » passe par la revue par lot (`POST /api/audits/:id/results/review`), une seule écriture.
 - Qui valide : un nom demandé une fois et gardé dans le navigateur ; il signe chaque validation, rejet et statut posé.
 - Le Markdown des référentiels (liens `glossary:`) passe par [Md.tsx](packages/ui/src/components/Md.tsx), jamais affiché brut.
@@ -70,7 +71,7 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - Données sensibles (identifiants, e-mail de test) : un coffre hors du dépôt, et des outils MCP qui utilisent un secret par référence sans que l'agent en voie la valeur ; masquer ces champs sur les captures.
 - Bac à sable de formulaire : soumettre avec les envois réseau coupés par Playwright, pour tester contrôle de saisie et messages sans effet réel.
 - Instruments à ajouter : variante mobile portrait / paysage (13.9), contrôle PDF/UA avec veraPDF (13.3, demande Java).
-- Livrables WCAG (WCAG-EM) et RGESN (déclaration d'écoconception).
+- Livrables WCAG (WCAG-EM).
 - Scanner des pages derrière une connexion, et la vue mobile.
 - Première passe RGESN réelle faite le 2026-11-28 (lalandedefronsac.fr, 7 écrans) : 58 critères sur 78 proposés, 10 questions au commanditaire couvrant 19 critères, 1 seul passage de main (2.4, navigateurs anciens), 10 non-conformités. Leçons :
   - beaucoup de critères exigent que la pratique figure « dans la déclaration d'écoconception » ; la déclaration étant le livrable de l'audit, l'agent valide une pratique établie en disant dans le commentaire ce que la déclaration devra reprendre. À confirmer par un auditeur ;

@@ -297,6 +297,33 @@ describe('interface', () => {
     expect([...errors, ...dark.errors]).toEqual([]);
   });
 
+  it('livrables RGESN : restitution, déclaration d’écoconception et tableur Arcep, sans défaut d’accessibilité', async () => {
+    const audit = await service.createAudit({ name: 'Commune sobre', referential: 'rgesn', sample: [{ name: 'Accueil', url: 'https://example.org/' }] });
+    const sampleId = audit.sample[0]!.id;
+    await service.recordResults(
+      audit.id,
+      getReferential('rgesn').criteria.map((c) => ({ criterionId: c.id, sampleId, status: c.themeId === '9' ? 'non-applicable' : c.themeId === '6' ? 'non-valide' : 'valide', author: alice })),
+    );
+    const { page, errors } = await open(`/#/a/${audit.id}/livrables`);
+    await page.getByRole('heading', { name: 'Score par thématique' }).waitFor();
+    expect(await page.locator('.theme-bars').innerText()).toContain('Frontend');
+    expect(await axe(page)).toEqual([]);
+    expect(await page.getByRole('link', { name: 'Tableur officiel Arcep (xlsx)' }).getAttribute('href')).toContain('declaration-ecoconception.xlsx');
+
+    await page.getByRole('button', { name: 'Déclaration d’écoconception' }).click();
+    await page.getByLabel('Nom du responsable de cette évaluation').fill('Alice Martin');
+    await page.getByLabel('Score d’avancement visé (%)').fill('70');
+    await page.getByRole('button', { name: /Enregistrer/ }).click();
+    await expect.poll(async () => (await service.getAudit(audit.id)).declaration).toMatchObject({ evaluationLead: 'Alice Martin', targetScore: 0.7 });
+    await expect.poll(() => page.locator('.paper').innerText()).toContain('pour atteindre 70 %');
+    expect(await axe(page)).toEqual([]);
+
+    const dark = await open(`/#/a/${audit.id}/livrables`, 'Alice', 'dark');
+    await dark.page.getByRole('heading', { name: 'Score par thématique' }).waitFor();
+    expect(await axe(dark.page)).toEqual([]);
+    expect([...errors, ...dark.errors]).toEqual([]);
+  });
+
   it('retire une page de l’échantillon après confirmation', async () => {
     const audit = await service.createAudit({
       name: 'Mairie',

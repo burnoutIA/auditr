@@ -432,7 +432,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     {
       title: 'Livrables d’un audit finalisé',
       description:
-        "Rapport de restitution (taux, quick wins, non-conformités) et déclaration d'accessibilité (modèle DINUM), en Markdown. Seulement pour un audit finalisé : plus aucun point non testé ni proposition en attente ; sinon, l'erreur dit ce qui manque. Lecture seule.",
+        "Rapport de restitution et déclaration, en Markdown : pour le RGAA et le RAAM, taux, quick wins, non-conformités et déclaration d'accessibilité (modèle DINUM) ; pour le RGESN, score par thématique, actions et déclaration d'écoconception (modèle Arcep). Seulement pour un audit finalisé : plus aucun point non testé ni proposition en attente ; sinon, l'erreur dit ce qui manque. Lecture seule.",
       inputSchema: { auditId: z.string() },
     },
     ({ auditId }) => run(() => service.getDeliverables(auditId)),

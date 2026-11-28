@@ -192,13 +192,22 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
       'content-disposition': `attachment; filename="grille-audit-rgaa-${id}.ods"`,
     });
   });
+  app.get('/api/audits/:id/deliverables/declaration-ecoconception.xlsx', async (c) => {
+    const id = c.req.param('id');
+    const data = await service.getRgesnTool(id);
+    return c.body(data as Uint8Array<ArrayBuffer>, 200, {
+      'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'content-disposition': `attachment; filename="declaration-ecoconception-${id}.xlsx"`,
+    });
+  });
   app.get('/api/audits/:id/deliverables/:doc{(rapport|declaration)\\.md}', async (c) => {
     const id = c.req.param('id');
     const d = await service.getDeliverables(id);
     const doc = c.req.param('doc').replace(/\.md$/, '');
+    const declarationName = d.scores.method === 'rgesn' ? 'declaration-ecoconception' : 'declaration-accessibilite';
     return c.body(doc === 'rapport' ? d.report : d.declaration, 200, {
       'content-type': 'text/markdown; charset=utf-8',
-      'content-disposition': `attachment; filename="${doc === 'rapport' ? 'rapport-audit' : 'declaration-accessibilite'}-${id}.md"`,
+      'content-disposition': `attachment; filename="${doc === 'rapport' ? 'rapport-audit' : declarationName}-${id}.md"`,
     });
   });
   app.get('/api/audits/:id/remaining', async (c) =>

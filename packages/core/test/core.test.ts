@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getReferential } from '@auditr/referentiels';
+import ExcelJS from 'exceljs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   AuditError,
@@ -10,6 +11,8 @@ import {
   MemoryStore,
   type Actor,
   type ConformityScores,
+  type Deliverables,
+  type RgesnDeliverables,
   type RgesnScores,
   type WcagScores,
 } from '../src/index.ts';
@@ -25,6 +28,8 @@ function clock() {
 }
 
 let service: AuditService;
+/** Livrables d'un audit RGAA ou RAAM (le RGESN a les siens). */
+const conformity = async (id: string) => (await service.getDeliverables(id)) as Deliverables;
 beforeEach(() => {
   service = new AuditService(new MemoryStore(), { now: clock() });
 });
@@ -383,6 +388,75 @@ describe('questions au commanditaire', () => {
   });
 });
 
+describe('livrables RGESN', () => {
+  it('déclaration, rapport et tableur officiel Arcep rempli, pour un audit finalisé', async () => {
+    const ref = getReferential('rgesn');
+    const audit = await service.createAudit({ name: 'Site de la commune', referential: 'rgesn', sample: [{ name: 'Accueil', url: 'https://example.org/' }] });
+    const sampleId = audit.sample[0]!.id;
+    await expect(service.getDeliverables(audit.id)).rejects.toThrow(/non testé/);
+
+    await service.updateAudit(audit.id, {
+      declaration: { service: 'Site de la commune', auditor: 'Mairie', evaluationLead: 'Alice Martin', reviewEvery: '12 mois', targetScore: 0.6, targetDate: '2028-11-28', technologies: [], testEnvironment: [], extraTools: [], derogations: [], exemptions: [] },
+    });
+    const [q] = await service.askQuestions(audit.id, [{ criterionIds: ['1.3'], question: 'Qui est le référent ?', author: claude }]);
+    await service.answerQuestion(audit.id, q!.id, { text: 'Mme Durand, cheffe de projet numérique', by: alice });
+    await service.recordResults(
+      audit.id,
+      ref.criteria.map((c) => ({
+        criterionId: c.id,
+        sampleId,
+        status: c.id === '6.2' ? 'non-valide' : c.themeId === '9' ? 'non-applicable' : 'valide',
+        author: alice,
+        comment: c.id === '6.2' ? 'Une partie des ressources statiques sans durée de cache.' : undefined,
+      })),
+    );
+    await service.addFinding(audit.id, {
+      title: 'Ressources statiques sans durée de cache',
+      description: '50 ressources sur 106 revalidées à chaque visite.',
+      impact: 'Requêtes répétées.',
+      recommendation: 'Ajouter des en-têtes Cache-Control longs.',
+      severity: 'minor',
+      criterionIds: ['6.2'],
+      sampleIds: [sampleId],
+      author: alice,
+    });
+
+    const d = (await service.getDeliverables(audit.id)) as RgesnDeliverables;
+    expect(d.method).toBe('rgesn');
+    expect(d.declaration).toContain('# Déclaration d’écoconception de Site de la commune');
+    expect(d.declaration).toContain('Site de la commune s’inscrit dans une démarche d’écoconception');
+    expect(d.declaration).toContain('écrans mesurés : Accueil (https://example.org/)');
+    expect(d.declaration).toContain('Réponse du commanditaire : Mme Durand, cheffe de projet numérique');
+    expect(d.declaration).toContain('- Ressources statiques sans durée de cache : Ajouter des en-têtes Cache-Control longs.');
+    expect(d.declaration).toContain('des revues et audits sont réalisés tous les 12 mois');
+    expect(d.declaration).toContain('pour atteindre 60 %');
+    expect(d.lines.find((l) => l.id === '6.2')).toMatchObject({ status: 'Non validé', evolutions: 'Ajouter des en-têtes Cache-Control longs.' });
+    expect(d.lines.find((l) => l.id === '9.2')!.status).toBe('Non applicable');
+    expect(d.missing).toEqual(['[date de l’évaluation]', '[score global]', '[version du RGESN]']);
+    expect(d.report).toContain('## Actions recommandées');
+
+    const xlsx = await service.getRgesnTool(audit.id);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(xlsx as unknown as ArrayBuffer);
+    const [sum, strat] = wb.worksheets;
+    expect(sum!.getCell('C5').value).toBe('Site de la commune');
+    expect(sum!.getCell('C8').value).toBe('Alice Martin');
+    expect(String(sum!.getCell('A3').value)).toMatch(/^Site de la commune s’inscrit/);
+    // Les formules de score restent celles du modèle, recalculées à l'ouverture.
+    expect((sum!.getCell('C10').value as { formula?: string }).formula).toBe('E11/F11');
+    expect(strat!.getCell('B7').value).toBe('1.3');
+    expect(strat!.getCell('E7').value).toBe('Validé');
+    expect(strat!.getCell('C8').value).toBe('Réponse du commanditaire : Mme Durand, cheffe de projet numérique');
+    const front = wb.worksheets.find((w) => w.name === '6 Frontend')!;
+    let row62 = 0;
+    // B est fusionnée sur deux lignes : on garde la première.
+    front.eachRow((r, n) => void (String(r.getCell(2).value) === '6.2' && !row62 && (row62 = n)));
+    expect(front.getCell(row62, 5).value).toBe('Non validé');
+    expect(front.getCell(row62, 7).value).toBe('Ajouter des en-têtes Cache-Control longs.');
+    expect(front.getCell(row62 + 1, 3).value).toBe('Une partie des ressources statiques sans durée de cache.');
+  });
+});
+
 describe('non-conformités', () => {
   it('relie une NC à plusieurs critères et pages, et suit les suppressions de page', async () => {
     const { audit, home, contact } = await rgaaAudit();
@@ -635,7 +709,7 @@ describe('livrables', () => {
     const pending = (await service.getAudit(audit.id)).results.find((r) => r.review.state === 'proposed')!;
     await service.reviewResult(audit.id, pending.id, { decision: 'rejected', by: alice });
 
-    const d = await service.getDeliverables(audit.id);
+    const d = await conformity(audit.id);
     expect(d.readiness.ready).toBe(true);
     expect(d.nonConformities.map((n) => n.criterionId)).toEqual(['1.2', '1.3', '2.1']);
     expect(d.quickWins.map((w) => [w.criterionId, w.kind])).toEqual([
@@ -666,11 +740,11 @@ describe('livrables', () => {
       sampleIds: [home, contact],
       author: claude,
     });
-    let d = await service.getDeliverables(audit.id);
+    let d = await conformity(audit.id);
     // Proposé par l'IA, pas encore validé : pas repris.
     expect(d.withoutRecommendation).toContain('1.2');
     await service.reviewFinding(audit.id, f.id, { decision: 'validated', by: alice });
-    d = await service.getDeliverables(audit.id);
+    d = await conformity(audit.id);
     expect(d.withoutRecommendation).not.toContain('1.2');
     expect(d.report).toContain('À faire : Mettre alt="" sur le logo du pied de page.');
     expect(d.report).toContain('Recommandation : Mettre alt=""');
@@ -722,7 +796,7 @@ describe('livrables', () => {
     const crits = getReferential('rgaa').criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
     const status = (id: string, i: number) => (id === '1.3' && i === 0) || id === '2.1' || id === '8.1' ? 'NC' : id.startsWith('4.') ? 'NA' : 'C';
     await service.recordResults(counter.id, counter.sample.flatMap((s, i) => crits.map((c) => ({ criterionId: c.id, sampleId: s.id, status: status(c.id, i), author: alice }))));
-    const d = await service.getDeliverables(counter.id);
+    const d = await conformity(counter.id);
     expect(d.evolution!.fixed.map((x) => x.number)).toEqual(['1.2']);
     expect(d.evolution!.regressed.map((x) => x.number)).toEqual(['8.1']);
     expect(d.evolution!.remaining.map((x) => x.number)).toEqual(['1.3', '2.1']);
@@ -733,7 +807,7 @@ describe('livrables', () => {
 
   it('déduit les critères de succès WCAG des références officielles du RGAA', async () => {
     const { audit } = await finished();
-    const d = await service.getDeliverables(audit.id);
+    const d = await conformity(audit.id);
     const sc = (id: string) => d.wcag.find((w) => w.id === id)!;
     // RGAA 1.2 et 1.3 (non conformes) renvoient au 1.1.1.
     expect(sc('1.1.1')).toMatchObject({ status: 'fail', level: 'A' });
@@ -745,7 +819,7 @@ describe('livrables', () => {
 
   it('rédige la déclaration selon le modèle, avec des champs à compléter', async () => {
     const { audit } = await finished();
-    let d = await service.getDeliverables(audit.id);
+    let d = await conformity(audit.id);
     expect(d.declaration).toContain('[Nom de l’organisme] s’engage à rendre Site de la mairie accessible');
     expect(d.declaration).toContain('est **partiellement conforme**');
     expect(d.declaration).toContain('Critère 1.2');
@@ -755,7 +829,7 @@ describe('livrables', () => {
     await service.updateAudit(audit.id, {
       declaration: { organisation: 'Mairie de Test', auditor: 'Camille Martin (interne)', contactEmail: 'mairie@example.org', technologies: ['HTML5'], testEnvironment: ['Firefox 128 et NVDA 2024.4'], extraTools: [], derogations: [], exemptions: [] },
     });
-    d = await service.getDeliverables(audit.id);
+    d = await conformity(audit.id);
     expect(d.declaration).toContain('Mairie de Test s’engage à rendre');
     expect(d.declaration).toContain('réalisé par Camille Martin (interne)');
     expect(d.declaration).toContain('- Firefox 128 et NVDA 2024.4');
@@ -817,14 +891,14 @@ describe('revue et entretien', () => {
     });
     const crits = getReferential('rgaa').criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
     await service.recordResults(audit.id, audit.sample.flatMap((s) => crits.map((c) => ({ criterionId: c.id, sampleId: s.id, status: 'C', author: alice }))));
-    let d = await service.getDeliverables(audit.id);
+    let d = await conformity(audit.id);
     expect(d.sampleGaps.map((g) => g.type)).toEqual(['legal', 'accessibility', 'sitemap']);
     expect(d.report).toContain('n’a pas indiqué si elles existent sur le site : Mentions légales, Déclaration d’accessibilité, Plan du site');
     expect(d.reviewers).toEqual([{ name: 'Alice', decisions: crits.length * 2 }]);
     expect(d.declaration).toContain('estimée à partir de l’arbre d’accessibilité');
     expect(d.declaration).not.toContain('base de référence du RGAA');
     await service.updateAudit(audit.id, { declaration: { testEnvironment: ['Firefox 128 et NVDA 2024.4'], technologies: [], extraTools: [], derogations: [], exemptions: [] } });
-    d = await service.getDeliverables(audit.id);
+    d = await conformity(audit.id);
     expect(d.declaration).toContain('base de référence du RGAA');
     expect(d.conformity).toBe('totale');
   });

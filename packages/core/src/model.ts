@@ -391,6 +391,13 @@ export const DeclarationInfo = z.object({
   contactEmail: z.string().optional(),
   contactFormUrl: z.string().optional(),
   contactPageUrl: z.string().optional(),
+  /** RGESN : nom du responsable de l'évaluation. */
+  evaluationLead: z.string().optional(),
+  /** RGESN : score d'avancement visé (0 à 1) et échéance (AAAA-MM-JJ). */
+  targetScore: z.number().min(0).max(1).optional(),
+  targetDate: z.string().optional(),
+  /** RGESN : rythme des revues et audits (« 12 mois »). */
+  reviewEvery: z.string().optional(),
   /** Date d'établissement (AAAA-MM-JJ). Par défaut, la date du dernier résultat. */
   establishedOn: z.string().optional(),
   updatedOn: z.string().optional(),

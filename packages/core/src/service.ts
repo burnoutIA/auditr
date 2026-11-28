@@ -28,6 +28,7 @@ import { score, type Scores } from './scoring.ts';
 import { buildDeliverables, readiness, type Deliverables, type PreviousRun, type Readiness } from './deliverables.ts';
 import { fillRgaaGrid, GRID_PAGES } from './grille.ts';
 import { questionnaireMarkdown } from './questionnaire.ts';
+import { buildRgesnDeliverables, fillRgesnTool, RGESN_TOOL_FILE, type RgesnDeliverables } from './rgesn-declaration.ts';
 import type { AuditStore } from './store.ts';
 
 export class AuditError extends Error {
@@ -237,14 +238,15 @@ export class AuditService {
    * Livrables (rapport de restitution, déclaration d'accessibilité), seulement
    * pour un audit finalisé : plus de point non testé, plus de proposition en attente.
    */
-  async getDeliverables(auditId: string): Promise<Deliverables> {
+  async getDeliverables(auditId: string): Promise<Deliverables | RgesnDeliverables> {
     const audit = await this.getAudit(auditId);
     const ref = this.referentialOf(audit);
     const { evaluation, scores } = this.evaluation(audit);
     const ready = readiness(evaluation);
     if (!ready.ready) throw new AuditError('conflict', `L’audit n’est pas finalisé : ${ready.blockers.join(' ; ')}.`);
+    if (scores.method === 'rgesn') return buildRgesnDeliverables(audit, ref, evaluation, scores, ready, await this.previousRgesn(audit));
     if (scores.method !== 'rgaa' && scores.method !== 'raam') {
-      throw new AuditError('invalid', `Les livrables sont disponibles pour le RGAA et le RAAM ; ${ref.shortName} n’est pas encore pris en charge.`);
+      throw new AuditError('invalid', `Les livrables sont disponibles pour le RGAA, le RAAM et le RGESN ; ${ref.shortName} n’est pas encore pris en charge.`);
     }
     // Contre-audit : statuts de l'audit d'origine, s'il existe encore et porte sur la même version.
     let previous: PreviousRun | undefined;
@@ -256,6 +258,26 @@ export class AuditService {
       }
     }
     return buildDeliverables(audit, ref, evaluation, scores, previous);
+  }
+
+  /** Score de l'évaluation précédente (contre-audit RGESN), pour la déclaration. */
+  private async previousRgesn(audit: Audit): Promise<{ date: string; score: number | null } | undefined> {
+    if (!audit.previous) return undefined;
+    const before = await this.store.get(audit.previous.auditId);
+    if (!before || before.referential.version !== audit.referential.version) return undefined;
+    const s = this.evaluation(before).scores;
+    return s.method === 'rgesn' ? { date: audit.previous.date, score: s.score } : undefined;
+  }
+
+  /** Tableur officiel de déclaration d'écoconception (Arcep, xlsx) rempli, pour un audit RGESN 2024 finalisé. */
+  async getRgesnTool(auditId: string): Promise<Uint8Array> {
+    const audit = await this.getAudit(auditId);
+    const ref = this.referentialOf(audit);
+    const { evaluation } = this.evaluation(audit);
+    const ready = readiness(evaluation);
+    if (!ready.ready) throw new AuditError('conflict', `L’audit n’est pas finalisé : ${ready.blockers.join(' ; ')}.`);
+    if (ref.id !== 'rgesn' || ref.version !== '2024') throw new AuditError('invalid', 'Le tableur de déclaration de l’Arcep n’existe que pour le RGESN 2024.');
+    return fillRgesnTool(getSourceFile('rgesn', RGESN_TOOL_FILE), audit, ref, evaluation, await this.previousRgesn(audit));
   }
 
   /** Grille d'audit officielle (modèle DINUM, ODS) remplie, pour un audit RGAA 4.1.2 finalisé. */

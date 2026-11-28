@@ -2152,3 +2152,34 @@ a.queue-item {
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* RGESN : score par thématique */
+.theme-bars {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.theme-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 16em) 1fr 4.5em;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.theme-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--wire);
+  overflow: hidden;
+}
+.theme-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.theme-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

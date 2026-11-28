@@ -54,7 +54,7 @@ export function AuditChrome({ board, mode, children }: { board: BoardView; mode:
             <a
               href={href(['a', audit.id, 'livrables'])}
               aria-current={mode === 'livrables' ? 'page' : undefined}
-              title={board.readiness.ready ? 'Rapport de restitution et déclaration d’accessibilité' : `Disponibles quand l’audit est finalisé : ${board.readiness.blockers.join(', ')}`}
+              title={board.readiness.ready ? `Rapport de restitution et déclaration ${referential.id === 'rgesn' ? 'd’écoconception' : 'd’accessibilité'}` : `Disponibles quand l’audit est finalisé : ${board.readiness.blockers.join(', ')}`}
             >
               Livrables
               {!board.readiness.ready && (

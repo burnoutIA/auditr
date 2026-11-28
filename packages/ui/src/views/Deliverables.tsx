@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type BoardView, type DeclarationInfo, type Deliverables } from '../api.ts';
+import { api, type BoardView, type DeclarationInfo, type Deliverables, type RgesnDeliverables } from '../api.ts';
 import { Doc, plain } from '../components/Md.tsx';
 import { attempt } from '../components/common.tsx';
 import { href, percent, setParams, useRoute } from '../lib.ts';
@@ -10,7 +10,7 @@ type Tab = 'restitution' | 'declaration';
 export function DeliverablesView({ board }: { board: BoardView }) {
   const { params } = useRoute();
   const tab: Tab = params.get('doc') === 'declaration' ? 'declaration' : 'restitution';
-  const [d, setD] = useState<Deliverables | null>(null);
+  const [d, setD] = useState<Deliverables | RgesnDeliverables | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -24,6 +24,8 @@ export function DeliverablesView({ board }: { board: BoardView }) {
   if (!board.readiness.ready) return <NotReady board={board} />;
   if (error) return <div className="loading">{error}</div>;
   if (!d) return <div className="loading">Préparation des livrables…</div>;
+  if (d.scores.method === 'rgesn') return <RgesnView board={board} d={d as RgesnDeliverables} tab={tab} />;
+  const dc = d as Deliverables;
 
   return (
     <div className="deliver">
@@ -60,7 +62,7 @@ export function DeliverablesView({ board }: { board: BoardView }) {
           Imprimer ou PDF
         </button>
       </div>
-      {tab === 'restitution' ? <Restitution board={board} d={d} /> : <Declaration board={board} d={d} />}
+      {tab === 'restitution' ? <Restitution board={board} d={dc} /> : <Declaration board={board} text={dc.declaration} fields={FIELDS} />}
     </div>
   );
 }
@@ -77,7 +79,7 @@ function NotReady({ board }: { board: BoardView }) {
         <div className="stat">
           <h2 style={{ fontSize: 20 }}>Encore {r.untested + r.pending} point{r.untested + r.pending > 1 ? 's' : ''} avant les livrables</h2>
           <p className="muted" style={{ margin: 0 }}>
-            Le rapport de restitution et la déclaration d’accessibilité sont produits quand tout est évalué et revu : chaque critère a un statut validé sur chaque page, et aucune
+            Le rapport de restitution et la déclaration {board.referential.id === 'rgesn' ? 'd’écoconception' : 'd’accessibilité'} sont produits quand tout est évalué et revu : chaque critère a un statut validé sur chaque page, et aucune
             proposition n’attend de décision.
           </p>
         </div>
@@ -364,13 +366,14 @@ const FIELDS: { title: string; fields: Field[] }[] = [
   },
 ];
 
-function Declaration({ board, d }: { board: BoardView; d: Deliverables }) {
+function Declaration({ board, text, fields, intro }: { board: BoardView; text: string; fields: typeof FIELDS; intro?: string }) {
   const [info, setInfo] = useState<DeclarationInfo>(board.audit.declaration ?? EMPTY);
   const [dirty, setDirty] = useState(false);
-  const missing = (d.declaration.match(/\[[^\]]+\]/g) ?? []).length;
+  const missing = (text.match(/\[[^\]]+\]/g) ?? []).length;
 
-  const set = (key: keyof DeclarationInfo, value: string, list?: boolean) => {
-    setInfo((prev) => ({ ...prev, [key]: list ? value.split('\n').map((x) => x.trim()).filter(Boolean) : value || undefined }));
+  const set = (key: keyof DeclarationInfo, value: string, list?: boolean, percent?: boolean) => {
+    const v = list ? value.split('\n').map((x) => x.trim()).filter(Boolean) : percent ? (value === '' ? undefined : Number(value) / 100) : value || undefined;
+    setInfo((prev) => ({ ...prev, [key]: v }));
     setDirty(true);
   };
   const save = async () => {
@@ -388,10 +391,10 @@ function Declaration({ board, d }: { board: BoardView; d: Deliverables }) {
         }}
       >
         <p className="muted" style={{ margin: 0 }}>
-          L’état de conformité, les taux, les non-conformités, les outils et les pages viennent de l’audit. Le reste est à compléter
+          {intro ?? 'L’état de conformité, les taux, les non-conformités, les outils et les pages viennent de l’audit.'} Le reste est à compléter
           {missing ? ` : ${missing} champ${missing > 1 ? 's' : ''} entre crochets dans l’aperçu.` : '.'}
         </p>
-        {FIELDS.map((g) => (
+        {fields.map((g) => (
           <fieldset key={g.title}>
             <legend>{g.title}</legend>
             {g.fields.map((f) => {
@@ -401,6 +404,16 @@ function Declaration({ board, d }: { board: BoardView; d: Deliverables }) {
                   <span>{f.label}</span>
                   {f.list ? (
                     <textarea rows={3} value={(v as string[] | undefined)?.join('\n') ?? ''} onChange={(e) => set(f.key, e.target.value, true)} placeholder={f.hint} />
+                  ) : f.type === 'percent' ? (
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={v == null ? '' : Math.round((v as number) * 100)}
+                      onChange={(e) => set(f.key, e.target.value, false, true)}
+                      placeholder={f.hint}
+                    />
                   ) : (
                     <input type={f.type ?? 'text'} value={(v as string | undefined) ?? ''} onChange={(e) => set(f.key, e.target.value)} placeholder={f.hint} />
                   )}
@@ -416,8 +429,110 @@ function Declaration({ board, d }: { board: BoardView; d: Deliverables }) {
         </div>
       </form>
       <div className="paper">
-        <Doc text={d.declaration} />
+        <Doc text={text} />
       </div>
+    </div>
+  );
+}
+
+// ── RGESN : restitution et déclaration d'écoconception (modèle Arcep) ─────
+
+const RGESN_FIELDS: typeof FIELDS = [
+  {
+    title: 'Service',
+    fields: [
+      { key: 'service', label: 'Nom du service évalué', hint: 'Par défaut, le nom de l’audit' },
+      { key: 'organisation', label: 'Organisme', hint: 'Ex. Mairie de La Lande-de-Fronsac' },
+    ],
+  },
+  {
+    title: 'Évaluation',
+    fields: [
+      { key: 'auditor', label: 'Entité qui procède à l’évaluation', hint: 'Interne, ou nom du prestataire' },
+      { key: 'evaluationLead', label: 'Nom du responsable de cette évaluation' },
+      { key: 'establishedOn', label: 'Date de l’évaluation', hint: 'Par défaut, date du dernier résultat', type: 'date' },
+    ],
+  },
+  {
+    title: 'Objectifs',
+    fields: [
+      { key: 'targetScore', label: 'Score d’avancement visé (%)', type: 'percent' },
+      { key: 'targetDate', label: 'À atteindre le', hint: 'Le modèle propose deux ans', type: 'date' },
+      { key: 'reviewEvery', label: 'Revues et audits réalisés tous les', hint: 'Ex. 12 mois' },
+    ],
+  },
+];
+
+function RgesnView({ board, d, tab }: { board: BoardView; d: RgesnDeliverables; tab: Tab }) {
+  const s = d.scores;
+  const n = (k: string) => d.lines.filter((l) => l.kind === k).length;
+  return (
+    <div className="deliver">
+      <div className="deliver-bar no-print">
+        <nav className="seg" aria-label="Livrable">
+          <button type="button" aria-pressed={tab === 'restitution'} onClick={() => setParams({ doc: undefined })}>
+            Restitution
+          </button>
+          <button type="button" aria-pressed={tab === 'declaration'} onClick={() => setParams({ doc: 'declaration' })}>
+            Déclaration d’écoconception
+          </button>
+        </nav>
+        <span className="spacer" />
+        {board.referential.version === '2024' && (
+          <a
+            className="btn"
+            href={`/api/audits/${board.audit.id}/deliverables/declaration-ecoconception.xlsx`}
+            download
+            title="Tableur officiel de l’Arcep, rempli : le PDF à publier s’exporte depuis ce tableur"
+          >
+            Tableur officiel Arcep (xlsx)
+          </a>
+        )}
+        <a className="btn" href={api.deliverableUrl(board.audit.id, tab === 'restitution' ? 'rapport' : 'declaration')} download>
+          Télécharger (Markdown)
+        </a>
+        <button type="button" className="btn primary" onClick={() => window.print()}>
+          Imprimer ou PDF
+        </button>
+      </div>
+      {tab === 'restitution' ? (
+        <div className="deliver-inner">
+          <div className="tiles-row no-print">
+            <Tile label="Score d’avancement" value={percent(s.score, 1)} sub={`${s.numerator.toLocaleString('fr-FR')} sur ${s.denominator.toLocaleString('fr-FR')} points pondérés`} />
+            <Tile label="Critères" value={`${n('pass')} validés`} sub={`${n('partial')} en cours · ${n('fail')} non validés · ${n('inapplicable')} NA`} />
+            <Tile label="Actions" value={String(d.actions.length)} sub="non-conformités documentées" />
+          </div>
+          <section className="no-print" aria-labelledby="themes-title">
+            <h2 id="themes-title" className="deliver-h">
+              Score par thématique
+            </h2>
+            <ul className="theme-bars">
+              {s.byTheme.map((t) => (
+                <li key={t.themeId}>
+                  <span>
+                    {t.themeId}. {t.title}
+                  </span>
+                  <span className="theme-bar" aria-hidden="true">
+                    <i style={{ width: `${Math.round((t.score ?? 0) * 100)}%` }} />
+                  </span>
+                  <b>{t.score == null ? 'NA' : percent(t.score)}</b>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <h2 className="deliver-h no-print">Rapport complet</h2>
+          <div className="paper">
+            <Doc text={d.report} />
+          </div>
+        </div>
+      ) : (
+        <Declaration
+          board={board}
+          text={d.declaration}
+          fields={RGESN_FIELDS}
+          intro="Le score, les statuts et textes des critères, les écrans mesurés et le plan d’avancement viennent de l’audit."
+        />
+      )}
     </div>
   );
 }

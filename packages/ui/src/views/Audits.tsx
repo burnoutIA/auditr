@@ -162,7 +162,7 @@ function NewAuditDialog({ ref }: { ref: React.RefObject<HTMLDialogElement | null
         name,
         referential: referential as never,
         targetLevel: hasLevel ? (level as never) : undefined,
-        sample: scope === 'service' ? undefined : [...guidedPages, ...parsePages(guided ? 'representative' : undefined)],
+        sample: scope === 'service' ? parsePages().filter((p) => p.url) : [...guidedPages, ...parsePages(guided ? 'representative' : undefined)],
         absentPageTypes: guided ? guide.filter((g) => row(g.type).absent).map((g) => g.type) : undefined,
       }),
     );
@@ -204,9 +204,19 @@ function NewAuditDialog({ ref }: { ref: React.RefObject<HTMLDialogElement | null
           )}
         </div>
         {scope === 'service' ? (
-          <p className="muted" style={{ margin: 0 }}>
-            Le {chosen?.shortName} s’évalue sur le service entier : pas d’échantillon à définir.
-          </p>
+          <label className="field">
+            <span>Écrans à mesurer, un par ligne</span>
+            <small className="muted" style={{ fontWeight: 400 }}>
+              Le {chosen?.shortName} se juge sur le service entier. Les écrans représentatifs des fonctionnalités principales servent aux mesures « par écran » (poids,
+              requêtes, polices…). Tu pourras en ajouter plus tard.
+            </small>
+            <textarea
+              rows={4}
+              value={pages}
+              onChange={(e) => setPages(e.target.value)}
+              placeholder={'Accueil | https://exemple.fr/\nListe des actualités | https://exemple.fr/actualites\nhttps://exemple.fr/contact'}
+            />
+          </label>
         ) : (
           <>
             {guided && guide.length > 0 && (

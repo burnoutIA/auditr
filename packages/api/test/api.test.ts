@@ -183,6 +183,18 @@ describe('REST', () => {
     expect((await app.request(`/api/audits/${audit.id}/deliverables/autre.md`)).status).toBe(404);
   });
 
+  it('gère les écrans mesurés d’un service RGESN', async () => {
+    const audit = await (await app.request('/api/audits', json('POST', { name: 'Service', referential: 'rgesn' }))).json();
+    const created = await app.request(`/api/audits/${audit.id}/screens`, json('POST', { name: 'Accueil', url: 'https://example.org/' }));
+    expect(created.status).toBe(201);
+    const screen = await created.json();
+    const renamed = await (await app.request(`/api/audits/${audit.id}/screens/${screen.id}`, json('PATCH', { name: 'Page d’accueil' }))).json();
+    expect(renamed.name).toBe('Page d’accueil');
+    expect((await app.request(`/api/audits/${audit.id}/screens/${screen.id}`, { method: 'DELETE' })).status).toBe(204);
+    const after = await (await app.request(`/api/audits/${audit.id}`)).json();
+    expect(after.sample[0].screens).toEqual([]);
+  });
+
   it('traduit les erreurs métier en codes HTTP', async () => {
     const audit = await createRgaa();
     expect((await app.request('/api/audits/inconnu-0000')).status).toBe(404);
@@ -273,6 +285,8 @@ describe('MCP', () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort();
     expect(names).toEqual([
       'add_sample_item',
+      'add_screen',
+      'ask_sponsor',
       'create_audit',
       'defer_to_human',
       'get_audit',
@@ -282,6 +296,7 @@ describe('MCP', () => {
       'get_deliverables',
       'get_glossary_term',
       'get_scan',
+      'hosting_facts',
       'inspect_accessibility_tree',
       'inspect_act',
       'inspect_close',
@@ -289,10 +304,12 @@ describe('MCP', () => {
       'inspect_evaluate',
       'inspect_goto',
       'inspect_keyboard',
+      'inspect_network',
       'inspect_open',
       'inspect_query',
       'inspect_save_capture',
       'inspect_screenshot',
+      'inspect_sobriety',
       'inspect_variant',
       'list_audits',
       'list_missing_tools',
@@ -343,6 +360,36 @@ describe('MCP', () => {
     const state = parse(await client.callTool({ name: 'get_audit', arguments: { auditId: audit.id } }));
     expect(state.pending).toBe(1);
     expect(state.scores.global.counts.fail).toBe(0); // pas encore validé
+    await client.close();
+  });
+
+  it('pose une question au commanditaire ; la réponse, saisie par un humain, revient à l’agent', async () => {
+    const client = await connect();
+    const audit = parse(await client.callTool({ name: 'create_audit', arguments: { name: 'Service', referential: 'rgesn' } }));
+    const asked = parse(
+      await client.callTool({
+        name: 'ask_sponsor',
+        arguments: {
+          auditId: audit.id,
+          agent: 'claude',
+          questions: [{ criterionIds: ['1.3'], question: 'Qui est le référent écoconception du service ?', expected: 'Nom et fonction' }],
+        },
+      }),
+    );
+    expect(asked.asked).toBe(1);
+    const md = await app.request(`/api/audits/${audit.id}/questionnaire.md`);
+    expect(md.headers.get('content-type')).toContain('text/markdown');
+    expect(await md.text()).toContain('Qui est le référent écoconception du service ?');
+
+    const answered = await app.request(
+      `/api/audits/${audit.id}/questions/${asked.ids[0]}/answer`,
+      json('POST', { text: 'Mme Durand, cheffe de produit', respondent: 'Direction du numérique', by: alice }),
+    );
+    expect(answered.status).toBe(200);
+    const view = parse(await client.callTool({ name: 'get_audit_criterion', arguments: { auditId: audit.id, criterionId: '1.3' } }));
+    expect(view.questions[0].answer.text).toBe('Mme Durand, cheffe de produit');
+    const state = parse(await client.callTool({ name: 'get_audit', arguments: { auditId: audit.id } }));
+    expect(state.questions).toEqual([expect.objectContaining({ answered: true })]);
     await client.close();
   });
 

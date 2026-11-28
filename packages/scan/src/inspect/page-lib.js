@@ -6,6 +6,47 @@
   if (window.__auditr) return;
 
   const MARK = 'data-auditr-i';
+
+  // ── Appels aux capteurs et permissions, notés dès le chargement ─────────
+  // La bibliothèque est injectée avant les scripts de la page : on enveloppe
+  // les API qui sollicitent l'appareil ou l'utilisateur, sans changer leur effet.
+  const sensorCalls = [];
+  const SENSOR_EVENTS = ['devicemotion', 'deviceorientation', 'deviceorientationabsolute'];
+  const noteCall = (api, detail) => {
+    // Seules les écoutes d'événements de capteurs comptent, pas les autres addEventListener.
+    if (api === 'addEventListener' && !SENSOR_EVENTS.includes(detail)) return;
+    if (sensorCalls.length < 100) sensorCalls.push({ api: api === 'addEventListener' ? `écoute ${detail}` : api, detail: api === 'addEventListener' ? undefined : detail, atMs: Math.round(performance.now()) });
+  };
+  const wrap = (obj, name, label, detail) => {
+    try {
+      const orig = obj && obj[name];
+      if (typeof orig !== 'function') return;
+      obj[name] = function (...args) {
+        noteCall(label, detail ? detail(args) : undefined);
+        return orig.apply(this, args);
+      };
+    } catch {
+      // API figée par le navigateur : on renonce à l'observer.
+    }
+  };
+  try {
+    if (window.Notification) wrap(Notification, 'requestPermission', 'Notification.requestPermission');
+    if (navigator.geolocation) {
+      wrap(navigator.geolocation, 'getCurrentPosition', 'geolocation.getCurrentPosition');
+      wrap(navigator.geolocation, 'watchPosition', 'geolocation.watchPosition');
+    }
+    if (navigator.mediaDevices) wrap(navigator.mediaDevices, 'getUserMedia', 'mediaDevices.getUserMedia', (a) => JSON.stringify(a[0] ?? {}).slice(0, 120));
+    if (navigator.permissions) wrap(navigator.permissions, 'query', 'permissions.query', (a) => a[0] && a[0].name);
+    if (navigator.vibrate) wrap(navigator, 'vibrate', 'navigator.vibrate');
+    if (window.PushManager) wrap(PushManager.prototype, 'subscribe', 'PushManager.subscribe');
+    for (const api of ['bluetooth', 'usb', 'hid', 'serial']) if (navigator[api]) wrap(navigator[api], 'requestDevice', `${api}.requestDevice`);
+    if (window.EventTarget) wrap(EventTarget.prototype, 'addEventListener', 'addEventListener', (a) => a[0]);
+    for (const S of ['Accelerometer', 'Gyroscope', 'Magnetometer', 'AmbientLightSensor', 'LinearAccelerationSensor', 'GravitySensor', 'AbsoluteOrientationSensor', 'RelativeOrientationSensor']) {
+      if (window[S]) wrap(window[S].prototype, 'start', `${S}.start`);
+    }
+  } catch {
+    // Observation impossible : l'inventaire le dira (aucun appel noté).
+  }
   const clean = (s, max = 300) => {
     if (s == null) return undefined;
     const t = String(s).replace(/\s+/g, ' ').trim();
@@ -455,6 +496,46 @@
     }
   }
 
+  /**
+   * Faits utiles à l'écoconception : images (taille d'origine et affichée),
+   * polices chargées, cadres, appels aux capteurs. Le poids de chaque fichier
+   * vient du journal réseau, côté Node.
+   */
+  function sobriety() {
+    const vw = innerWidth;
+    const vh = innerHeight;
+    const imgs = [...document.images].slice(0, 300).map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        selector: selector(el),
+        box: box(el),
+        src: el.currentSrc || el.src || undefined,
+        natural: [el.naturalWidth, el.naturalHeight],
+        rendered: [Math.round(r.width), Math.round(r.height)],
+        responsive: !!el.getAttribute('srcset') || el.parentElement?.localName === 'picture',
+        loading: el.getAttribute('loading') || undefined,
+        visible: visible(el),
+        firstScreen: r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw,
+      };
+    });
+    const fonts = [];
+    if (document.fonts) {
+      document.fonts.forEach((f) => {
+        if (f.status === 'loaded') fonts.push({ family: f.family.replace(/^["']|["']$/g, ''), weight: String(f.weight), style: f.style });
+      });
+    }
+    return {
+      dpr: devicePixelRatio || 1,
+      viewport: [vw, vh],
+      images: imgs,
+      inlineSvg: document.querySelectorAll('svg').length,
+      fonts,
+      iframes: [...document.querySelectorAll('iframe')].slice(0, 30).map((f) => ({ selector: selector(f), src: f.src || undefined, loading: f.getAttribute('loading') || undefined, box: box(f) })),
+      sensors: sensorCalls.slice(),
+      serviceWorker: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+    };
+  }
+
   function query(sel, limit = 10) {
     const props = ['display', 'visibility', 'opacity', 'position', 'color', 'background-color', 'font-size', 'font-weight', 'outline', 'clip', 'clip-path', 'overflow'];
     return [...document.querySelectorAll(sel)].slice(0, limit).map((el) => {
@@ -469,5 +550,5 @@
     });
   }
 
-  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query };
+  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety };
 })();

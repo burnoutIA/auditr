@@ -1,9 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { getSourceFile, getReferential as defaultGetReferential, type Criterion, type Referential, type StatusKind } from '@auditr/referentiels';
 import { evaluate, kindOf, latestResults, resultKey, type Evaluation } from './evaluate.ts';
-import { handoffIsOpen, pruneCaptures } from './upkeep.ts';
+import { citedCaptures, handoffIsOpen, pruneCaptures } from './upkeep.ts';
 import {
   AddSampleInput,
+  AddScreenInput,
+  AnswerInput,
+  AskInput,
+  type Question,
+  type Screen,
   Audit,
   CreateAuditInput,
   FindingInput,
@@ -22,6 +27,7 @@ import {
 import { score, type Scores } from './scoring.ts';
 import { buildDeliverables, readiness, type Deliverables, type PreviousRun, type Readiness } from './deliverables.ts';
 import { fillRgaaGrid, GRID_PAGES } from './grille.ts';
+import { questionnaireMarkdown } from './questionnaire.ts';
 import type { AuditStore } from './store.ts';
 
 export class AuditError extends Error {
@@ -67,6 +73,8 @@ export interface CriterionView {
   results: Result[];
   findings: Finding[];
   handoffs: Handoff[];
+  /** Questions au commanditaire qui portent sur ce critère, avec leur réponse. */
+  questions: Question[];
 }
 
 /** Ligne de la planche : un critère, son statut effectif et ce qui l'attend. */
@@ -177,6 +185,7 @@ export class AuditService {
       results: resultsFor,
       findings: audit.findings.filter((f) => f.criterionIds.includes(criterionId)),
       handoffs: audit.handoffs.filter((h) => h.criterionId === criterionId),
+      questions: audit.questions.filter((q) => q.criterionIds.includes(criterionId)),
     };
   }
 
@@ -278,6 +287,11 @@ export class AuditService {
         if (h.author.name !== opts.agent || h.closed) continue;
         for (const s of h.sampleId ? [h.sampleId] : audit.sample.map((x) => x.id)) handled.add(`${s}|${h.criterionId}`);
       }
+      // Une question sans réponse met le critère en attente ; la réponse le remet dans le fil.
+      for (const q of audit.questions) {
+        if (q.answer) continue;
+        for (const cid of q.criterionIds) for (const s of audit.sample) handled.add(`${s.id}|${cid}`);
+      }
     }
     const out: { sampleId: string; criterionId: string; title: string }[] = [];
     for (const s of audit.sample) {
@@ -302,8 +316,17 @@ export class AuditService {
     const kind = ref.defaultScope;
     const sample: SampleItem[] =
       kind === 'service'
-        ? [{ id: shortId('s_'), kind, name: data.name }]
-        : (data.sample ?? []).map((s) => ({ ...AddSampleInput.parse(s), id: shortId('s_'), kind }));
+        ? [
+            {
+              id: shortId('s_'),
+              kind,
+              name: data.name,
+              screens: (data.sample ?? [])
+                .filter((s) => s.url)
+                .map((s) => ({ ...AddScreenInput.parse({ name: s.name, url: s.url, description: s.description }), id: shortId('e_') })),
+            },
+          ]
+        : (data.sample ?? []).map((s) => ({ ...AddSampleInput.parse(s), id: shortId('s_'), kind, screens: [] }));
 
     const audit = Audit.parse({
       schemaVersion: 1,
@@ -355,7 +378,10 @@ export class AuditService {
       referential: source.referential.id,
       targetLevel: source.targetLevel,
       criteriaSubset: source.criteriaSubset,
-      sample: source.sample.map(({ name: n, url, pageType, platform, description }) => ({ name: n, url, pageType, platform, description })),
+      sample:
+        this.getRef(source.referential.id).defaultScope === 'service'
+          ? source.sample.flatMap((s) => s.screens).map(({ name: n, url, description }) => ({ name: n, url, description }))
+          : source.sample.map(({ name: n, url, pageType, platform, description }) => ({ name: n, url, pageType, platform, description })),
       absentPageTypes: source.absentPageTypes,
     });
     return this.mutate(audit.id, (a) => {
@@ -380,7 +406,7 @@ export class AuditService {
       if (ref.defaultScope === 'service') {
         throw new AuditError('invalid', `${ref.shortName} s'évalue sur le service entier : pas d'échantillon à ajouter`);
       }
-      item = { ...AddSampleInput.parse(input), id: shortId('s_'), kind: ref.defaultScope };
+      item = { ...AddSampleInput.parse(input), id: shortId('s_'), kind: ref.defaultScope, screens: [] };
       audit.sample.push(item);
     });
     return item;
@@ -411,6 +437,48 @@ export class AuditService {
       audit.findings = audit.findings.filter((f) => f.sampleIds.length > 0);
     });
     await Promise.all(images.map((name) => this.store.deleteAsset(auditId, name).catch(() => undefined)));
+  }
+
+  // ── Écrans mesurés (portée « service ») ─────────────────────────────────
+
+  /** Ajoute un écran mesuré à l'élément « service » (RGESN). */
+  async addScreen(auditId: string, input: AddScreenInput): Promise<Screen> {
+    let screen!: Screen;
+    await this.mutate(auditId, (audit, ref) => {
+      const service = this.serviceItem(audit, ref);
+      screen = { ...AddScreenInput.parse(input), id: shortId('e_') };
+      service.screens.push(screen);
+    });
+    return screen;
+  }
+
+  async updateScreen(auditId: string, screenId: string, patch: Partial<AddScreenInput>): Promise<Screen> {
+    let screen!: Screen;
+    await this.mutate(auditId, (audit, ref) => {
+      screen = this.screenOf(this.serviceItem(audit, ref), screenId);
+      Object.assign(screen, AddScreenInput.partial().parse(patch));
+    });
+    return screen;
+  }
+
+  /**
+   * Retire un écran mesuré. Ses captures partent, sauf celles qu'une preuve
+   * active cite encore : elles restent pour que la preuve garde son image.
+   */
+  async removeScreen(auditId: string, screenId: string): Promise<void> {
+    const removed: string[] = [];
+    await this.mutate(auditId, (audit, ref) => {
+      const service = this.serviceItem(audit, ref);
+      this.screenOf(service, screenId);
+      service.screens = service.screens.filter((e) => e.id !== screenId);
+      const cited = citedCaptures(audit);
+      audit.captures = audit.captures.filter((c) => {
+        const drop = c.screenId === screenId && !cited.has(c.id);
+        if (drop && c.image) removed.push(c.image);
+        return !drop;
+      });
+    });
+    await Promise.all(removed.map((name) => this.store.deleteAsset(auditId, name).catch(() => undefined)));
   }
 
   // ── Résultats ────────────────────────────────────────────────────────────
@@ -463,11 +531,21 @@ export class AuditService {
     const removed: string[] = [];
     await this.mutate(auditId, (audit, ref) => {
       const done = latestResults(audit);
-      this.sampleOf(audit, data.sampleId);
-      capture = { ...data.capture, id: captureId, sampleId: data.sampleId, image: imageName };
+      const item = this.sampleOf(audit, data.sampleId);
+      if (data.screenId) this.screenOf(item, data.screenId);
+      capture = { ...data.capture, id: captureId, sampleId: data.sampleId, screenId: data.screenId, image: imageName };
       audit.captures.push(capture);
+      // Sur un service (RGESN), un écran mesuré à nouveau ne remplace que les propositions tirées de ses propres captures.
+      const screenOf = new Map(audit.captures.map((c) => [c.id, c.screenId]));
+      const fromThisScreen = (r: Result) => !data.screenId || r.evidence.some((e) => e.captureId && screenOf.get(e.captureId) === data.screenId);
       for (const r of audit.results) {
-        if (r.sampleId === data.sampleId && r.review.state === 'proposed' && r.author.origin === 'tool' && r.author.name === data.capture.tool.name) {
+        if (
+          r.sampleId === data.sampleId &&
+          r.review.state === 'proposed' &&
+          r.author.origin === 'tool' &&
+          r.author.name === data.capture.tool.name &&
+          fromThisScreen(r)
+        ) {
           r.review = { state: 'superseded', at: this.now().toISOString(), comment: `Remplacé par la capture ${captureId}` };
           superseded++;
         }
@@ -483,7 +561,7 @@ export class AuditService {
         results.push(this.addResult(audit, ref, { ...raw, sampleId: data.sampleId, evidence }));
       }
       // Une fois les anciennes propositions remplacées, leurs captures non citées partent.
-      pruneCaptures(audit, data.sampleId, data.capture.tool.name, captureId, removed);
+      pruneCaptures(audit, data.sampleId, data.capture.tool.name, captureId, removed, data.screenId);
     }, async () => {
       // L'image est écrite avant le JSON qui la référence.
       if (image && imageName) await this.store.putAsset(auditId, imageName, image);
@@ -491,6 +569,59 @@ export class AuditService {
     // Les images des captures remplacées sont supprimées une fois le JSON écrit.
     for (const name of removed) await this.store.deleteAsset(auditId, name).catch(() => undefined);
     return { capture, results, superseded, alreadyDone };
+  }
+
+  // ── Questions au commanditaire ───────────────────────────────────────────
+
+  /**
+   * Pose des questions. Une question identique (mêmes critères, même texte)
+   * déjà posée et sans réponse n'est pas dupliquée.
+   */
+  async askQuestions(auditId: string, inputs: AskInput[]): Promise<Question[]> {
+    const out: Question[] = [];
+    await this.mutate(auditId, (audit, ref) => {
+      for (const raw of inputs) {
+        const data = AskInput.parse(raw);
+        for (const cid of data.criterionIds) this.criterionOf(ref, cid);
+        const same = audit.questions.find(
+          (q) => !q.answer && q.question.trim() === data.question.trim() && [...q.criterionIds].sort().join() === [...data.criterionIds].sort().join(),
+        );
+        if (same) {
+          out.push(same);
+          continue;
+        }
+        const q: Question = { id: shortId('q_'), ...data, createdAt: this.now().toISOString() };
+        audit.questions.push(q);
+        out.push(q);
+      }
+    });
+    return out;
+  }
+
+  /** Enregistre (ou corrige) la réponse à une question. Seul un humain répond. */
+  async answerQuestion(auditId: string, questionId: string, input: AnswerInput): Promise<Question> {
+    const data = AnswerInput.parse(input);
+    let q!: Question;
+    await this.mutate(auditId, (audit) => {
+      q = audit.questions.find((x) => x.id === questionId)!;
+      if (!q) throw new AuditError('not_found', `Question introuvable : ${questionId}`);
+      q.answer = { text: data.text, sources: data.sources ?? [], respondent: data.respondent, by: data.by, at: this.now().toISOString() };
+    });
+    return q;
+  }
+
+  /** Retire une question (humain seulement : le MCP ne supprime rien). */
+  /** Questionnaire à envoyer au commanditaire (Markdown) : les questions sans réponse, par thématique. */
+  async getQuestionnaire(auditId: string): Promise<string> {
+    const audit = await this.getAudit(auditId);
+    return questionnaireMarkdown(audit, this.referentialOf(audit));
+  }
+
+  async removeQuestion(auditId: string, questionId: string): Promise<void> {
+    await this.mutate(auditId, (audit) => {
+      if (!audit.questions.some((q) => q.id === questionId)) throw new AuditError('not_found', `Question introuvable : ${questionId}`);
+      audit.questions = audit.questions.filter((q) => q.id !== questionId);
+    });
   }
 
   // ── Passages de main ─────────────────────────────────────────────────────
@@ -763,6 +894,18 @@ export class AuditService {
     if (!c) throw new AuditError('not_found', `Critère ${ref.shortName} introuvable : ${id}`);
     if (c.obsolete) throw new AuditError('invalid', `Le critère ${id} est obsolète dans ${ref.shortName} ${ref.version}`);
     return c;
+  }
+
+  private serviceItem(audit: Audit, ref: Referential): SampleItem {
+    const item = ref.defaultScope === 'service' ? audit.sample.find((s) => s.kind === 'service') : undefined;
+    if (!item) throw new AuditError('invalid', `${ref.shortName} s'évalue page par page : les écrans mesurés ne concernent que le RGESN`);
+    return item;
+  }
+
+  private screenOf(item: SampleItem, id: string): Screen {
+    const screen = item.screens.find((e) => e.id === id);
+    if (!screen) throw new AuditError('not_found', `Écran introuvable : ${id}`);
+    return screen;
   }
 
   private sampleOf(audit: Audit, id: string): SampleItem {

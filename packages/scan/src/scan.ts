@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import type { Box } from '@auditr/core';
+import type { Box, Sobriety } from '@auditr/core';
+import { NetworkLog, probeScroll, startCoverage, stopCoverage, type CoverageEntry } from './network.ts';
+import { collectSobriety } from './sobriety.ts';
 import { chromium, type Browser, type BrowserContext } from 'playwright';
 
 const require = createRequire(import.meta.url);
@@ -10,6 +12,8 @@ export const OVERLAYS_SOURCE = readFileSync(new URL('./overlays.js', import.meta
 export const HIDE_OVERLAYS = `(() => { ${OVERLAYS_SOURCE}; return window.__auditrOverlays.hide(); })()`;
 export const RESTORE_OVERLAYS = `(() => { if (window.__auditrOverlays) window.__auditrOverlays.restore(); })()`;
 /** Messages d'axe en français (traduction fournie par axe-core) : les preuves et le rapport restent en français. */
+/** Bibliothèque des instruments (inventaires, capteurs), injectée avant les scripts de la page. */
+export const PAGE_LIB = readFileSync(new URL('./inspect/page-lib.js', import.meta.url), 'utf8');
 const AXE_LOCALE_FR: unknown = JSON.parse(readFileSync(require.resolve('axe-core/locales/fr.json'), 'utf8'));
 export const AXE_VERSION: string = require('axe-core/package.json').version;
 
@@ -45,6 +49,8 @@ export interface PageScan {
   screenshot: Uint8Array;
   axe: { version: string; violations: RuleOutcome[]; incomplete: RuleOutcome[]; passes: string[]; inapplicable: string[] };
   metrics: Record<string, number>;
+  /** Inventaire de sobriété, si demandé (`sobriety: true`). */
+  sobriety?: Sobriety;
   takenAt: string;
 }
 
@@ -57,6 +63,12 @@ export interface ScanOptions {
   axeTags?: string[];
   /** Nombre maximal de nœuds conservés par règle. */
   maxNodes?: number;
+  /**
+   * Relève aussi l'inventaire de sobriété (RGESN) : réseau, cache, compression,
+   * couverture du code, images, polices, capteurs, défilement. Ajoute quelques
+   * secondes par page (la sonde de défilement).
+   */
+  sobriety?: boolean;
 }
 
 export const DEFAULT_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
@@ -107,25 +119,17 @@ export class Scanner {
       // tsx/esbuild (keepNames) insère `__name(...)` dans les fonctions passées
       // à page.evaluate ; on le neutralise côté navigateur.
       await context.addInitScript({ content: 'globalThis.__name = globalThis.__name || ((f) => f);' });
+      if (o.sobriety) await context.addInitScript({ content: PAGE_LIB });
       const page = await context.newPage();
-      const bytes: Record<string, number> = {};
-      const counts: Record<string, number> = {};
-      const pendingSizes: Promise<void>[] = [];
-      page.on('requestfinished', (req) => {
-        const type = req.resourceType();
-        counts[type] = (counts[type] ?? 0) + 1;
-        pendingSizes.push(
-          req.sizes().then(
-            (s) => void (bytes[type] = (bytes[type] ?? 0) + s.responseBodySize + s.responseHeadersSize),
-            () => undefined,
-          ),
-        );
-      });
+      const log = new NetworkLog(page);
+      if (o.sobriety) await startCoverage(page);
 
       const started = Date.now();
       const response = await page.goto(url, { waitUntil: 'load', timeout });
       const loadMs = Date.now() - started;
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+      // Couverture arrêtée avant axe : son script ne doit pas compter.
+      const coverage: CoverageEntry[] = o.sobriety ? await stopCoverage(page) : [];
 
       await page.addScriptTag({ content: AXE_SOURCE });
       const raw = await page.evaluate(async ({ tags, locale }) => {
@@ -203,20 +207,28 @@ export class Scanner {
       const hiddenOverlays = ((await page.evaluate(HIDE_OVERLAYS).catch(() => [])) as string[]) ?? [];
       const screenshot = await page.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height } });
       await page.evaluate(RESTORE_OVERLAYS).catch(() => undefined);
-      await Promise.all(pendingSizes);
+      await log.flush();
 
+      // Mesures du chargement de la page, avant tout défilement.
       const metrics: Record<string, number> = {
         status: response?.status() ?? 0,
         loadMs,
         domNodes: info.domNodes,
         images: info.images,
-        requests: Object.values(counts).reduce((a, b) => a + b, 0),
-        transferBytes: Object.values(bytes).reduce((a, b) => a + b, 0),
         pageHeight: info.height,
+        ...log.metrics('load'),
       };
       if (info.domContentLoadedMs !== undefined) metrics.domContentLoadedMs = info.domContentLoadedMs;
-      for (const [k, v] of Object.entries(counts)) metrics[`requests.${k}`] = v;
-      for (const [k, v] of Object.entries(bytes)) metrics[`bytes.${k}`] = v;
+
+      let sobriety: Sobriety | undefined;
+      if (o.sobriety) {
+        const scroll = await probeScroll(page, log);
+        const after = log.metrics('scroll');
+        metrics['scroll.requests'] = after.requests!;
+        metrics['scroll.transferBytes'] = after.transferBytes!;
+        const lib = <T,>(call: string) => page.evaluate(`(() => { if (!window.__auditr) { ${PAGE_LIB} } return window.__auditr.${call}; })()`) as Promise<T>;
+        sobriety = await collectSobriety(page, log, coverage, scroll, lib);
+      }
 
       return {
         hiddenOverlays,
@@ -229,6 +241,7 @@ export class Scanner {
         screenshot: new Uint8Array(screenshot),
         axe: { version: AXE_VERSION, violations, incomplete, passes: raw.passes, inapplicable: raw.inapplicable },
         metrics,
+        sobriety,
         takenAt: new Date().toISOString(),
       };
     } finally {

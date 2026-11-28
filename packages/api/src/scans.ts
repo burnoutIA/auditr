@@ -30,11 +30,11 @@ export class ScanJobs {
     private readonly run: ScanRunner = scanAudit,
   ) {}
 
-  async start(auditId: string, sampleIds?: string[]): Promise<ScanJob> {
+  async start(auditId: string, sampleIds?: string[], screenIds?: string[]): Promise<ScanJob> {
     const running = [...this.jobs.values()].find((j) => j.auditId === auditId && j.state === 'running');
     if (running) throw new AuditError('conflict', `Un scan est déjà en cours sur cet audit (${running.id})`);
     // Valide tout de suite (audit, URL, RAAM) pour répondre par une erreur claire.
-    const { targets } = await scanTargets(this.service, auditId, sampleIds);
+    const { targets } = await scanTargets(this.service, auditId, sampleIds, screenIds);
 
     const job: ScanJob = {
       id: `scan_${randomBytes(4).toString('hex')}`,
@@ -49,7 +49,8 @@ export class ScanJobs {
     this.prune();
 
     void this.run(this.service, auditId, {
-      sampleIds: targets.map((t) => t.id),
+      sampleIds: [...new Set(targets.map((t) => t.sampleId))],
+      screenIds,
       onProgress: (item, done) => {
         job.items.push(item);
         job.done = done;

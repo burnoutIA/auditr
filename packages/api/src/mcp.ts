@@ -4,7 +4,7 @@ import { listReferentials } from '@auditr/referentiels';
 import { z } from 'zod';
 import type { ScanJobs } from './scans.ts';
 import type { InspectSessions } from './inspect.ts';
-import { COLLECTORS } from '@auditr/scan';
+import { COLLECTORS, hostingFacts } from '@auditr/scan';
 import { criterionDetail, glossaryEntry, isReferentialId, searchCriteria } from './knowledge.ts';
 
 const RefId = z.enum(['rgaa', 'wcag', 'raam', 'rgesn']);
@@ -49,7 +49,19 @@ Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angu
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
 - inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3). Utilise-les tous : axe ne couvre pas ces critères.
 - inspect_query, inspect_evaluate (JavaScript dans la page), inspect_act (cliquer, survoler, remplir…), inspect_screenshot.
-Les instruments montrent ce que la page expose ; c'est toi qui juges, et l'humain qui valide.`;
+Les instruments montrent ce que la page expose ; c'est toi qui juges, et l'humain qui valide.
+
+RGESN (écoconception)
+- Les critères se jugent sur le service entier : l'élément « service » de l'échantillon porte tous tes résultats (sampleId). Les écrans mesurés (screens) ne portent pas de résultat ; leurs captures sont tes preuves (captureId).
+- Lis, pour chaque critère, « verification » et « applicability » (get_criterion) : c'est la méthode officielle de vérification.
+- Statuts : valide, en-cours (démarche engagée mais incomplète), non-valide, non-applicable (raison à l'appui : pas d'apprentissage automatique pour le thème 9, pas de blockchain pour 7.4, pas de vidéo pour 5.3 à 5.5…).
+1. Vérifie que les écrans couvrent les fonctionnalités principales (accueil, liste, fiche, formulaire, recherche, page avec média) ; sinon add_screen. Puis start_scan : chaque capture porte les mesures (metrics) et l'inventaire de sobriété (get_capture → sobriety : tiers, cache, compression, code inutilisé, images, polices, médias, capteurs, défilement).
+2. Critères mesurables (thèmes 4, 5, 6 et une partie du 2) : juge à partir des inventaires de tous les écrans, en citant leurs captures. Quand le critère exige un engagement que la page ne montre pas (6.1 : un budget de poids et de requêtes défini), propose sur ce que les mesures établissent et demande le reste au commanditaire.
+   Agis sur la page quand l'inventaire ne suffit pas : inspect_network avant et après une saisie (4.9), inspect_collect forms (4.10, 4.11), inspect_variant reflow-320 (2.5), inspect_sobriety après une action.
+3. Critères d'organisation (stratégie, spécifications, architecture, backend, hébergement, algorithmie) : cherche d'abord les sources publiques. Déclaration d'écoconception existante, mentions légales (hébergeur), politique de confidentialité (1.6, 7.2), dépôt de code (1.8). hosting_facts donne DNS, noms inverses et en-têtes HTTP pour identifier hébergeur et CDN ; lis ensuite les engagements publiés par l'hébergeur (PUE, origine de l'électricité, chaleur) avec inspect_open.
+4. Ce qui reste, demande-le avec ask_sponsor : une question en langage simple, sans numéro de critère dans le texte, qui regroupe les critères qu'elle sert, avec la preuve attendue et ce que tu as déjà trouvé. Un manque d'information interne appelle une question, pas un passage de main.
+5. Quand une réponse arrive (get_audit_criterion → questions[].answer), propose en la citant (evidence kind « note », label « Réponse du commanditaire »). Une réponse sans document à l'appui : confiance plus basse, dis-le.
+6. propose_finding pour chaque critère non validé : constat, impact environnemental, recommandation concrète.`;
 
 function text(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
@@ -145,9 +157,10 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
           ...summary,
           targetLevel: audit.targetLevel,
           sample: audit.sample,
-          captures: audit.captures.map(({ id, sampleId, url, title, takenAt, toReview, metrics }) => ({
+          captures: audit.captures.map(({ id, sampleId, screenId, url, title, takenAt, toReview, metrics }) => ({
             id,
             sampleId,
+            screenId,
             url,
             title,
             takenAt,
@@ -164,6 +177,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
             review: review.state,
             state,
           })),
+          questions: audit.questions.map(({ id, criterionIds, question, answer }) => ({ id, criterionIds, question, answered: !!answer })),
         };
       }),
   );
@@ -172,7 +186,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     'create_audit',
     {
       title: 'Créer un audit',
-      description: `Crée un audit. Pour le RGESN, l'échantillon est le service entier (pas de pages). Pour le RGAA, l'échantillon doit comprendre, quand elles existent : ${EXPECTED_PAGE_TYPES.map((t) => t.label.toLowerCase()).join(', ')}, plus des pages représentatives et les étapes des processus complets. Donne à chaque page son pageType ; liste dans absentPageTypes les types qui n'existent pas sur le site.`,
+      description: `Crée un audit. Pour le RGESN, les critères se jugent sur le service entier (un seul élément « service ») ; les entrées de sample deviennent ses écrans mesurés, qui fournissent les mesures « par écran » (poids, requêtes, polices…) : choisis les écrans représentatifs des fonctionnalités principales. Pour le RGAA, l'échantillon doit comprendre, quand elles existent : ${EXPECTED_PAGE_TYPES.map((t) => t.label.toLowerCase()).join(', ')}, plus des pages représentatives et les étapes des processus complets. Donne à chaque page son pageType ; liste dans absentPageTypes les types qui n'existent pas sur le site.`,
       inputSchema: {
         name: z.string(),
         referential: RefId,
@@ -183,6 +197,17 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
       },
     },
     (input) => run(() => service.createAudit(input)),
+  );
+
+  server.registerTool(
+    'add_screen',
+    {
+      title: 'Ajouter un écran mesuré (RGESN)',
+      description:
+        "Ajoute un écran mesuré au service d'un audit RGESN. Un écran ne porte pas de résultat : il fournit au scan des mesures et des captures, à citer en preuve sur les résultats du service.",
+      inputSchema: { auditId: z.string(), name: z.string(), url: z.string(), description: z.string().optional() },
+    },
+    ({ auditId, ...screen }) => run(() => service.addScreen(auditId, screen)),
   );
 
   server.registerTool(
@@ -300,10 +325,10 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
       {
         title: 'Lancer un scan',
         description:
-          "Scanne les pages de l'échantillon (Playwright + axe-core) : capture, mesures et propositions de non-conformité. Tâche de fond ; suivre avec get_scan.",
-        inputSchema: { auditId: z.string(), sampleIds: z.array(z.string()).optional() },
+          "Scanne les pages de l'échantillon (Playwright + axe-core) : capture, mesures et propositions de non-conformité. Pour le RGESN, scanne les écrans mesurés du service (capture et mesures, sans proposition). Tâche de fond ; suivre avec get_scan.",
+        inputSchema: { auditId: z.string(), sampleIds: z.array(z.string()).optional(), screenIds: z.array(z.string()).optional().describe('RGESN : écrans à mesurer (par défaut, tous)') },
       },
-      ({ auditId, sampleIds }) => run(() => scans.start(auditId, sampleIds)),
+      ({ auditId, sampleIds, screenIds }) => run(() => scans.start(auditId, sampleIds, screenIds)),
     );
 
     server.registerTool(
@@ -312,6 +337,60 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
       ({ scanId }) => run(() => scans.get(scanId)),
     );
   }
+
+  server.registerTool(
+    'ask_sponsor',
+    {
+      title: 'Poser une question au commanditaire',
+      description:
+        "Ce que ni la page ni une source publique ne disent (stratégie, contrats, hébergement, données, algorithmes) : pose la question au commanditaire. Une question en langage simple, sans numéro de critère dans le texte ; criterionIds liste les critères que la réponse aidera à juger. Les critères concernés sortent de next_to_evaluate jusqu'à la réponse, saisie par un humain ; tu la lis ensuite dans get_audit_criterion. Une question identique déjà posée n'est pas dupliquée.",
+      inputSchema: {
+        auditId: z.string(),
+        agent: z.string(),
+        questions: z
+          .array(
+            z.object({
+              criterionIds: z.array(z.string()).min(1),
+              question: z.string().min(1),
+              expected: z.string().optional().describe('Preuve acceptable : document, lien, chiffre'),
+              context: z.string().optional().describe('Ce que tu as déjà trouvé ou essayé, pour l’auditeur'),
+            }),
+          )
+          .min(1)
+          .max(50),
+      },
+    },
+    ({ auditId, agent, questions }) =>
+      run(async () => {
+        const asked = await service.askQuestions(auditId, questions.map((q) => ({ ...q, author: { origin: 'ai' as const, name: agent } })));
+        return { asked: asked.length, ids: asked.map((q) => q.id) };
+      }),
+  );
+
+  server.registerTool(
+    'hosting_facts',
+    {
+      title: 'Faits sur l’hébergement',
+      description:
+        "DNS (adresses, CNAME, serveurs de noms), noms inverses des adresses et en-têtes HTTP révélateurs (server, via, CDN, cache, alt-svc pour HTTP/3) d'une URL. Pour identifier l'hébergeur et le CDN (critères 8.x, 3.3) avant de chercher leurs engagements publiés. Donne url, ou auditId + screenId.",
+      inputSchema: { url: z.string().optional(), auditId: z.string().optional(), screenId: z.string().optional() },
+    },
+    ({ url, auditId, screenId }) =>
+      run(async () => {
+        let target = url;
+        if (!target && auditId) {
+          const audit = await service.getAudit(auditId);
+          const screens = audit.sample.flatMap((s) => s.screens);
+          target = (screenId ? screens.find((e) => e.id === screenId)?.url : screens[0]?.url ?? audit.sample.find((s) => s.url)?.url) ?? notFound('Aucune URL trouvée dans l’audit');
+        }
+        if (!target) throw new AuditError('invalid', 'Donne une url, ou auditId (+ screenId)');
+        try {
+          return await hostingFacts(target);
+        } catch (e) {
+          throw new AuditError('invalid', e instanceof Error ? e.message : String(e));
+        }
+      }),
+  );
 
   server.registerTool(
     'defer_to_human',
@@ -368,7 +447,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     {
       title: 'Voir une capture',
       description:
-        "Image d'une page capturée lors d'un scan, avec les mesures et les points qu'axe n'a pas su trancher. Les preuves des propositions donnent leur position (box) sur cette image.",
+        "Image d'une page capturée lors d'un scan, avec les mesures, les points qu'axe n'a pas su trancher et, pour un écran RGESN, l'inventaire de sobriété (sobriety : tiers, cache, compression, code inutilisé, images, polices, médias, capteurs, défilement). Les preuves des propositions donnent leur position (box) sur cette image.",
       inputSchema: { auditId: z.string(), captureId: z.string(), includeImage: z.boolean().optional().describe('défaut : true') },
     },
     async ({ auditId, captureId, includeImage }) => {
@@ -411,24 +490,31 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
     'inspect_open',
     {
       title: 'Ouvrir une page à inspecter',
-      description: "Ouvre une page dans un vrai navigateur et la garde ouverte (15 min d'inactivité). Donne soit auditId + sampleId (l'URL de l'élément), soit une url.",
+      description:
+        "Ouvre une page dans un vrai navigateur et la garde ouverte (15 min d'inactivité). Donne soit auditId + sampleId (l'URL de l'élément), soit auditId + screenId (un écran mesuré RGESN), soit une url.",
       inputSchema: {
         auditId: z.string().optional(),
         sampleId: z.string().optional(),
+        screenId: z.string().optional(),
         url: z.string().optional(),
         width: z.number().int().min(240).max(2560).optional(),
         height: z.number().int().min(240).max(2000).optional(),
       },
     },
-    ({ auditId, sampleId, url, width, height }) =>
+    ({ auditId, sampleId, screenId, url, width, height }) =>
       run(async () => {
         let target = url;
-        if (!target && auditId && sampleId) {
+        if (!target && auditId && screenId) {
+          const audit = await service.getAudit(auditId);
+          const item = audit.sample.find((s) => s.screens.some((e) => e.id === screenId));
+          target = item?.screens.find((e) => e.id === screenId)?.url ?? notFound(`Écran introuvable : ${screenId}`);
+          sampleId = item!.id;
+        } else if (!target && auditId && sampleId) {
           const audit = await service.getAudit(auditId);
           target = audit.sample.find((s) => s.id === sampleId)?.url ?? notFound(`Élément sans URL ou introuvable : ${sampleId}`);
         }
-        if (!target) throw new AuditError('invalid', 'Donne une url, ou auditId + sampleId');
-        return inspect.open(target, { auditId, sampleId, viewport: width && height ? { width, height } : undefined });
+        if (!target) throw new AuditError('invalid', 'Donne une url, ou auditId + sampleId, ou auditId + screenId');
+        return inspect.open(target, { auditId, sampleId, screenId, viewport: width && height ? { width, height } : undefined });
       }),
   );
 
@@ -562,6 +648,28 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
   );
 
   server.registerTool(
+    'inspect_network',
+    {
+      title: 'Requêtes réseau de la page',
+      description:
+        "Ressources reçues par la page depuis l'ouverture de la session, ou depuis le repère `since` rendu par l'appel précédent : URL, domaine (propre ou tiers), type, poids transféré, en-têtes de cache et de compression. Pour voir ce qu'une action déclenche (saisie dans un champ, clic) : appelle-le, agis avec inspect_act, puis rappelle-le avec since = mark.",
+      inputSchema: { ...sid, since: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() },
+    },
+    ({ sessionId, since, limit }) => run(() => inspect.get(sessionId).session.networkSince(since, limit)),
+  );
+
+  server.registerTool(
+    'inspect_sobriety',
+    {
+      title: 'Inventaire de sobriété',
+      description:
+        "Faits utiles au RGESN sur la page ouverte : domaines et tiers, cache et compression des ressources, code JS/CSS jamais exécuté, images plus définies que leur affichage, polices, médias en lecture automatique, appels aux capteurs et permissions, sonde de défilement (défilement infini ?). Le scan d'un écran RGESN relève déjà cet inventaire (get_capture) ; cet outil sert après une action sur la page. Fait défiler la page jusqu'en bas.",
+      inputSchema: sid,
+    },
+    ({ sessionId }) => run(() => inspect.get(sessionId).session.sobriety()),
+  );
+
+  server.registerTool(
     'inspect_save_capture',
     {
       title: 'Enregistrer la capture dans l’audit',
@@ -580,6 +688,7 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
           a,
           {
             sampleId: s,
+            screenId: s === entry.sampleId ? entry.screenId : undefined,
             capture: { url: c.url, finalUrl: c.url, title: c.title, viewport: c.viewport, size: c.size, hiddenOverlays: c.hiddenOverlays, tool: { origin: 'tool', name: 'auditr-inspect' }, takenAt: new Date().toISOString() },
           },
           c.png,

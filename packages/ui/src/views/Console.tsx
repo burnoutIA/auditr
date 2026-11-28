@@ -3,7 +3,7 @@ import { api, type BoardCriterion, type BoardView } from '../api.ts';
 import { Inspector } from '../components/Inspector.tsx';
 import { attempt, notify } from '../components/common.tsx';
 import { plain } from '../components/Md.tsx';
-import { KIND_LABEL, codeFor, href, pendingResults, setParams, useReviewer } from '../lib.ts';
+import { KIND_LABEL, codeFor, statusText, href, pendingResults, setParams, useReviewer } from '../lib.ts';
 
 /** Vue dense : matrice critères × pages, pilotable au clavier. */
 export function Console({ board, sampleId, criterionId }: { board: BoardView; sampleId?: string; criterionId?: string }) {
@@ -160,7 +160,7 @@ export function Console({ board, sampleId, criterionId }: { board: BoardView; sa
           {board.referential.statuses.map((s, i) => (
             <span key={s.code}>
               <kbd>{i + 1}</kbd>
-              {s.code}
+              {statusText(s)}
             </span>
           ))}
           <span>

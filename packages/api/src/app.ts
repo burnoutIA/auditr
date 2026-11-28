@@ -1,6 +1,8 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import {
   AddSampleInput,
+  AddScreenInput,
+  AnswerInput,
   AuditError,
   CreateAuditInput,
   DeclarationInfo,
@@ -223,6 +225,42 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
     return c.body(null, 204);
   });
 
+  // Écrans mesurés du service (RGESN)
+  app.post('/api/audits/:id/screens', async (c) =>
+    c.json(await service.addScreen(c.req.param('id'), await body(c, AddScreenInput)), 201),
+  );
+  app.patch('/api/audits/:id/screens/:screenId', async (c) =>
+    c.json(await service.updateScreen(c.req.param('id'), c.req.param('screenId'), await body(c, AddScreenInput.partial()))),
+  );
+  app.delete('/api/audits/:id/screens/:screenId', async (c) => {
+    await service.removeScreen(c.req.param('id'), c.req.param('screenId'));
+    return c.body(null, 204);
+  });
+
+  // Questions au commanditaire
+  const AskBody = z.object({
+    criterionIds: z.array(z.string()).min(1),
+    question: z.string().min(1),
+    expected: z.string().optional(),
+    context: z.string().optional(),
+    author: z.object({ origin: z.enum(['human', 'ai']), name: z.string().min(1) }),
+  });
+  app.post('/api/audits/:id/questions', async (c) => {
+    const [q] = await service.askQuestions(c.req.param('id'), [await body(c, AskBody)]);
+    return c.json(q, 201);
+  });
+  app.post('/api/audits/:id/questions/:questionId/answer', async (c) =>
+    c.json(await service.answerQuestion(c.req.param('id'), c.req.param('questionId'), await body(c, AnswerInput))),
+  );
+  app.delete('/api/audits/:id/questions/:questionId', async (c) => {
+    await service.removeQuestion(c.req.param('id'), c.req.param('questionId'));
+    return c.body(null, 204);
+  });
+  app.get('/api/audits/:id/questionnaire.md', async (c) => {
+    const md = await service.getQuestionnaire(c.req.param('id'));
+    return c.body(md, 200, { 'content-type': 'text/markdown; charset=utf-8', 'content-disposition': `attachment; filename="questionnaire-${c.req.param('id')}.md"` });
+  });
+
   // Résultats : un objet ou un tableau
   app.post('/api/audits/:id/results', async (c) => {
     const input = await body(c, z.union([RecordResultInput, z.array(RecordResultInput).min(1)]));
@@ -265,11 +303,11 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
   app.get('/api/missing-tools', async (c) => c.json(await service.missingTools()));
 
   // Scans et captures
-  const StartScan = z.object({ sampleIds: z.array(z.string()).optional() });
+  const StartScan = z.object({ sampleIds: z.array(z.string()).optional(), screenIds: z.array(z.string()).optional() });
   app.post('/api/audits/:id/scans', async (c) => {
     const raw = await c.req.text();
     const input = raw.trim() ? StartScan.parse(JSON.parse(raw)) : {};
-    return c.json(await scans.start(c.req.param('id'), input.sampleIds), 202);
+    return c.json(await scans.start(c.req.param('id'), input.sampleIds, input.screenIds), 202);
   });
   app.get('/api/audits/:id/scans', (c) => c.json(scans.list(c.req.param('id'))));
   app.get('/api/scans/:jobId', (c) => c.json(scans.get(c.req.param('jobId'))));

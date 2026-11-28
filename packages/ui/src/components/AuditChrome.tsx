@@ -4,7 +4,7 @@ import { href } from '../lib.ts';
 import { Shell, attempt, headline, notify } from './common.tsx';
 
 /** Barre d'un audit : fil d'Ariane, bascule Planche / Grille, scan, score. */
-export function AuditChrome({ board, mode, children }: { board: BoardView; mode: 'planche' | 'grille' | 'revue' | 'livrables'; children: ReactNode }) {
+export function AuditChrome({ board, mode, children }: { board: BoardView; mode: 'planche' | 'grille' | 'revue' | 'livrables' | 'questions'; children: ReactNode }) {
   const { audit, referential, summary } = board;
   const h = headline(summary.scores);
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
@@ -28,6 +28,9 @@ export function AuditChrome({ board, mode, children }: { board: BoardView; mode:
             <b style={{ color: 'var(--ink)', fontFamily: 'var(--ff-d)', fontSize: 15 }}>{h.value}</b> {h.sub}
           </span>
           {referential.defaultScope === 'page' && <ScanButton auditId={audit.id} disabled={!audit.sample.some((s) => s.url)} />}
+          {referential.defaultScope === 'service' && (
+            <ScanButton auditId={audit.id} disabled={!audit.sample.some((s) => s.screens.length)} label="Mesurer les écrans" disabledHint="Ajoute un écran au service pour le mesurer" />
+          )}
           <nav className="seg" aria-label="Vue">
             <a href={href(['a', audit.id], keep)} aria-current={mode === 'planche' ? 'page' : undefined}>
               Planche
@@ -38,6 +41,16 @@ export function AuditChrome({ board, mode, children }: { board: BoardView; mode:
             <a href={href(['a', audit.id, 'revue'])} aria-current={mode === 'revue' ? 'page' : undefined}>
               Revue{summary.pending > 0 && <span className="seg-count">{summary.pending}</span>}
             </a>
+            {(audit.questions.length > 0 || referential.id === 'rgesn') && (
+              <a href={href(['a', audit.id, 'questions'])} aria-current={mode === 'questions' ? 'page' : undefined}>
+                Questions
+                {audit.questions.some((q) => !q.answer) && (
+                  <span className="seg-count" aria-label={`${audit.questions.filter((q) => !q.answer).length} sans réponse`}>
+                    {audit.questions.filter((q) => !q.answer).length}
+                  </span>
+                )}
+              </a>
+            )}
             <a
               href={href(['a', audit.id, 'livrables'])}
               aria-current={mode === 'livrables' ? 'page' : undefined}
@@ -60,7 +73,21 @@ export function AuditChrome({ board, mode, children }: { board: BoardView; mode:
 }
 
 /** Lance un scan axe en tâche de fond et suit son avancement. */
-export function ScanButton({ auditId, sampleIds, disabled, label = 'Scanner' }: { auditId: string; sampleIds?: string[]; disabled?: boolean; label?: string }) {
+export function ScanButton({
+  auditId,
+  sampleIds,
+  screenIds,
+  disabled,
+  disabledHint = 'Ajoute une URL à l’échantillon pour scanner',
+  label = 'Scanner',
+}: {
+  auditId: string;
+  sampleIds?: string[];
+  screenIds?: string[];
+  disabled?: boolean;
+  disabledHint?: string;
+  label?: string;
+}) {
   const [job, setJob] = useState<ScanJob | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -99,9 +126,9 @@ export function ScanButton({ auditId, sampleIds, disabled, label = 'Scanner' }: 
       type="button"
       className="btn"
       disabled={disabled || running}
-      title={disabled ? 'Ajoute une URL à l’échantillon pour scanner' : 'Capture et vérifications automatiques (axe-core)'}
+      title={disabled ? disabledHint : 'Capture, mesures et vérifications automatiques (axe-core)'}
       onClick={async () => {
-        const j = await attempt(() => api.startScan(auditId, sampleIds), 'Scan lancé');
+        const j = await attempt(() => api.startScan(auditId, { sampleIds, screenIds }), 'Scan lancé');
         if (j) {
           setJob(j);
           poll(j.id);

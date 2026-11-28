@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import type { Box } from '@auditr/core';
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from 'playwright';
+import type { Sobriety } from '@auditr/core';
 import { HIDE_OVERLAYS, RESTORE_OVERLAYS, assertWebUrl } from '../scan.ts';
+import { NetworkLog, probeScroll, startCoverage, stopCoverage, summarizeNetwork, type NetworkSummary, type ResourceEntry } from '../network.ts';
+import { collectSobriety } from '../sobriety.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
 // tsx/esbuild (keepNames) insère `__name(...)` dans les fonctions passées au navigateur.
@@ -79,12 +82,17 @@ export async function closeSharedBrowser(): Promise<void> {
  * un critère est respecté reste un jugement, de l'agent puis de l'humain.
  */
 export class PageSession {
+  /** Tout ce que la page a reçu depuis l'ouverture de la session. */
+  readonly network: NetworkLog;
+
   private constructor(
     readonly context: BrowserContext,
     readonly page: Page,
     private cdp: CDPSession,
     readonly viewport: { width: number; height: number },
-  ) {}
+  ) {
+    this.network = new NetworkLog(page);
+  }
 
   static async open(url: string, opts: { viewport?: { width: number; height: number }; timeoutMs?: number; browser?: Browser } = {}): Promise<PageSession> {
     assertWebUrl(url);
@@ -96,6 +104,7 @@ export class PageSession {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     const s = new PageSession(context, page, cdp, viewport);
+    await startCoverage(page);
     await s.goto(url, opts.timeoutMs);
     return s;
   }
@@ -204,6 +213,35 @@ export class PageSession {
       out.push(new Uint8Array(await this.page.screenshot({ type: 'jpeg', quality: 70, fullPage: true, clip }).catch(() => Buffer.alloc(0))));
     }
     return out;
+  }
+
+  // ── Réseau et sobriété ─────────────────────────────────────────────────
+
+  /**
+   * Ressources reçues depuis le repère `since` (rendu par l'appel précédent) :
+   * pour voir ce qu'une action (saisie, clic) déclenche comme requêtes.
+   */
+  async networkSince(since = 0, limit = 150): Promise<{ mark: number; entries: Omit<ResourceEntry, 'phase'>[]; summary: NetworkSummary }> {
+    await this.network.flush();
+    const all = this.network.entries;
+    return {
+      mark: all.length,
+      entries: all.slice(since, since + limit).map(({ phase: _, ...e }) => e),
+      summary: summarizeNetwork(all.slice(since), this.page.url()),
+    };
+  }
+
+  /**
+   * Inventaire de sobriété de la page dans son état actuel, comme le scan
+   * RGESN : la couverture du code porte sur ce qui s'est exécuté depuis le
+   * dernier chargement (ou le dernier inventaire), puis la sonde de
+   * défilement fait descendre la page jusqu'en bas.
+   */
+  async sobriety(): Promise<Sobriety> {
+    const coverage = await stopCoverage(this.page);
+    await startCoverage(this.page);
+    const scroll = await probeScroll(this.page, this.network);
+    return collectSobriety(this.page, this.network, coverage, scroll, (call) => this.lib(call));
   }
 
   // ── Arbre d'accessibilité ──────────────────────────────────────────────

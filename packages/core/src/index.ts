@@ -6,3 +6,4 @@ export * from './service.ts';
 export * from './deliverables.ts';
 export * from './upkeep.ts';
 export * from './grille.ts';
+export * from './questionnaire.ts';

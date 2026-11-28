@@ -7,6 +7,7 @@ interface Entry {
   session: PageSession;
   auditId?: string;
   sampleId?: string;
+  screenId?: string;
   openedAt: string;
   lastUsed: number;
 }
@@ -27,7 +28,7 @@ export class InspectSessions {
     this.timer.unref();
   }
 
-  async open(url: string, meta: { auditId?: string; sampleId?: string; viewport?: { width: number; height: number } } = {}) {
+  async open(url: string, meta: { auditId?: string; sampleId?: string; screenId?: string; viewport?: { width: number; height: number } } = {}) {
     const max = this.opts.max ?? 4;
     if (this.sessions.size >= max) {
       const oldest = [...this.sessions.values()].sort((a, b) => a.lastUsed - b.lastUsed)[0];
@@ -39,7 +40,7 @@ export class InspectSessions {
     } catch (e) {
       throw new AuditError('invalid', `Impossible d'ouvrir ${url} : ${e instanceof Error ? e.message.split('\n')[0] : e}`);
     }
-    const entry: Entry = { id: `insp_${randomBytes(4).toString('hex')}`, session, auditId: meta.auditId, sampleId: meta.sampleId, openedAt: new Date().toISOString(), lastUsed: Date.now() };
+    const entry: Entry = { id: `insp_${randomBytes(4).toString('hex')}`, session, auditId: meta.auditId, sampleId: meta.sampleId, screenId: meta.screenId, openedAt: new Date().toISOString(), lastUsed: Date.now() };
     this.sessions.set(entry.id, entry);
     return { sessionId: entry.id, ...(await session.where()), viewport: session.viewport };
   }

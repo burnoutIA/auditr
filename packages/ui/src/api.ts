@@ -1,5 +1,6 @@
 import type {
   AddSampleInput,
+  AddScreenInput,
   Audit,
   AuditSummary,
   BoardCriterion,
@@ -15,9 +16,12 @@ import type {
   Handoff,
   Result,
   SampleItem,
+  Question,
+  Screen,
+  Sobriety,
 } from '@auditr/core';
 
-export type { PageType, DeclarationInfo, Deliverables, CriterionView, Audit, AuditSummary, BoardCriterion, BoardView, Capture, Evidence, Finding, Handoff, Result, SampleItem };
+export type { Question, Screen, Sobriety, PageType, DeclarationInfo, Deliverables, CriterionView, Audit, AuditSummary, BoardCriterion, BoardView, Capture, Evidence, Finding, Handoff, Result, SampleItem };
 export type StatusKind = 'pass' | 'fail' | 'partial' | 'inapplicable' | 'untested';
 export type Status = BoardView['referential']['statuses'][number];
 
@@ -55,7 +59,7 @@ export interface ScanJob {
   total: number;
   done: number;
   error?: string;
-  items: { sampleId: string; name: string; ok: boolean; error?: string; proposed?: number }[];
+  items: { sampleId: string; screenId?: string; name: string; ok: boolean; error?: string; proposed?: number }[];
 }
 
 export interface MissingTool {
@@ -104,6 +108,13 @@ export const api = {
   addSample: (id: string, input: AddSampleInput) => call<SampleItem>('POST', `/api/audits/${id}/sample`, input),
   updateSample: (id: string, sampleId: string, patch: Partial<AddSampleInput>) => call<SampleItem>('PATCH', `/api/audits/${id}/sample/${sampleId}`, patch),
   removeSample: (id: string, sampleId: string) => call<void>('DELETE', `/api/audits/${id}/sample/${sampleId}`),
+  askQuestion: (id: string, q: { criterionIds: string[]; question: string; expected?: string; author: Human }) => call<Question>('POST', `/api/audits/${id}/questions`, q),
+  answerQuestion: (id: string, questionId: string, a: { text: string; sources?: string[]; respondent?: string; by: Human }) =>
+    call<Question>('POST', `/api/audits/${id}/questions/${questionId}/answer`, a),
+  removeQuestion: (id: string, questionId: string) => call<void>('DELETE', `/api/audits/${id}/questions/${questionId}`),
+  questionnaireUrl: (id: string) => `/api/audits/${id}/questionnaire.md`,
+  addScreen: (id: string, input: AddScreenInput) => call<Screen>('POST', `/api/audits/${id}/screens`, input),
+  removeScreen: (id: string, screenId: string) => call<void>('DELETE', `/api/audits/${id}/screens/${screenId}`),
   record: (id: string, input: { criterionId: string; testId?: string; sampleId: string; status: string; author: Human; comment?: string }) =>
     call<Result>('POST', `/api/audits/${id}/results`, input),
   review: (id: string, resultId: string, decision: 'validated' | 'rejected', by: Human, comment?: string) =>
@@ -113,7 +124,7 @@ export const api = {
   reviewFinding: (id: string, findingId: string, decision: 'validated' | 'rejected', by: Human) =>
     call<Finding>('POST', `/api/audits/${id}/findings/${findingId}/review`, { decision, by }),
   closeHandoff: (id: string, handoffId: string, by: Human) => call<Handoff>('POST', `/api/audits/${id}/handoffs/${handoffId}/close`, { by }),
-  startScan: (id: string, sampleIds?: string[]) => call<ScanJob>('POST', `/api/audits/${id}/scans`, sampleIds ? { sampleIds } : {}),
+  startScan: (id: string, target: { sampleIds?: string[]; screenIds?: string[] } = {}) => call<ScanJob>('POST', `/api/audits/${id}/scans`, target),
   scans: (id: string) => call<ScanJob[]>('GET', `/api/audits/${id}/scans`),
   missingTools: () => call<MissingTool[]>('GET', '/api/missing-tools'),
   captureUrl: (id: string, captureId: string) => `/api/audits/${id}/captures/${captureId}/image`,

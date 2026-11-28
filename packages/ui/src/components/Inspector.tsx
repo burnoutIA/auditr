@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type BoardView, type CriterionDetail, type CriterionView, type Evidence, type Handoff, type Result, type StatusKind } from '../api.ts';
-import { KIND_LABEL, ORIGIN_LABEL, byConfidence, pendingResults, statusOf, useReviewer } from '../lib.ts';
+import { QuestionCard } from '../views/Questions.tsx';
+import { KIND_LABEL, ORIGIN_LABEL, byConfidence, pendingResults, statusOf, statusText, useReviewer } from '../lib.ts';
 import { Dot, attempt, notify } from './common.tsx';
 import { Block, Inline, type Glossary } from './Md.tsx';
 
@@ -131,6 +132,15 @@ export function Inspector({ board, criterionId, sampleId, onFocusEvidence }: Ins
           ))}
         </section>
       )}
+
+      {board.audit.questions
+        .filter((q) => q.criterionIds.includes(criterionId))
+        .map((q) => (
+          <section key={q.id} aria-label="Question au commanditaire" style={{ display: 'grid', gap: 6 }}>
+            <div className="section">Question au commanditaire{q.answer ? ', avec réponse' : ', en attente'}</div>
+            <QuestionCard board={board} question={q} compact />
+          </section>
+        ))}
 
       {handoffs.map((h) => (
         <HandoffCard key={h.id} handoff={h} onTake={async () => {
@@ -266,7 +276,7 @@ function StatusPick({
             title={prop ? `${s.label} (proposé, à revoir)` : s.label}
             onClick={() => onPick(s.code)}
           >
-            {s.code}
+            {statusText(s)}
           </button>
         );
       })}
@@ -359,7 +369,7 @@ export function Proposal({
             .filter((s) => s.code !== result.status)
             .map((s) => (
               <button key={s.code} type="button" className="btn small" onClick={() => onCorrect(s.code)} title={`${s.label}, en gardant les preuves`}>
-                {s.code}
+                {statusText(s)}
               </button>
             ))}
         </div>

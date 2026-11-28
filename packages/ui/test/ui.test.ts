@@ -75,6 +75,36 @@ async function axe(page: Page): Promise<string[]> {
   }, AXE_FR);
 }
 
+/** Inventaire de sobriété d'un écran, tel que le scan RGESN le relève. */
+const SOBRIETY = {
+  site: 'example.org',
+  hosts: [
+    { host: 'example.org', party: 'first' as const, requests: 30, bytes: 900_000, types: ['document', 'image'] },
+    { host: 'www.googletagmanager.com', party: 'third' as const, requests: 4, bytes: 210_000, types: ['script'] },
+  ],
+  cache: { long: 10, short: 2, revalidate: 3, none: 5 },
+  notCached: [{ url: 'https://example.org/app.js', type: 'script', bytes: 320_000, cache: 'none' as const }],
+  uncompressed: [{ url: 'https://example.org/style.css', type: 'stylesheet', mime: 'text/css', bytes: 48_000 }],
+  staticHosts: ['example.org'],
+  heaviest: [],
+  errors: [],
+  coverage: { js: { total: 900_000, unused: 600_000 }, css: { total: 120_000, unused: 100_000 }, files: [{ url: 'https://example.org/app.js', kind: 'js' as const, total: 900_000, unused: 600_000 }] },
+  images: {
+    total: 12,
+    vector: 3,
+    responsive: 2,
+    oversized: [{ src: 'https://example.org/hero.jpg', selector: 'main img', box: { x: 0, y: 0, width: 1, height: 1 }, natural: [2400, 1600] as [number, number], rendered: [600, 400] as [number, number], bytes: 640_000 }],
+    formats: { jpeg: 8, png: 1 },
+  },
+  fonts: { families: ['Marianne', 'Spectral'], variants: 5, files: 5, bytes: 180_000 },
+  media: [],
+  runningAnimations: 2,
+  iframes: [],
+  scroll: { heights: [3000, 4200, 5400, 6600, 7800], steps: [{ requests: 3, bytes: 90_000 }, { requests: 3, bytes: 80_000 }, { requests: 3, bytes: 85_000 }, { requests: 3, bytes: 88_000 }], keepsGrowing: true },
+  sensors: [{ api: 'geolocation.getCurrentPosition', atMs: 820 }],
+  serviceWorker: false,
+};
+
 async function auditWithProposals(): Promise<Audit> {
   const audit = await service.createAudit({ name: 'Mairie', referential: 'rgaa', sample: [{ name: 'Accueil', url: 'https://example.org/', pageType: 'home' }] });
   const sampleId = audit.sample[0]!.id;
@@ -184,6 +214,87 @@ describe('interface', () => {
     expect(await page.locator('.evo-cols').innerText()).toMatch(/Corrigées\s+1\.1/);
     expect(await axe(page)).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  it('RGESN : crée le service avec ses écrans, montre leurs mesures, ajoute et retire un écran', async () => {
+    const { page, errors } = await open('/#/');
+    await page.getByRole('button', { name: 'Nouvel audit' }).first().click();
+    await page.getByLabel('Nom', { exact: true }).fill('Service sobre');
+    await page.getByLabel('Référentiel').selectOption('rgesn');
+    await page.getByLabel('Écrans à mesurer, un par ligne').fill('Accueil | https://example.org/\nArticles | https://example.org/articles');
+    await page.getByRole('button', { name: 'Créer' }).click();
+    await page.waitForURL(/#\/a\//);
+    const id = decodeURIComponent(page.url().split('#/a/')[1]!.split(/[/?]/)[0]!);
+    const audit = await service.getAudit(id);
+    const [svc] = audit.sample;
+    expect(svc!.screens.map((e) => e.name)).toEqual(['Accueil', 'Articles']);
+
+    const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+    const measure = (transferBytes: number, requests: number) => ({
+      url: 'https://example.org/',
+      viewport: { width: 1280, height: 800 },
+      size: { width: 1, height: 1 },
+      tool: { origin: 'tool' as const, name: 'axe-core' },
+      metrics: { transferBytes, requests, domNodes: 420, loadMs: 1300, 'requests.font': 3, 'bytes.font': 120_000, 'requests.image': 5, 'bytes.image': 800_000 },
+      sobriety: SOBRIETY,
+      takenAt: new Date().toISOString(),
+    });
+    await service.recordScan(id, { sampleId: svc!.id, screenId: svc!.screens[0]!.id, capture: measure(1_200_000, 40) }, png);
+    await service.recordScan(id, { sampleId: svc!.id, screenId: svc!.screens[1]!.id, capture: measure(3_800_000, 90) }, png);
+
+    await page.locator('.measures').waitFor();
+    await expect.poll(() => page.locator('.measure-keys').innerText()).toContain('1,2 Mo');
+    await expect.poll(() => page.locator('.measure-compare').innerText()).toContain('3,8 Mo');
+    await expect.poll(() => page.locator('.sobriety').innerText()).toContain('défilement infini probable');
+    expect(await axe(page)).toEqual([]);
+    // Un repère de critère mène au critère, et une image trop définie s'encadre sur la capture.
+    await page.locator('.sob-card', { hasText: 'Cache' }).getByRole('button', { name: '6.2' }).click();
+    await expect.poll(() => page.url()).toContain('c=6.2');
+    await page.getByRole('button', { name: '/hero.jpg' }).click();
+    await page.locator('.hl-label', { hasText: '2400 × 1600' }).waitFor();
+    const dark = await open(`/#/a/${id}`, 'Alice', 'dark');
+    await dark.page.locator('.sobriety').waitFor();
+    expect(await axe(dark.page)).toEqual([]);
+
+    await page.getByRole('button', { name: 'Ajouter un écran' }).click();
+    await page.getByLabel('Nom', { exact: true }).fill('Contact');
+    await page.getByLabel('URL').fill('https://example.org/contact');
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await page.getByRole('button', { name: 'Mesurer cet écran' }).waitFor();
+    await page.getByRole('button', { name: 'Retirer l’écran Contact' }).click();
+    await page.getByRole('button', { name: 'Retirer', exact: true }).click();
+    await expect.poll(async () => (await service.getAudit(id)).sample[0]!.screens.map((e) => e.name)).toEqual(['Accueil', 'Articles']);
+    expect(errors).toEqual([]);
+  });
+
+  it('questions au commanditaire : répondre, retrouver la réponse sur le critère, sans défaut d’accessibilité', async () => {
+    const audit = await service.createAudit({ name: 'Service questionné', referential: 'rgesn' });
+    const claude = { origin: 'ai' as const, name: 'claude' };
+    const [q1, q2] = await service.askQuestions(audit.id, [
+      { criterionIds: ['8.1', '8.3'], question: 'Qui héberge le service, et l’hébergeur publie-t-il son PUE ?', expected: 'Contrat ou page de l’hébergeur', context: 'DNS : OVH', author: claude },
+      { criterionIds: ['1.3'], question: 'Qui est le référent écoconception ?', author: claude },
+    ]);
+    await service.answerQuestion(audit.id, q2!.id, { text: 'Mme Durand', by: alice });
+
+    const { page, errors } = await open(`/#/a/${audit.id}/questions`);
+    await page.getByRole('heading', { name: 'Questions au commanditaire' }).waitFor();
+    expect(await page.getByRole('link', { name: /Questions/ }).innerText()).toContain('1');
+    expect(await axe(page)).toEqual([]);
+    const card = page.locator('.q-card', { hasText: 'Qui héberge' });
+    await card.getByLabel('Réponse').fill('OVHcloud, Roubaix');
+    await card.getByLabel('Documents ou liens, un par ligne').fill('https://corporate.ovhcloud.com/fr/sustainability/');
+    await card.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect.poll(async () => (await service.getAudit(audit.id)).questions.find((q) => q.id === q1!.id)?.answer?.text).toBe('OVHcloud, Roubaix');
+    expect((await service.getAudit(audit.id)).questions.find((q) => q.id === q1!.id)?.answer?.by).toEqual(alice);
+
+    await page.goto(`${base}/#/a/${audit.id}?c=8.3`);
+    await page.locator('.inspect', { hasText: 'Question au commanditaire, avec réponse' }).waitFor();
+    expect(await page.locator('.inspect').innerText()).toContain('OVHcloud, Roubaix');
+
+    const dark = await open(`/#/a/${audit.id}/questions`, 'Alice', 'dark');
+    await dark.page.getByRole('heading', { name: 'Questions au commanditaire' }).waitFor();
+    expect(await axe(dark.page)).toEqual([]);
+    expect([...errors, ...dark.errors]).toEqual([]);
   });
 
   it('retire une page de l’échantillon après confirmation', async () => {

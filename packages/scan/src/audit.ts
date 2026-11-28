@@ -5,6 +5,8 @@ import { AAA_TAGS, DEFAULT_TAGS, Scanner, type ScanOptions } from './scan.ts';
 
 export interface ScanItemReport {
   sampleId: string;
+  /** Écran mesuré du service (RGESN). */
+  screenId?: string;
   name: string;
   url: string;
   ok: boolean;
@@ -20,13 +22,27 @@ export interface ScanItemReport {
 export interface ScanAuditOptions extends ScanOptions {
   /** Éléments à scanner. Par défaut : tous ceux qui ont une URL. */
   sampleIds?: string[];
+  /** Écrans mesurés à scanner (RGESN). Par défaut : tous ceux du service. */
+  screenIds?: string[];
   onProgress?: (item: ScanItemReport, done: number, total: number) => void;
   /** Pour les tests : fournir un scanner déjà construit. */
   scanner?: Scanner;
 }
 
-/** Éléments d'un audit qu'on peut scanner, ou une erreur expliquant pourquoi aucun. */
-export async function scanTargets(service: AuditService, auditId: string, sampleIds?: string[]) {
+/** Une URL à scanner : une page de l'échantillon, ou un écran mesuré du service (RGESN). */
+export interface ScanTarget {
+  sampleId: string;
+  screenId?: string;
+  name: string;
+  url: string;
+}
+
+/**
+ * Ce qu'on peut scanner dans un audit, ou une erreur expliquant pourquoi rien.
+ * Pour le RGESN, ce sont les écrans mesurés du service : les mesures servent de
+ * preuves aux critères, qui se jugent sur le service entier.
+ */
+export async function scanTargets(service: AuditService, auditId: string, sampleIds?: string[], screenIds?: string[]) {
   const audit = await service.getAudit(auditId);
   if (audit.referential.id === 'raam') {
     throw new AuditError('invalid', 'Le RAAM porte sur des applications natives : le scan web ne s’applique pas.');
@@ -34,9 +50,30 @@ export async function scanTargets(service: AuditService, auditId: string, sample
   for (const id of sampleIds ?? []) {
     if (!audit.sample.some((s) => s.id === id)) throw new AuditError('not_found', `Élément d'échantillon introuvable : ${id}`);
   }
-  const targets = audit.sample.filter((s) => (!sampleIds?.length || sampleIds.includes(s.id)) && s.url);
-  if (!targets.length) throw new AuditError('invalid', 'Aucun élément à scanner : ajoute une URL aux pages de l’échantillon.');
-  return { audit, targets: targets as (typeof targets[number] & { url: string })[] };
+  const screens = audit.sample.flatMap((s) => s.screens);
+  for (const id of screenIds ?? []) {
+    if (!screens.some((e) => e.id === id)) throw new AuditError('not_found', `Écran introuvable : ${id}`);
+  }
+  const targets: ScanTarget[] = [];
+  for (const item of audit.sample) {
+    if (sampleIds?.length && !sampleIds.includes(item.id)) continue;
+    if (item.kind === 'service') {
+      for (const e of item.screens) {
+        if (!screenIds?.length || screenIds.includes(e.id)) targets.push({ sampleId: item.id, screenId: e.id, name: e.name, url: e.url });
+      }
+    } else if (item.url) {
+      targets.push({ sampleId: item.id, name: item.name, url: item.url });
+    }
+  }
+  if (!targets.length) {
+    throw new AuditError(
+      'invalid',
+      audit.referential.id === 'rgesn'
+        ? 'Aucun écran à mesurer : ajoute au service les écrans représentatifs (URL).'
+        : 'Aucun élément à scanner : ajoute une URL aux pages de l’échantillon.',
+    );
+  }
+  return { audit, targets };
 }
 
 /**
@@ -44,7 +81,7 @@ export async function scanTargets(service: AuditService, auditId: string, sample
  * propositions d'axe-core. Une page en échec n'arrête pas les suivantes.
  */
 export async function scanAudit(service: AuditService, auditId: string, opts: ScanAuditOptions = {}): Promise<ScanItemReport[]> {
-  const { audit, targets } = await scanTargets(service, auditId, opts.sampleIds);
+  const { audit, targets } = await scanTargets(service, auditId, opts.sampleIds, opts.screenIds);
   const ref = getReferential(audit.referential.id);
   const criteria = new Set(auditedCriteria(audit, ref).map((c) => c.id));
   const axeTags = opts.axeTags ?? (audit.targetLevel === 'AAA' ? [...DEFAULT_TAGS, ...AAA_TAGS] : DEFAULT_TAGS);
@@ -53,12 +90,12 @@ export async function scanAudit(service: AuditService, auditId: string, opts: Sc
   const reports: ScanItemReport[] = [];
   try {
     for (const item of targets) {
-      const report: ScanItemReport = { sampleId: item.id, name: item.name, url: item.url, ok: false };
+      const report: ScanItemReport = { sampleId: item.sampleId, screenId: item.screenId, name: item.name, url: item.url, ok: false };
       try {
-        const scan = await scanner.scan(item.url, { axeTags });
-        const { input } = toScanInput(scan, ref, { sampleId: item.id, criteria });
-        // RGESN : la capture et les mesures sont gardées, sans proposition.
-        const saved = await service.recordScan(auditId, input, scan.screenshot);
+        const scan = await scanner.scan(item.url, { axeTags, sobriety: opts.sobriety ?? audit.referential.id === 'rgesn' });
+        const { input } = toScanInput(scan, ref, { sampleId: item.sampleId, criteria });
+        // RGESN : la capture et les mesures de l'écran sont gardées, sans proposition.
+        const saved = await service.recordScan(auditId, { ...input, screenId: item.screenId }, scan.screenshot);
         Object.assign(report, {
           ok: true,
           captureId: saved.capture.id,

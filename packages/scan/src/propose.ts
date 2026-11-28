@@ -120,6 +120,7 @@ export function toScanInput(scan: PageScan, ref: Referential, opts: ProposeOptio
         hiddenOverlays: scan.hiddenOverlays,
         tool,
         metrics: scan.metrics,
+        sobriety: scan.sobriety,
         toReview,
         takenAt: scan.takenAt,
       },

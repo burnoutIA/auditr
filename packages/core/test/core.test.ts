@@ -48,9 +48,15 @@ describe('création', () => {
   });
 
   it('crée un élément « service » unique pour le RGESN et refuse les pages', async () => {
-    const audit = await service.createAudit({ name: 'Mon service', referential: 'rgesn', sample: [{ name: 'ignoré' }] });
+    const audit = await service.createAudit({
+      name: 'Mon service',
+      referential: 'rgesn',
+      sample: [{ name: 'Accueil', url: 'https://example.org/' }, { name: 'sans URL, ignoré' }],
+    });
     expect(audit.sample).toHaveLength(1);
     expect(audit.sample[0].kind).toBe('service');
+    // Les pages données à la création deviennent les écrans mesurés du service.
+    expect(audit.sample[0].screens.map((e) => e.name)).toEqual(['Accueil']);
     await expect(service.addSample(audit.id, { name: 'Page' })).rejects.toThrow(/service entier/);
   });
 
@@ -274,6 +280,106 @@ describe('RGESN', () => {
     expect(s.denominator).toBe(99);
     expect(s.score).toBeCloseTo(1.5 / 99);
     expect(s.byTheme.find((t) => t.themeId === '6')!.denominator).toBe(8 - 1.25);
+  });
+});
+
+describe('RGESN : écrans mesurés', () => {
+  const measure = (n: number) => ({
+    url: 'https://example.org/',
+    viewport: { width: 1280, height: 800 },
+    tool: { origin: 'tool' as const, name: 'auditr-scan' },
+    metrics: { transferBytes: n },
+    takenAt: new Date().toISOString(),
+  });
+
+  it('rattache les mesures aux écrans, sans résultat par écran', async () => {
+    const audit = await service.createAudit({ name: 'Mon service', referential: 'rgesn' });
+    const sampleId = audit.sample[0].id;
+    const home = await service.addScreen(audit.id, { name: 'Accueil', url: 'https://example.org/' });
+    const list = await service.addScreen(audit.id, { name: 'Articles', url: 'https://example.org/articles' });
+
+    await service.recordScan(audit.id, { sampleId, screenId: home.id, capture: measure(1) });
+    await service.recordScan(audit.id, { sampleId, screenId: list.id, capture: measure(2) });
+    // Un nouveau scan d'un écran ne remplace que ses propres captures.
+    const again = await service.recordScan(audit.id, { sampleId, screenId: list.id, capture: measure(3) });
+    let a = await service.getAudit(audit.id);
+    expect(a.captures.map((c) => [c.screenId, c.metrics.transferBytes])).toEqual([
+      [home.id, 1],
+      [list.id, 3],
+    ]);
+
+    // Une capture citée en preuve survit au retrait de son écran.
+    await service.recordResult(audit.id, {
+      criterionId: '6.1',
+      sampleId,
+      status: 'non-valide',
+      author: alice,
+      evidence: [{ kind: 'measure', value: '3 octets', captureId: again.capture.id }],
+    });
+    await service.removeScreen(audit.id, list.id);
+    await service.removeScreen(audit.id, home.id);
+    a = await service.getAudit(audit.id);
+    expect(a.sample[0].screens).toEqual([]);
+    expect(a.captures.map((c) => c.id)).toEqual([again.capture.id]);
+
+    await expect(service.recordScan(audit.id, { sampleId, screenId: home.id, capture: measure(4) })).rejects.toThrow(/Écran introuvable/);
+  });
+
+  it('un écran mesuré à nouveau ne remplace que les propositions tirées de ses captures', async () => {
+    const audit = await service.createAudit({ name: 'Service', referential: 'rgesn' });
+    const sampleId = audit.sample[0]!.id;
+    const a1 = await service.addScreen(audit.id, { name: 'A', url: 'https://example.org/a' });
+    const b1 = await service.addScreen(audit.id, { name: 'B', url: 'https://example.org/b' });
+    const prop = (criterionId: string) => ({ criterionId, sampleId, status: 'non-valide', author: measure(0).tool, evidence: [{ kind: 'measure' as const, value: 'x', captureId: '$capture' }] });
+    await service.recordScan(audit.id, { sampleId, screenId: a1.id, capture: measure(1), results: [prop('6.1')] });
+    await service.recordScan(audit.id, { sampleId, screenId: b1.id, capture: measure(2), results: [prop('6.3')] });
+    const again = await service.recordScan(audit.id, { sampleId, screenId: b1.id, capture: measure(3), results: [] });
+    expect(again.superseded).toBe(1);
+    const live = (await service.getAudit(audit.id)).results.filter((r) => r.review.state === 'proposed').map((r) => r.criterionId);
+    expect(live).toEqual(['6.1']);
+  });
+
+  it('refuse les écrans hors RGESN', async () => {
+    const { audit } = await rgaaAudit();
+    await expect(service.addScreen(audit.id, { name: 'x', url: 'https://example.org/' })).rejects.toThrow(/RGESN/);
+  });
+});
+
+describe('questions au commanditaire', () => {
+  it('met les critères en attente de réponse, puis les remet dans le fil', async () => {
+    const audit = await service.createAudit({ name: 'Service', referential: 'rgesn' });
+    const sampleId = audit.sample[0]!.id;
+    const ask = { criterionIds: ['8.1', '8.3'], question: 'Qui héberge le service, et publie-t-il son PUE ?', expected: 'Contrat ou page de l’hébergeur', author: claude };
+    const [q] = await service.askQuestions(audit.id, [ask]);
+    // Même question, même critères : pas de doublon.
+    const [again] = await service.askQuestions(audit.id, [{ ...ask, criterionIds: ['8.3', '8.1'] }]);
+    expect(again!.id).toBe(q!.id);
+
+    let todo = (await service.remaining(audit.id, { agent: 'claude' })).map((r) => r.criterionId);
+    expect(todo).not.toContain('8.1');
+    expect(todo).toContain('8.2');
+
+    await expect(service.answerQuestion(audit.id, q!.id, { text: 'OVH', by: claude as never })).rejects.toThrow(/humain/);
+    await service.answerQuestion(audit.id, q!.id, { text: 'OVHcloud, PUE 1,26 publié', sources: ['https://corporate.ovhcloud.com/fr/sustainability/'], respondent: 'DSI', by: alice });
+    todo = (await service.remaining(audit.id, { agent: 'claude' })).map((r) => r.criterionId);
+    expect(todo).toContain('8.1');
+    const view = await service.getCriterion(audit.id, '8.3');
+    expect(view.questions[0]!.answer).toMatchObject({ text: 'OVHcloud, PUE 1,26 publié', respondent: 'DSI', by: alice });
+    expect(sampleId).toBeTruthy();
+  });
+
+  it('exporte les questions sans réponse en Markdown, par thématique', async () => {
+    const audit = await service.createAudit({ name: 'Service', referential: 'rgesn' });
+    await service.askQuestions(audit.id, [
+      { criterionIds: ['8.1'], question: 'Qui héberge le service ?', author: claude },
+      { criterionIds: ['1.3'], question: 'Qui est le référent écoconception ?', expected: 'Nom et fonction', author: claude },
+    ]);
+    const md = await service.getQuestionnaire(audit.id);
+    expect(md).toContain('## Stratégie');
+    expect(md).toContain('## Hébergement');
+    expect(md.indexOf('Stratégie')).toBeLessThan(md.indexOf('Hébergement'));
+    expect(md).toContain('### 1. Qui est le référent écoconception ?');
+    expect(md).toContain('Preuve attendue : Nom et fonction');
   });
 });
 

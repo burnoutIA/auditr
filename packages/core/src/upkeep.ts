@@ -20,7 +20,7 @@ export function handoffIsOpen(audit: Audit, h: Handoff, ev: Evaluation): boolean
 }
 
 /** Une capture est citée si une preuve encore active (résultat non remplacé, non-conformité, passage de main) la vise. */
-function citedCaptures(audit: Audit): Set<string> {
+export function citedCaptures(audit: Audit): Set<string> {
   const cited = new Set<string>();
   for (const r of audit.results) if (r.review.state !== 'superseded') for (const e of r.evidence) if (e.captureId) cited.add(e.captureId);
   for (const f of audit.findings) for (const e of f.evidence) if (e.captureId) cited.add(e.captureId);
@@ -30,12 +30,13 @@ function citedCaptures(audit: Audit): Set<string> {
 
 /**
  * Après un scan, retire les captures précédentes du même outil sur la même page
+ * (et le même écran mesuré, pour le RGESN)
  * qu'aucune preuve active ne cite. Les noms d'images à supprimer sont ajoutés à `removed`.
  */
-export function pruneCaptures(audit: Audit, sampleId: string, toolName: string, keepId: string, removed: string[]): void {
+export function pruneCaptures(audit: Audit, sampleId: string, toolName: string, keepId: string, removed: string[], screenId?: string): void {
   const cited = citedCaptures(audit);
   audit.captures = audit.captures.filter((c) => {
-    const drop = c.sampleId === sampleId && c.tool.name === toolName && c.id !== keepId && !cited.has(c.id);
+    const drop = c.sampleId === sampleId && c.screenId === screenId && c.tool.name === toolName && c.id !== keepId && !cited.has(c.id);
     if (drop && c.image) removed.push(c.image);
     return !drop;
   });

@@ -125,6 +125,9 @@ export function statusOf(board: BoardView, code: string) {
   return board.referential.statuses.find((s) => s.code === code);
 }
 
+/** Ce qu'affiche un bouton de statut : le code court (C, NC, NA…), ou le libellé si le code est long (RGESN). */
+export const statusText = (s: { code: string; label: string }) => (s.code.length <= 3 ? s.code : s.label);
+
 /** Lettre courte du référentiel pour un type de statut (C, NC, NA, NT…). */
 export function codeFor(board: BoardView, kind: StatusKind): string {
   return board.referential.statuses.find((s) => s.kind === kind)?.code ?? KIND_LABEL[kind].slice(0, 2);
@@ -134,10 +137,10 @@ export const ORIGIN_LABEL = { tool: 'Outil', ai: 'IA', human: 'Humain' } as cons
 
 // ── Captures et preuves ─────────────────────────────────────────────────────
 
-/** Dernière capture d'un élément d'échantillon. */
-export function latestCapture(board: BoardView, sampleId: string): Capture | undefined {
+/** Dernière capture d'un élément d'échantillon, ou d'un de ses écrans mesurés (RGESN). */
+export function latestCapture(board: BoardView, sampleId: string, screenId?: string): Capture | undefined {
   return board.audit.captures
-    .filter((c) => c.sampleId === sampleId && c.image)
+    .filter((c) => c.sampleId === sampleId && c.image && (screenId === undefined || c.screenId === screenId))
     .sort((a, b) => b.takenAt.localeCompare(a.takenAt))[0];
 }
 
@@ -165,6 +168,14 @@ export const BANDS = [
 ] as const;
 export type BandId = (typeof BANDS)[number]['id'];
 export const bandOf = (r: Result): BandId => BANDS.find((b) => (r.confidence ?? -1) >= b.min)!.id;
+
+/** Poids lisible en français : 820 o, 14 Ko, 1,2 Mo. */
+export function bytes(n: number | undefined): string {
+  if (n == null) return '—';
+  if (n < 1000) return `${n} o`;
+  if (n < 1_000_000) return `${Math.round(n / 1000).toLocaleString('fr-FR')} Ko`;
+  return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+}
 
 export function percent(v: number | null | undefined, digits = 0): string {
   if (v == null) return '—';

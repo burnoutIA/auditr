@@ -109,3 +109,23 @@ describe('inspection d’une page rendue par JavaScript', () => {
     expect((r.focused as any).name).toBe('Nom');
   });
 });
+
+describe('réseau et sobriété dans une session', () => {
+  it('donne les requêtes déclenchées depuis un repère', async () => {
+    const first = await s.networkSince();
+    expect(first.entries.map((e) => e.type)).toEqual(expect.arrayContaining(['document', 'image']));
+    await s.page.evaluate(() => fetch('/x.png?suggestion=a').then((r) => r.arrayBuffer()));
+    await expect.poll(async () => (await s.networkSince(first.mark)).entries.length).toBe(1);
+    const next = await s.networkSince(first.mark);
+    expect(next.entries.map((e) => e.url)).toEqual([expect.stringContaining('/x.png?suggestion=a')]);
+    expect(next.entries[0]).toMatchObject({ type: 'fetch', party: 'first', cache: 'none' });
+  });
+
+  it("relève l'inventaire de sobriété de la page dans son état", async () => {
+    const inv = await s.sobriety();
+    expect(inv.images.total).toBeGreaterThanOrEqual(2);
+    expect(inv.coverage.js.total).toBeGreaterThan(0);
+    expect(inv.scroll.keepsGrowing).toBe(false);
+    expect(inv.sensors).toEqual([]);
+  }, 30_000);
+});

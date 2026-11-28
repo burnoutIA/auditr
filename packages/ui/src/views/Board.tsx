@@ -9,10 +9,12 @@ import { DeliverablesView } from './Deliverables.tsx';
 import { CaptureImage, type Mark } from '../components/CaptureImage.tsx';
 import { plain } from '../components/Md.tsx';
 import { latestCapture, pendingResults, relativeTime, setParams, useBoard, useRoute } from '../lib.ts';
+import { ScreenStrip, ScreenView, serviceOf } from './Screens.tsx';
+import { QuestionsView } from './Questions.tsx';
 
 type Filter = 'all' | 'pending' | 'fail' | 'untested';
 
-export type Mode = 'planche' | 'grille' | 'revue' | 'livrables';
+export type Mode = 'planche' | 'grille' | 'revue' | 'livrables' | 'questions';
 
 export function BoardScreen({ auditId, mode }: { auditId: string; mode: Mode }) {
   const { board, error } = useBoard(auditId);
@@ -28,15 +30,20 @@ function Loaded({ board, mode }: { board: BoardView; mode: Mode }) {
     board.criteria.find((c) => c.id === params.get('c'))?.id ??
     board.criteria.find((c) => sampleId && c.pendingBySample[sampleId])?.id ??
     board.criteria[0]?.id;
+  // RGESN : écran mesuré affiché (les critères restent ceux du service).
+  const screens = serviceOf(board)?.screens ?? [];
+  const screenId = screens.find((e) => e.id === params.get('e'))?.id ?? screens[0]?.id;
 
   return (
     <AuditChrome board={board} mode={mode}>
       {mode === 'planche' ? (
-        <Planche board={board} sampleId={sampleId} criterionId={criterionId} />
+        <Planche board={board} sampleId={sampleId} criterionId={criterionId} screenId={screenId} />
       ) : mode === 'grille' ? (
         <Console board={board} sampleId={sampleId} criterionId={criterionId} />
       ) : mode === 'revue' ? (
         <Review board={board} />
+      ) : mode === 'questions' ? (
+        <QuestionsView board={board} />
       ) : (
         <DeliverablesView board={board} />
       )}
@@ -44,8 +51,9 @@ function Loaded({ board, mode }: { board: BoardView; mode: Mode }) {
   );
 }
 
-function Planche({ board, sampleId, criterionId }: { board: BoardView; sampleId?: string; criterionId?: string }) {
+function Planche({ board, sampleId, criterionId, screenId }: { board: BoardView; sampleId?: string; criterionId?: string; screenId?: string }) {
   const [focus, setFocus] = useState<Evidence | null>(null);
+  const service = board.referential.defaultScope === 'service';
   useEffect(() => {
     setFocus(null);
   }, [sampleId, criterionId]);
@@ -53,10 +61,12 @@ function Planche({ board, sampleId, criterionId }: { board: BoardView; sampleId?
   return (
     <div className="work">
       <Layers board={board} sampleId={sampleId} criterionId={criterionId} />
-      <section className="canvas" aria-label="Page">
-        <Strip board={board} sampleId={sampleId} />
+      <section className="canvas" aria-label={service ? 'Écrans mesurés' : 'Page'}>
+        {service ? <ScreenStrip board={board} screenId={screenId} /> : <Strip board={board} sampleId={sampleId} />}
         <div className="stage">
-          {sampleId ? (
+          {service ? (
+            <ScreenView board={board} screenId={screenId} criterionId={criterionId} focus={focus} />
+          ) : sampleId ? (
             <PageView board={board} sampleId={sampleId} criterionId={criterionId} focus={focus} />
           ) : (
             <div className="no-capture">

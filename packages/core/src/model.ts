@@ -80,6 +80,19 @@ export const EXPECTED_PAGE_TYPES: { type: PageType; label: string }[] = [
   { type: 'search', label: 'Résultats de recherche' },
 ];
 
+/**
+ * Écran mesuré d'un service (RGESN). Le RGESN se juge à l'échelle du service :
+ * un écran ne porte pas de résultat, il fournit des mesures et des preuves
+ * (poids, requêtes, polices… « par écran »).
+ */
+export const Screen = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  url: z.string(),
+  description: z.string().optional(),
+});
+export type Screen = z.infer<typeof Screen>;
+
 export const SampleItem = z.object({
   id: z.string(),
   kind: z.enum(['page', 'screen', 'service']),
@@ -90,6 +103,8 @@ export const SampleItem = z.object({
   /** Plateforme pour les écrans d'application (RAAM). */
   platform: z.enum(['ios', 'android', 'web']).optional(),
   description: z.string().optional(),
+  /** Écrans mesurés, pour l'élément « service » (RGESN). */
+  screens: z.array(Screen).default([]),
 });
 export type SampleItem = z.infer<typeof SampleItem>;
 
@@ -176,10 +191,121 @@ export const Handoff = z.object({
 });
 export type Handoff = z.infer<typeof Handoff>;
 
+/**
+ * Question au commanditaire : ce que ni la page ni une source publique ne
+ * disent (stratégie, hébergement, contrats, données, algorithmes). L'agent la
+ * pose en langage simple ; un humain y répond (l'auditeur, ou le commanditaire
+ * par son intermédiaire) ; l'agent propose ensuite un résultat en citant la réponse.
+ */
+export const Question = z.object({
+  id: z.string(),
+  /** Critères que la réponse aide à juger (une question sur l'hébergeur sert à 8.1 à 8.7). */
+  criterionIds: z.array(z.string()).min(1),
+  /** La question, compréhensible par le commanditaire, sans jargon du référentiel. */
+  question: z.string().min(1),
+  /** Ce qui serait une preuve acceptable (document, lien, chiffre). */
+  expected: z.string().optional(),
+  /** Ce que l'agent a déjà trouvé ou essayé (sources publiques). */
+  context: z.string().optional(),
+  author: Actor,
+  answer: z
+    .object({
+      text: z.string().min(1),
+      /** Documents ou liens fournis à l'appui. */
+      sources: z.array(z.string()).default([]),
+      /** Qui a répondu, pour le commanditaire (« DSI, Mme X ») ; l'humain qui saisit signe dans `by`. */
+      respondent: z.string().optional(),
+      by: Actor,
+      at: z.iso.datetime(),
+    })
+    .optional(),
+  createdAt: z.iso.datetime(),
+});
+export type Question = z.infer<typeof Question>;
+
+const Bytes = z.number().min(0);
+const CacheLevel = z.enum(['long', 'short', 'revalidate', 'none']);
+
+/**
+ * Inventaire de sobriété d'un écran (RGESN), relevé par le scan : des faits,
+ * sans jugement. Les listes sont tronquées aux éléments les plus lourds.
+ */
+export const Sobriety = z.object({
+  /** Domaine enregistrable de la page (estimé sans la liste publique des suffixes). */
+  site: z.string(),
+  hosts: z.array(z.object({ host: z.string(), party: z.enum(['first', 'third']), requests: z.number(), bytes: Bytes, types: z.array(z.string()) })),
+  /** Ressources statiques par durée de cache lue dans les en-têtes. */
+  cache: z.record(CacheLevel, z.number()),
+  notCached: z.array(z.object({ url: z.string(), type: z.string(), bytes: Bytes, cache: CacheLevel, cacheControl: z.string().optional() })),
+  uncompressed: z.array(z.object({ url: z.string(), type: z.string(), mime: z.string().optional(), bytes: Bytes })),
+  staticHosts: z.array(z.string()),
+  heaviest: z.array(z.object({ url: z.string(), type: z.string(), party: z.enum(['first', 'third']), bytes: Bytes })),
+  errors: z.array(z.object({ url: z.string(), type: z.string(), status: z.number() })),
+  /** Code chargé et part jamais exécutée (JS) ou appliquée (CSS) pendant la mesure, en caractères. */
+  coverage: z.object({
+    js: z.object({ total: z.number(), unused: z.number() }),
+    css: z.object({ total: z.number(), unused: z.number() }),
+    files: z.array(z.object({ url: z.string(), kind: z.enum(['js', 'css']), total: z.number(), unused: z.number() })),
+  }),
+  images: z.object({
+    total: z.number(),
+    /** Images SVG (fichier ou en ligne). */
+    vector: z.number(),
+    /** Images avec srcset ou dans <picture>. */
+    responsive: z.number(),
+    /** Images dont la définition d'origine dépasse nettement l'affichage (× densité de pixels). */
+    oversized: z.array(
+      z.object({
+        src: z.string(),
+        selector: z.string(),
+        box: Box.optional(),
+        natural: z.tuple([z.number(), z.number()]),
+        rendered: z.tuple([z.number(), z.number()]),
+        bytes: Bytes.optional(),
+      }),
+    ),
+    /** Formats, d'après le type MIME reçu. */
+    formats: z.record(z.string(), z.number()),
+  }),
+  fonts: z.object({
+    families: z.array(z.string()),
+    /** Variantes chargées : famille + graisse + style. */
+    variants: z.number(),
+    files: z.number(),
+    bytes: Bytes,
+  }),
+  media: z.array(
+    z.object({
+      selector: z.string(),
+      tag: z.string(),
+      src: z.string().optional(),
+      autoplay: z.boolean().optional(),
+      muted: z.boolean().optional(),
+      loop: z.boolean().optional(),
+      paused: z.boolean().optional(),
+      box: Box.optional(),
+    }),
+  ),
+  runningAnimations: z.number().optional(),
+  iframes: z.array(z.object({ src: z.string().optional(), host: z.string().optional(), loading: z.string().optional() })),
+  /** Défilement jusqu'en bas, plusieurs fois : la page s'allonge-t-elle en chargeant ? */
+  scroll: z.object({
+    heights: z.array(z.number()),
+    steps: z.array(z.object({ requests: z.number(), bytes: Bytes })),
+    keepsGrowing: z.boolean(),
+  }),
+  /** Appels aux capteurs et permissions (géolocalisation, notifications, caméra…) pendant la mesure. */
+  sensors: z.array(z.object({ api: z.string(), detail: z.string().optional(), atMs: z.number() })),
+  serviceWorker: z.boolean(),
+});
+export type Sobriety = z.infer<typeof Sobriety>;
+
 /** Capture d'un élément de l'échantillon par un outil (image + mesures). */
 export const Capture = z.object({
   id: z.string(),
   sampleId: z.string(),
+  /** Écran mesuré du service (RGESN), si la capture en vient. */
+  screenId: z.string().optional(),
   /** URL demandée et URL finale (après redirections). */
   url: z.string(),
   finalUrl: z.string().optional(),
@@ -192,6 +318,8 @@ export const Capture = z.object({
   tool: Actor,
   /** Mesures brutes (poids, requêtes, nœuds DOM…), utiles au RGESN. */
   metrics: z.record(z.string(), z.number()).default({}),
+  /** Inventaire de sobriété (scan RGESN). */
+  sobriety: Sobriety.optional(),
   /** Éléments masqués le temps de la capture (bandeau cookies…) ; ils restent audités dans la page. */
   hiddenOverlays: z.array(z.string()).default([]),
   /** Points qu'un outil n'a pas su trancher, à vérifier par un humain. */
@@ -274,6 +402,7 @@ export const Audit = z.object({
   findings: z.array(Finding).default([]),
   captures: z.array(Capture).default([]),
   handoffs: z.array(Handoff).default([]),
+  questions: z.array(Question).default([]),
   declaration: DeclarationInfo.optional(),
   /** Types de pages attendus déclarés absents du site (pas de page d'aide, pas d'authentification…). */
   absentPageTypes: z.array(PageType).default([]),
@@ -286,7 +415,10 @@ export type Audit = z.infer<typeof Audit>;
 
 // ── Entrées des commandes (partagées par l'API, le MCP et l'UI) ─────────────
 
-export const AddSampleInput = SampleItem.omit({ id: true, kind: true });
+export const AddSampleInput = SampleItem.omit({ id: true, kind: true, screens: true });
+
+export const AddScreenInput = Screen.omit({ id: true });
+export type AddScreenInput = z.infer<typeof AddScreenInput>;
 export type AddSampleInput = z.infer<typeof AddSampleInput>;
 
 /** Corriger une proposition : un humain pose un autre statut en gardant ses preuves. */
@@ -303,7 +435,10 @@ export const CreateAuditInput = z.object({
   referential: z.enum(['rgaa', 'wcag', 'raam', 'rgesn']),
   targetLevel: z.enum(['A', 'AA', 'AAA']).optional(),
   criteriaSubset: z.array(z.string()).optional(),
-  /** Ignoré pour un référentiel à portée « service » (un élément unique est créé). */
+  /**
+   * Pages ou écrans de l'échantillon. Pour un référentiel à portée « service »
+   * (RGESN), un élément unique est créé et ces entrées deviennent ses écrans mesurés.
+   */
   sample: z.array(AddSampleInput).optional(),
   absentPageTypes: z.array(PageType).optional(),
 });
@@ -324,7 +459,8 @@ export type RecordResultInput = z.infer<typeof RecordResultInput>;
 
 export const ScanInput = z.object({
   sampleId: z.string(),
-  capture: Capture.omit({ id: true, sampleId: true }),
+  screenId: z.string().optional(),
+  capture: Capture.omit({ id: true, sampleId: true, screenId: true }),
   /** Propositions de l'outil ; les preuves peuvent viser la capture avec `captureId: "$capture"`. */
   results: z.array(RecordResultInput).default([]),
 });
@@ -345,6 +481,17 @@ export const HandoffInput = Handoff.omit({ id: true, closed: true, createdAt: tr
     path: ['missingTool'],
   });
 export type HandoffInput = z.input<typeof HandoffInput>;
+
+export const AskInput = Question.pick({ criterionIds: true, question: true, expected: true, context: true, author: true });
+export type AskInput = z.input<typeof AskInput>;
+
+export const AnswerInput = z.object({
+  text: z.string().min(1),
+  sources: z.array(z.string()).optional(),
+  respondent: z.string().optional(),
+  by: Actor.refine((a) => a.origin === 'human', 'Seul un humain enregistre une réponse du commanditaire'),
+});
+export type AnswerInput = z.input<typeof AnswerInput>;
 
 export const ReviewInput = z.object({
   decision: z.enum(['validated', 'rejected']),

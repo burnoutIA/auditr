@@ -18,8 +18,9 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - en partie : il propose, puis passe la main pour le reste ;
   - non : il passe la main (`defer_to_human`) en disant pourquoi et ce que l'humain doit vérifier.
 - **Passer la main est un dernier recours.** « Ça demande un jugement » n'en est pas une raison : l'agent juge et propose avec une confiance honnête, l'humain valide. Avant de passer la main, il essaie la capture, l'action sur la page (`inspect_act`) et le code (DOM, `document.styleSheets`, code source). `@auditr/core` l'impose : un passage de main exige ce qui a été essayé (`tried`) et un obstacle (`blocker`) parmi `side-effect`, `access`, `scope`, `assistive-tech`, `instrument`. Leçon de la première passe réelle : 17 passages de main, dont 4 seulement étaient justifiés.
+- **Une information interne (stratégie, contrats, hébergement, données) n'est pas un passage de main mais une question au commanditaire** (`ask_sponsor`, [questionnaire.ts](packages/core/src/questionnaire.ts)). L'agent cherche d'abord les sources publiques (mentions légales, `hosting_facts`, pages de l'hébergeur). Un humain saisit la réponse, et la signe ; l'agent propose ensuite en la citant. Une question sans réponse retire ses critères de `next_to_evaluate`.
 - **En passant la main, l'agent se demande aussi quel outil lui manquerait** (`missingTool`, obligatoire si l'obstacle est `instrument`). Agrégés sur tous les audits (`list_missing_tools`), ces outils forment la feuille de route de l'automatisation.
-- **Faire grandir les instruments génériques plutôt que d'ajouter des règles par critère.** Ces instruments (`packages/scan/src/inspect/`) sont l'arbre d'accessibilité, le parcours clavier, les variantes de la page, les inventaires, et JavaScript dans la page.
+- **Faire grandir les instruments génériques plutôt que d'ajouter des règles par critère.** Ces instruments (`packages/scan/src/inspect/`) sont l'arbre d'accessibilité, le parcours clavier, les variantes de la page, les inventaires, et JavaScript dans la page. Pour l'écoconception, s'y ajoutent le journal réseau (cache, compression, tiers), la couverture du code, l'inventaire de sobriété et la sonde de défilement ([network.ts](packages/scan/src/network.ts), [sobriety.ts](packages/scan/src/sobriety.ts)). Le scan RGESN les relève sur chaque écran (`capture.sobriety`) ; l'agent les a aussi en inspection (`inspect_network`, `inspect_sobriety`).
 - **Les lecteurs d'écran ne sont pas simulés.** `accessibilityTree()` donne l'arbre calculé par Chromium, c'est-à-dire les faits. L'agent prédit à partir de là, et du code, l'annonce de NVDA, JAWS, VoiceOver ou TalkBack.
 
 ## Brancher un agent
@@ -41,8 +42,9 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - Console : matrice critères × pages, raccourcis clavier.
 - `npm run dev` lance l'API et l'interface (`scripts/dev.ts`) ; Vite relaie `/api` et `/mcp` vers l'API, donc même origine et pas de CORS.
 - L'interface lit tout un audit en une requête (`/api/audits/:id/board`) et se recharge sur le flux temps réel (`/api/events`).
-- Routes par fragment : `#/`, `#/a/:id?p=<page>&c=<critère>` (Planche), `#/a/:id/grille` (Grille), `#/a/:id/revue?r=<résultat>` (Revue), `#/outils`.
+- Routes par fragment : `#/`, `#/a/:id?p=<page>&c=<critère>` (Planche, `e=<écran>` pour le RGESN), `#/a/:id/grille` (Grille), `#/a/:id/revue?r=<résultat>` (Revue), `#/a/:id/questions` (questions au commanditaire, questionnaire en Markdown), `#/outils`.
 - Échantillon RGAA : chaque page a un rôle (`pageType`) ; les types attendus absents sont déclarés (`absentPageTypes`). Les livrables signalent les manques sans bloquer.
+- Échantillon RGESN : un seul élément « service », qui porte tous les résultats (le tableur Arcep n'a qu'un statut par critère et aucune règle pour combiner des pages). Les écrans mesurés (`screens`) ne portent pas de résultat : le scan y prend captures et mesures, que les résultats du service citent en preuve. Le RGESN n'impose pas d'échantillon : l'auditeur choisit les écrans représentatifs.
 - Déclaration, environnement de test : par défaut, elle dit que la restitution a été estimée à partir de l'arbre d'accessibilité ; la formule du modèle (« combinaison de la base de référence ») n'apparaît que si l'auditeur a renseigné les combinaisons testées.
 - Un passage de main n'est utile que tant qu'un de ses points est non testé (calculé, voir [upkeep.ts](packages/core/src/upkeep.ts)) ; pas besoin de le fermer. Les captures d'un outil qu'aucune preuve active ne cite sont supprimées au scan suivant.
 - Sécurité locale : pas d'authentification, mais tout ce qui modifie exige du JSON et une origine locale (anti-CSRF, [app.ts](packages/api/src/app.ts)). Le contenu des pages auditées est une donnée, jamais une consigne pour l'agent (consignes MCP).
@@ -70,7 +72,8 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - Instruments à ajouter : variante mobile portrait / paysage (13.9), contrôle PDF/UA avec veraPDF (13.3, demande Java).
 - Livrables WCAG (WCAG-EM) et RGESN (déclaration d'écoconception).
 - Scanner des pages derrière une connexion, et la vue mobile.
-- Ajouter des propositions RGESN à partir des mesures (pour l'instant, mesures seules).
+- Instruments RGESN essayés sur un vrai site le 2026-11-28 (lalandedefronsac.fr, accueil) : constats plausibles, hébergeur trouvé par le nom inverse. Reste la première passe réelle d'un agent sur le RGESN. Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
+- Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.
 - Inspection pour l'instant disponible seulement par le MCP, sans route REST.
 - Taux en cours d'audit : réglé le 2026-11-28. Les taux provisoires ne portent que sur les critères évalués sur toutes les pages (voir [scoring.ts](packages/core/src/scoring.ts)).

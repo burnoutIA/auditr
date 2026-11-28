@@ -220,7 +220,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
         auditId: z.string(),
         name: z.string(),
         url: z.string().optional(),
-        pageType: PageType.optional().describe('Rôle de la page dans l’échantillon RGAA (home, contact, legal, accessibility, sitemap, help, login, search, representative, process)'),
+        pageType: PageType.optional().describe('Rôle de la page dans l’échantillon RGAA (home, contact, legal, accessibility, sitemap, help, login, search, representative, process, random = tirée au hasard)'),
         platform: z.enum(['ios', 'android', 'web']).optional(),
         description: z.string().optional(),
       },
@@ -433,7 +433,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     {
       title: 'Livrables d’un audit finalisé',
       description:
-        "Rapport de restitution et déclaration, en Markdown : pour le RGAA et le RAAM, taux, quick wins, non-conformités et déclaration d'accessibilité (modèle DINUM) ; pour le RGESN, score par thématique, actions et déclaration d'écoconception (modèle Arcep). Seulement pour un audit finalisé : plus aucun point non testé ni proposition en attente ; sinon, l'erreur dit ce qui manque. Lecture seule.",
+        "Rapport de restitution et déclaration, en Markdown : pour le RGAA et le RAAM, taux, quick wins, non-conformités et déclaration d'accessibilité (modèle DINUM) ; pour le RGESN, score par thématique, actions et déclaration d'écoconception (modèle Arcep) ; pour le WCAG, rapport WCAG-EM et évaluation au format de l'outil WCAG-EM Report Tool du W3C (JSON-LD, résultats EARL). Seulement pour un audit finalisé : plus aucun point non testé ni proposition en attente ; sinon, l'erreur dit ce qui manque. Lecture seule.",
       inputSchema: { auditId: z.string() },
     },
     ({ auditId }) => run(() => service.getDeliverables(auditId)),

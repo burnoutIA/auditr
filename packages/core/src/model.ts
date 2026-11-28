@@ -65,6 +65,8 @@ export const PageType = z.enum([
   'search',
   'representative',
   'process',
+  /** Tirée au hasard (RGAA : au moins 10 % de l'échantillon ; WCAG-EM : échantillon aléatoire, étape 3.e). */
+  'random',
 ]);
 export type PageType = z.infer<typeof PageType>;
 
@@ -398,6 +400,13 @@ export const DeclarationInfo = z.object({
   targetDate: z.string().optional(),
   /** RGESN : rythme des revues et audits (« 12 mois »). */
   reviewEvery: z.string().optional(),
+  /** WCAG-EM 1.a : périmètre évalué (ce qui est inclus ou exclu du site). */
+  scopeDescription: z.string().optional(),
+  /** WCAG-EM 2.b et 2.c : fonctionnalités essentielles, variété des types de pages. */
+  essentialFunctionality: z.string().optional(),
+  pageTypeVariety: z.string().optional(),
+  /** WCAG-EM 5 : synthèse de l'évaluation, rédigée par l'auditeur. */
+  summary: z.string().optional(),
   /** Date d'établissement (AAAA-MM-JJ). Par défaut, la date du dernier résultat. */
   establishedOn: z.string().optional(),
   updatedOn: z.string().optional(),

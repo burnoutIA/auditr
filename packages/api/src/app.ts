@@ -15,6 +15,7 @@ import {
   UpdateFindingInput,
   type AuditEvent,
   type AuditService,
+  type WcagDeliverables,
 } from '@auditr/core';
 import { getCrosswalk, linksFrom, linksTo, listReferentials } from '@auditr/referentiels';
 import { Hono, type Context } from 'hono';
@@ -200,12 +201,22 @@ export function createApp({ service, events, allowedHosts = [], scans = new Scan
       'content-disposition': `attachment; filename="declaration-ecoconception-${id}.xlsx"`,
     });
   });
+  app.get('/api/audits/:id/deliverables/evaluation-wcag-em.json', async (c) => {
+    const id = c.req.param('id');
+    const d = await service.getDeliverables(id);
+    if (d.scores.method !== 'wcag-em') throw new AuditError('invalid', 'L’évaluation WCAG-EM ne concerne que les audits WCAG');
+    return c.body(JSON.stringify((d as WcagDeliverables).evaluation, null, 2), 200, {
+      'content-type': 'application/ld+json; charset=utf-8',
+      'content-disposition': `attachment; filename="evaluation-wcag-em-${id}.json"`,
+    });
+  });
   app.get('/api/audits/:id/deliverables/:doc{(rapport|declaration)\\.md}', async (c) => {
     const id = c.req.param('id');
     const d = await service.getDeliverables(id);
     const doc = c.req.param('doc').replace(/\.md$/, '');
+    if (!('declaration' in d) && doc === 'declaration') throw new AuditError('not_found', 'Pas de déclaration pour un audit WCAG : WCAG-EM produit un rapport et, si le site est conforme, une déclaration d’évaluation incluse dans le rapport');
     const declarationName = d.scores.method === 'rgesn' ? 'declaration-ecoconception' : 'declaration-accessibilite';
-    return c.body(doc === 'rapport' ? d.report : d.declaration, 200, {
+    return c.body(doc === 'rapport' || !('declaration' in d) ? d.report : d.declaration, 200, {
       'content-type': 'text/markdown; charset=utf-8',
       'content-disposition': `attachment; filename="${doc === 'rapport' ? 'rapport-audit' : declarationName}-${id}.md"`,
     });

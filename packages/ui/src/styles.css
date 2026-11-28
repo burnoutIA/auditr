@@ -2183,3 +2183,10 @@ a.queue-item {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Case à cocher avec son libellé, dans un formulaire. */
+label.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

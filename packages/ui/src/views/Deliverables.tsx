@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type BoardView, type DeclarationInfo, type Deliverables, type RgesnDeliverables } from '../api.ts';
+import { api, type BoardView, type DeclarationInfo, type Deliverables, type RgesnDeliverables, type WcagDeliverables } from '../api.ts';
 import { Doc, plain } from '../components/Md.tsx';
 import { attempt } from '../components/common.tsx';
 import { href, percent, setParams, useRoute } from '../lib.ts';
@@ -10,7 +10,7 @@ type Tab = 'restitution' | 'declaration';
 export function DeliverablesView({ board }: { board: BoardView }) {
   const { params } = useRoute();
   const tab: Tab = params.get('doc') === 'declaration' ? 'declaration' : 'restitution';
-  const [d, setD] = useState<Deliverables | RgesnDeliverables | null>(null);
+  const [d, setD] = useState<Deliverables | RgesnDeliverables | WcagDeliverables | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,6 +25,7 @@ export function DeliverablesView({ board }: { board: BoardView }) {
   if (error) return <div className="loading">{error}</div>;
   if (!d) return <div className="loading">Préparation des livrables…</div>;
   if (d.scores.method === 'rgesn') return <RgesnView board={board} d={d as RgesnDeliverables} tab={tab} />;
+  if (d.scores.method === 'wcag-em') return <WcagView board={board} d={d as WcagDeliverables} tab={tab} />;
   const dc = d as Deliverables;
 
   return (
@@ -533,6 +534,127 @@ function RgesnView({ board, d, tab }: { board: BoardView; d: RgesnDeliverables; 
           intro="Le score, les statuts et textes des critères, les écrans mesurés et le plan d’avancement viennent de l’audit."
         />
       )}
+    </div>
+  );
+}
+
+// ── WCAG : méthode WCAG-EM et outil officiel du W3C ───────────────────────
+
+const WCAG_FIELDS: typeof FIELDS = [
+  {
+    title: '1. Périmètre',
+    fields: [
+      { key: 'service', label: 'Nom du site', hint: 'Par défaut, le nom de l’audit' },
+      { key: 'url', label: 'Adresse du site', type: 'url' },
+      { key: 'scopeDescription', label: 'Périmètre évalué', hint: 'Ce qui est inclus ou exclu (sous-domaines, espace connecté…)' },
+      { key: 'testEnvironment', label: 'Base de compatibilité avec les technologies d’assistance', hint: 'Une combinaison par ligne : Firefox 128 et NVDA 2024.4…', list: true },
+    ],
+  },
+  {
+    title: '2. Exploration',
+    fields: [
+      { key: 'essentialFunctionality', label: 'Fonctionnalités essentielles', hint: 'Ex. prendre rendez-vous, payer la cantine' },
+      { key: 'pageTypeVariety', label: 'Variété des types de pages', hint: 'Ex. accueil, listes, fiches, formulaires' },
+      { key: 'technologies', label: 'Technologies sur lesquelles repose le site', hint: 'Une par ligne : HTML, CSS, JavaScript…', list: true },
+    ],
+  },
+  {
+    title: '5. Rapport',
+    fields: [
+      { key: 'organisation', label: 'Commanditaire' },
+      { key: 'auditor', label: 'Évaluateur', hint: 'Interne, ou nom du prestataire' },
+      { key: 'establishedOn', label: 'Date de l’évaluation', hint: 'Par défaut, date du dernier résultat', type: 'date' },
+      { key: 'summary', label: 'Synthèse', hint: 'Quelques phrases pour le commanditaire' },
+      { key: 'extraTools', label: 'Autres outils', hint: 'En plus de ceux que l’audit connaît déjà', list: true },
+    ],
+  },
+];
+
+function WcagView({ board, d, tab }: { board: BoardView; d: WcagDeliverables; tab: Tab }) {
+  const s = d.scores;
+  const c = s.counts;
+  const n = (o: string) => d.lines.filter((l) => l.outcome === o).length;
+  return (
+    <div className="deliver">
+      <div className="deliver-bar no-print">
+        <nav className="seg" aria-label="Livrable">
+          <button type="button" aria-pressed={tab === 'restitution'} onClick={() => setParams({ doc: undefined })}>
+            Rapport
+          </button>
+          <button type="button" aria-pressed={tab === 'declaration'} onClick={() => setParams({ doc: 'declaration' })}>
+            Informations WCAG-EM
+          </button>
+        </nav>
+        <span className="spacer" />
+        <a
+          className="btn"
+          href={api.wcagEmUrl(board.audit.id)}
+          download
+          title="À ouvrir dans le WCAG-EM Report Tool du W3C (« Ouvrir une évaluation ») pour relire, compléter et publier le rapport"
+        >
+          Évaluation pour l’outil du W3C (JSON)
+        </a>
+        <a className="btn" href={api.deliverableUrl(board.audit.id, 'rapport')} download>
+          Télécharger (Markdown)
+        </a>
+        <button type="button" className="btn primary" onClick={() => window.print()}>
+          Imprimer ou PDF
+        </button>
+      </div>
+      {tab === 'restitution' ? (
+        <div className="deliver-inner">
+          <WcagWarnings board={board} d={d} />
+          <div className="tiles-row no-print">
+            <Tile
+              label={`Conformité ${s.targetLevel}`}
+              value={s.conformant ? 'Conforme' : 'Non conforme'}
+              sub={s.conformant ? 'sur l’échantillon évalué' : `${s.failing.length} critère${s.failing.length > 1 ? 's' : ''} en défaut`}
+            />
+            <Tile label="Critères de succès" value={`${n('passed')} satisfaits`} sub={`${c.fail} non satisfaits · ${c.partial} indéterminés · ${c.inapplicable} NA`} />
+            <Tile label="Échantillon" value={`${d.structuredSample.length + d.randomSample.length} pages`} sub={`${d.structuredSample.length} structurées · ${d.randomSample.length} au hasard`} />
+          </div>
+          <p className="muted no-print" style={{ margin: '0 0 16px' }}>
+            Le fichier JSON s’ouvre dans le{' '}
+            <a className="u" href="https://www.w3.org/WAI/eval/report-tool/" target="_blank" rel="noreferrer">
+              WCAG-EM Report Tool du W3C
+            </a>{' '}
+            (« Ouvrir une évaluation ») : périmètre, échantillon et résultats par page y sont repris pour relecture et publication.
+          </p>
+          <h2 className="deliver-h no-print">Rapport complet</h2>
+          <div className="paper">
+            <Doc text={d.report} />
+          </div>
+        </div>
+      ) : (
+        <Declaration
+          board={board}
+          text={d.report}
+          fields={WCAG_FIELDS}
+          intro="Les résultats, l’échantillon et les outils viennent de l’audit ; WCAG-EM demande aussi le périmètre, l’exploration du site et qui a commandé et mené l’évaluation."
+        />
+      )}
+    </div>
+  );
+}
+
+/** WCAG-EM demande un échantillon aléatoire (étape 3.e) : proposer d'en désigner un parmi les pages. */
+function WcagWarnings({ board, d }: { board: BoardView; d: WcagDeliverables }) {
+  if (d.randomSample.length || board.audit.sample.length < 2) return null;
+  const mark = (sampleId: string) => attempt(() => api.updateSample(board.audit.id, sampleId, { pageType: 'random' }), 'Page rangée dans l’échantillon aléatoire');
+  return (
+    <div className="warnings no-print">
+      <div className="warning" role="note">
+        <b>Aucune page tirée au hasard.</b> WCAG-EM demande un échantillon aléatoire, à comparer à l’échantillon structuré. Si une des pages auditées a été tirée au hasard,
+        indique-la :{' '}
+        <select aria-label="Page de l’échantillon tirée au hasard" value="" onChange={(e) => e.target.value && mark(e.target.value)}>
+          <option value="">c’est la page…</option>
+          {board.audit.sample.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 }

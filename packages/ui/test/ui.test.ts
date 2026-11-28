@@ -324,6 +324,43 @@ describe('interface', () => {
     expect([...errors, ...dark.errors]).toEqual([]);
   });
 
+  it('livrables WCAG : rapport WCAG-EM et évaluation pour l’outil du W3C, sans défaut d’accessibilité', async () => {
+    const audit = await service.createAudit({
+      name: 'Site WCAG',
+      referential: 'wcag',
+      targetLevel: 'AA',
+      sample: [
+        { name: 'Accueil', url: 'https://example.org/' },
+        { name: 'Article', url: 'https://example.org/a' },
+      ],
+    });
+    const crit = getReferential('wcag').criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
+    await service.recordResults(
+      audit.id,
+      audit.sample.flatMap((s) => crit.map((c) => ({ criterionId: c.id, sampleId: s.id, status: c.id === '1.4.3' ? 'failed' : 'passed', author: alice }))),
+    );
+    const { page, errors } = await open(`/#/a/${audit.id}/livrables`);
+    await page.getByRole('heading', { name: 'Rapport complet' }).waitFor();
+    expect(await page.locator('.paper').innerText()).toContain('Le site n’est pas conforme au niveau AA');
+    expect(await page.getByRole('link', { name: 'Évaluation pour l’outil du W3C (JSON)' }).getAttribute('href')).toContain('evaluation-wcag-em.json');
+    expect(await axe(page)).toEqual([]);
+
+    // Aucune page tirée au hasard : on en désigne une.
+    await page.getByLabel('Page de l’échantillon tirée au hasard').selectOption({ label: 'Article' });
+    await expect.poll(async () => (await service.getAudit(audit.id)).sample[1]!.pageType).toBe('random');
+
+    await page.getByRole('button', { name: 'Informations WCAG-EM' }).click();
+    await page.getByLabel('Périmètre évalué').fill('Tout example.org');
+    await page.getByRole('button', { name: /Enregistrer/ }).click();
+    await expect.poll(() => page.locator('.paper').innerText()).toContain('Périmètre : Tout example.org');
+    expect(await axe(page)).toEqual([]);
+
+    const dark = await open(`/#/a/${audit.id}/livrables`, 'Alice', 'dark');
+    await dark.page.getByRole('heading', { name: 'Rapport complet' }).waitFor();
+    expect(await axe(dark.page)).toEqual([]);
+    expect([...errors, ...dark.errors]).toEqual([]);
+  });
+
   it('retire une page de l’échantillon après confirmation', async () => {
     const audit = await service.createAudit({
       name: 'Mairie',

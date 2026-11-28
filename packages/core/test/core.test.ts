@@ -903,3 +903,78 @@ describe('revue et entretien', () => {
     expect(d.conformity).toBe('totale');
   });
 });
+
+describe('livrables WCAG (WCAG-EM)', () => {
+  /** Audit WCAG AA finalisé : 1.1.1 non satisfait sur l'accueil (proposé par l'IA, validé), le reste satisfait. */
+  async function finishedWcag() {
+    const ref = getReferential('wcag');
+    const audit = await service.createAudit({
+      name: 'Site de la mairie',
+      referential: 'wcag',
+      targetLevel: 'AA',
+      sample: [
+        { name: 'Accueil', url: 'https://example.org/' },
+        { name: 'Contact', url: 'https://example.org/contact' },
+        { name: 'Actualité du 3 mars', url: 'https://example.org/actu/3', pageType: 'random' },
+      ],
+    });
+    await service.updateAudit(audit.id, {
+      declaration: { service: 'Site de la mairie', organisation: 'Mairie', auditor: 'Alice', technologies: ['HTML', 'CSS', 'JavaScript'], testEnvironment: ['Firefox et NVDA'], extraTools: [], derogations: [], exemptions: [] },
+    });
+    const ids = audit.sample.map((s) => s.id);
+    const criteria = ref.criteria.filter((c) => !c.obsolete && c.level !== 'AAA');
+    await service.recordResults(
+      audit.id,
+      ids.flatMap((sampleId, i) =>
+        criteria
+          .filter((c) => !(i === 0 && c.id === '1.1.1'))
+          .map((c) => ({ criterionId: c.id, sampleId, status: c.id === '1.2.1' ? 'inapplicable' : 'passed', author: alice })),
+      ),
+    );
+    const [p] = await service.recordResults(audit.id, [{ criterionId: '1.1.1', sampleId: ids[0]!, status: 'failed', author: claude, comment: 'Logo sans alternative.' }]);
+    await service.reviewResult(audit.id, p!.id, { decision: 'validated', by: alice });
+    await service.addFinding(audit.id, {
+      title: 'Logo sans alternative',
+      description: 'Le logo-lien de l’en-tête n’a pas de texte.',
+      impact: 'Le lien est annoncé sans nom.',
+      recommendation: 'Ajouter alt="Accueil — Mairie".',
+      severity: 'major',
+      criterionIds: ['1.1.1'],
+      sampleIds: [ids[0]!],
+      author: alice,
+    });
+    return { audit, ids };
+  }
+
+  it('produit le rapport et l’évaluation au format de l’outil du W3C', async () => {
+    const { audit } = await finishedWcag();
+    const d = (await service.getDeliverables(audit.id)) as unknown as import('../src/index.ts').WcagDeliverables;
+    expect(d.method).toBe('wcag-em');
+    expect(d.scores.conformant).toBe(false);
+    expect(d.randomSample).toEqual([{ name: 'Actualité du 3 mars', url: 'https://example.org/actu/3' }]);
+    expect(d.lines.find((l) => l.id === '1.1.1')).toMatchObject({ anchor: 'non-text-content', outcome: 'failed' });
+    expect(d.missing).toEqual(['Périmètre évalué (1.a)', 'Fonctionnalités essentielles (2.b)', 'Variété des types de pages (2.c)']);
+    expect(d.report).toContain('Le site n’est pas conforme au niveau AA : 1 critère de succès');
+    expect(d.report).toContain('Recommandation : Ajouter alt="Accueil — Mairie".');
+    expect(d.report).not.toContain('Déclaration d’évaluation');
+
+    const ev = d.evaluation as any;
+    expect(ev.defineScope).toMatchObject({ wcagVersion: '2.2', conformanceTarget: 'AA', accessibilitySupportBaseline: 'Firefox et NVDA' });
+    expect(ev.selectSample.structuredSample.map((s: any) => s.title)).toEqual(['Accueil', 'Contact']);
+    expect(ev.selectSample.randomSample[0]).toMatchObject({ id: 'https://example.org/actu/3', type: ['TestSubject', 'Webpage'] });
+    const of = (title: string, test: string) => ev.auditSample.find((a: any) => a.subject.title === title && a.test.id === test);
+    expect(of('Site de la mairie', 'WCAG22:non-text-content').result).toMatchObject({ outcome: { id: 'earl:failed' }, description: expect.stringContaining('Page concernée : Accueil.') });
+    expect(of('Accueil', 'WCAG22:non-text-content')).toMatchObject({ mode: 'earl:semiAuto', result: { description: 'Logo sans alternative.' } });
+    expect(of('Contact', 'WCAG22:audio-only-and-video-only-prerecorded').result.outcome.id).toBe('earl:inapplicable');
+    // Niveau AA : 55 critères (4.1.1 obsolète exclu), un résultat pour le site et un par page.
+    expect(ev.auditSample).toHaveLength(55 * 4);
+  });
+
+  it('ajoute la déclaration d’évaluation quand le site est conforme', async () => {
+    const { audit, ids } = await finishedWcag();
+    await service.recordResults(audit.id, [{ criterionId: '1.1.1', sampleId: ids[0]!, status: 'passed', author: alice, comment: 'Corrigé.' }]);
+    const d = (await service.getDeliverables(audit.id)) as unknown as import('../src/index.ts').WcagDeliverables;
+    expect(d.scores.conformant).toBe(true);
+    expect(d.report).toContain('## Déclaration d’évaluation (WCAG-EM 5.c)');
+  });
+});

@@ -326,7 +326,14 @@ function Strip({ board, sampleId }: { board: BoardView; sampleId?: string }) {
                 ))}
                 <option value="representative">Page représentative</option>
                 <option value="process">Étape d’un processus</option>
+                <option value="random">Page tirée au hasard</option>
               </select>
+            </label>
+          )}
+          {board.referential.id === 'wcag' && (
+            <label className="check">
+              <input type="checkbox" checked={pageType === 'random'} onChange={(e) => setPageType(e.target.checked ? 'random' : '')} />
+              <span>Page tirée au hasard (échantillon aléatoire de WCAG-EM)</span>
             </label>
           )}
           <div className="dialog-actions">

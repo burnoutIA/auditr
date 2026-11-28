@@ -18,11 +18,12 @@ import type {
   SampleItem,
   Question,
   RgesnDeliverables,
+  WcagDeliverables,
   Screen,
   Sobriety,
 } from '@auditr/core';
 
-export type { RgesnDeliverables, Question, Screen, Sobriety, PageType, DeclarationInfo, Deliverables, CriterionView, Audit, AuditSummary, BoardCriterion, BoardView, Capture, Evidence, Finding, Handoff, Result, SampleItem };
+export type { RgesnDeliverables, WcagDeliverables, Question, Screen, Sobriety, PageType, DeclarationInfo, Deliverables, CriterionView, Audit, AuditSummary, BoardCriterion, BoardView, Capture, Evidence, Finding, Handoff, Result, SampleItem };
 export type StatusKind = 'pass' | 'fail' | 'partial' | 'inapplicable' | 'untested';
 export type Status = BoardView['referential']['statuses'][number];
 
@@ -100,7 +101,8 @@ export const api = {
     f: { title: string; description: string; impact: string; recommendation: string; severity?: 'blocking' | 'major' | 'minor'; criterionIds: string[]; sampleIds: string[]; author: Human },
   ) => call<Finding>('POST', `/api/audits/${id}/findings`, f),
   counterAudit: (id: string) => call<Audit>('POST', `/api/audits/${id}/counter-audit`, {}),
-  deliverables: (id: string) => call<Deliverables | RgesnDeliverables>('GET', `/api/audits/${id}/deliverables`),
+  deliverables: (id: string) => call<Deliverables | RgesnDeliverables | WcagDeliverables>('GET', `/api/audits/${id}/deliverables`),
+  wcagEmUrl: (id: string) => `/api/audits/${id}/deliverables/evaluation-wcag-em.json`,
   deliverableUrl: (id: string, doc: 'rapport' | 'declaration') => `/api/audits/${id}/deliverables/${doc}.md`,
   saveDeclaration: (id: string, declaration: DeclarationInfo) => call<Audit>('PATCH', `/api/audits/${id}`, { declaration }),
   board: (id: string) => call<BoardView>('GET', `/api/audits/${id}/board`),

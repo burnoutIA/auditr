@@ -29,6 +29,7 @@ import { buildDeliverables, readiness, type Deliverables, type PreviousRun, type
 import { fillRgaaGrid, GRID_PAGES } from './grille.ts';
 import { questionnaireMarkdown } from './questionnaire.ts';
 import { buildRgesnDeliverables, fillRgesnTool, RGESN_TOOL_FILE, type RgesnDeliverables } from './rgesn-declaration.ts';
+import { buildWcagDeliverables, type WcagDeliverables } from './wcag-report.ts';
 import type { AuditStore } from './store.ts';
 
 export class AuditError extends Error {
@@ -238,16 +239,14 @@ export class AuditService {
    * Livrables (rapport de restitution, déclaration d'accessibilité), seulement
    * pour un audit finalisé : plus de point non testé, plus de proposition en attente.
    */
-  async getDeliverables(auditId: string): Promise<Deliverables | RgesnDeliverables> {
+  async getDeliverables(auditId: string): Promise<Deliverables | RgesnDeliverables | WcagDeliverables> {
     const audit = await this.getAudit(auditId);
     const ref = this.referentialOf(audit);
     const { evaluation, scores } = this.evaluation(audit);
     const ready = readiness(evaluation);
     if (!ready.ready) throw new AuditError('conflict', `L’audit n’est pas finalisé : ${ready.blockers.join(' ; ')}.`);
     if (scores.method === 'rgesn') return buildRgesnDeliverables(audit, ref, evaluation, scores, ready, await this.previousRgesn(audit));
-    if (scores.method !== 'rgaa' && scores.method !== 'raam') {
-      throw new AuditError('invalid', `Les livrables sont disponibles pour le RGAA, le RAAM et le RGESN ; ${ref.shortName} n’est pas encore pris en charge.`);
-    }
+    if (scores.method === 'wcag-em') return buildWcagDeliverables(audit, ref, evaluation, scores, ready);
     // Contre-audit : statuts de l'audit d'origine, s'il existe encore et porte sur la même version.
     let previous: PreviousRun | undefined;
     if (audit.previous) {

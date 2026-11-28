@@ -133,7 +133,9 @@ export class FormSandbox {
       if (respond === 'network-error') return await route.abort('failed');
       const status = respond === 'success' ? 200 : 500;
       if (entry.navigation) return await route.fulfill({ status, contentType: 'text/html; charset=utf-8', body: respond === 'success' ? STUB_PAGE : STUB_PAGE.replace('Envoi simulé par auditr', 'Erreur serveur simulée par auditr') });
-      await route.fulfill({ status, contentType: 'application/json', body: body ?? (respond === 'success' ? '{}' : '{"error":"Erreur simulée par auditr"}') });
+      // Un corps qui commence par « < » est du HTML (certains formulaires, comme Divi, attendent une page en réponse).
+      const html = body?.trimStart().startsWith('<');
+      await route.fulfill({ status, contentType: html ? 'text/html; charset=utf-8' : 'application/json', body: body ?? (respond === 'success' ? '{}' : '{"error":"Erreur simulée par auditr"}') });
     } catch {
       // Page fermée ou requête annulée entre-temps.
     }

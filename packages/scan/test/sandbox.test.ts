@@ -134,6 +134,9 @@ describe('variantes orientation et appareil lent', () => {
     expect(report.onlyInLandscape.map((t: any) => t.text)).toContain('Tournez votre appareil');
     expect(report.orientationRules).toEqual(expect.arrayContaining([expect.objectContaining({ selector: 'main', hides: true })]));
     expect(screenshots).toHaveLength(2);
+    // Largeur lue dans l'en-tête PNG : les captures sont bien en mobile, pas en rendu bureau.
+    const width = (png: Uint8Array) => Buffer.from(png).readUInt32BE(16);
+    expect(screenshots.map(width)).toEqual([390, 844]);
     expect(s.page.viewportSize()).toEqual({ width: 1280, height: 800 });
   });
 

@@ -581,7 +581,9 @@ export class PageSession {
           ...(await this.lib<object>('overflow()')),
           visibleTextBlocks: t.length,
         };
-        screenshots.push(new Uint8Array(await this.page.screenshot({ type: 'png' })));
+        // Capture par CDP : page.screenshot réappliquerait la fenêtre de Playwright (rendu bureau).
+        const { data } = await this.cdp.send('Page.captureScreenshot', { format: 'png' });
+        screenshots.push(new Uint8Array(Buffer.from(data, 'base64')));
       }
     } finally {
       await this.cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => undefined);

@@ -674,7 +674,7 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
         respond: z.enum(['success', 'failure', 'network-error']).optional(),
         holdMs: z.number().int().min(0).max(15_000).optional(),
         allowGet: z.boolean().optional().describe('Laisser passer la navigation GET (formulaire de recherche)'),
-        responseBody: z.string().max(5_000).optional().describe('Corps JSON simulé pour une requête de script (sinon {})'),
+        responseBody: z.string().max(5_000).optional().describe('Corps simulé pour une requête de script : JSON (défaut {}), ou HTML s’il commence par « < », pour un formulaire qui attend une page'),
       },
     },
     ({ sessionId, ...o }) =>

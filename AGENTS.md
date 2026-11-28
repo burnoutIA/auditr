@@ -88,6 +88,12 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - beaucoup de critères exigent que la pratique figure « dans la déclaration d'écoconception » ; la déclaration étant le livrable de l'audit, l'agent valide une pratique établie en disant dans le commentaire ce que la déclaration devra reprendre. À confirmer par un auditeur ;
   - bac à sable de formulaire et processeur ralenti faits à la main pour 4.10, 7.3 et 2.2 : devenus `inspect_submit` et `inspect_variant slow-device`. Sur l'accueil, en appareil lent à froid, la page met 24 s à se charger (1,5 s normalement) ;
   - le protocole HTTP par ressource et IPv6 / TLS 1.3 par domaine manquaient : ajoutés (`protocols` dans l'inventaire, `contacted` dans `hosting_facts`).
+- Deuxième passe de test le 2026-11-28 (audit `test-passe-2-…`, 5 pages), ciblée sur les critères des nouveaux instruments :
+  - thème 11 sur 5 pages, plus 7.5, 12.2 et 13.9 : 95 propositions, aucun passage de main ;
+  - le bac à sable a établi champs sans nom accessible (labels en `display:none`), obligation non signalée, erreurs sans `aria-invalid` ni zone live, aucun état pendant l'envoi ;
+  - `compare_pages` a trouvé un 12.2 non conforme que la première passe n'avait pas vu : la page de résultats de recherche a un autre gabarit, sans le menu latéral ;
+  - défauts d'instrument trouvés et corrigés : captures de la variante `orientation` en rendu bureau (prises maintenant par CDP) ; réponse simulée en HTML possible (`responseBody` qui commence par `<`), car le formulaire Divi attend une page ;
+  - reste à faire : la passe complète des autres critères sur ces pages.
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.

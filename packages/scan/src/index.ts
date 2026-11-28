@@ -6,3 +6,4 @@ export * from './network.ts';
 export * from './sobriety.ts';
 export * from './inspect/session.ts';
 export * from './hosting.ts';
+export * from './inspect/sandbox.ts';

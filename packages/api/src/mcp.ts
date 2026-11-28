@@ -4,7 +4,7 @@ import { listReferentials } from '@auditr/referentiels';
 import { z } from 'zod';
 import type { ScanJobs } from './scans.ts';
 import type { InspectSessions } from './inspect.ts';
-import { COLLECTORS, hostProtocols, hostingFacts } from '@auditr/scan';
+import { COLLECTORS, VARIANTS, hostProtocols, hostingFacts, type Variant } from '@auditr/scan';
 import { criterionDetail, glossaryEntry, isReferentialId, searchCriteria } from './knowledge.ts';
 
 const RefId = z.enum(['rgaa', 'wcag', 'raam', 'rgesn']);
@@ -40,14 +40,15 @@ Avant de passer la main, épuise tes moyens
 - Regarde la page : inspect_screenshot (page ou élément) montre ce que voit l'utilisateur.
 - Agis sur la page : inspect_act survole, change une option, presse des touches (Échap, lettres seules), tabule pas à pas.
 - Lis le code : inspect_evaluate donne le DOM, document.styleSheets (règles CSS déclarées), et fetch(location.href) le code source, que tu peux valider. Avec un terminal, tu peux aussi télécharger la page et la passer à un validateur local.
-- Ne fais rien qui ait un effet réel hors de la page : ne soumets pas un vrai formulaire (envoi de message, commande, compte). C'est une bonne raison de passer la main pour la partie qui en dépend.
+- Ne fais rien qui ait un effet réel hors de la page : ne soumets jamais un formulaire autrement qu'avec inspect_submit (bac à sable). Ce qui dépend de la vraie réponse du serveur reste une bonne raison de passer la main.
 - missingTool : seulement quand aucun de ces moyens ne permet le test (ex. suivre le focus dans un cadre d'une autre origine).
 
 Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angular, React…).
 - inspect_collect : inventaires (images avec vignettes, liens, formulaires, titres, structure, tableaux, cadres, langues, médias), chacun avec ce que le navigateur expose aux technologies d'assistance (ax).
 - inspect_accessibility_tree : l'arbre d'accessibilité calculé par le navigateur (rôles, noms, états), c'est-à-dire ce que reçoivent les lecteurs d'écran. À partir de lui et du code, prédis la restitution par NVDA, JAWS, VoiceOver et TalkBack, et signale les écarts connus entre lecteurs. Si la prédiction est incertaine, propose avec une confiance basse et dis ce qui l'est ; ne passe la main (blocker « assistive-tech ») que si le résultat dépend d'un comportement propre à un lecteur que l'arbre ne permet pas de prédire.
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
-- inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3). Utilise-les tous : axe ne couvre pas ces critères.
+- inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3), portrait et paysage (13.9). Utilise-les tous : axe ne couvre pas ces critères.
+- inspect_submit : soumet un formulaire dans un bac à sable, sans aucun envoi réel. Remplis les champs (inspect_act fill) avec des valeurs vides, fausses puis valides, et soumets : contrôle de saisie, messages d'erreur, leur restitution (zones live, aria-invalid, focus), indicateur d'attente (thème 11, 7.5). Ce n'est plus une raison de passer la main ; seuls les contrôles faits par le serveur le restent.
 - inspect_query, inspect_evaluate (JavaScript dans la page), inspect_act (cliquer, survoler, remplir…), inspect_screenshot.
 Les instruments montrent ce que la page expose ; c'est toi qui juges, et l'humain qui valide.
 
@@ -57,7 +58,7 @@ RGESN (écoconception)
 - Statuts : valide, en-cours (démarche engagée mais incomplète), non-valide, non-applicable (raison à l'appui : pas d'apprentissage automatique pour le thème 9, pas de blockchain pour 7.4, pas de vidéo pour 5.3 à 5.5…).
 1. Vérifie que les écrans couvrent les fonctionnalités principales (accueil, liste, fiche, formulaire, recherche, page avec média) ; sinon add_screen. Puis start_scan : chaque capture porte les mesures (metrics) et l'inventaire de sobriété (get_capture → sobriety : tiers, cache, compression, code inutilisé, images, polices, médias, capteurs, défilement).
 2. Critères mesurables (thèmes 4, 5, 6 et une partie du 2) : juge à partir des inventaires de tous les écrans, en citant leurs captures. Quand le critère exige un engagement que la page ne montre pas (6.1 : un budget de poids et de requêtes défini), propose sur ce que les mesures établissent et demande le reste au commanditaire.
-   Agis sur la page quand l'inventaire ne suffit pas : inspect_network avant et après une saisie (4.9), inspect_collect forms (4.10, 4.11), inspect_variant reflow-320 (2.5), inspect_sobriety après une action.
+   Agis sur la page quand l'inventaire ne suffit pas : inspect_network avant et après une saisie (4.9), inspect_collect forms et inspect_submit (4.10 : contrôle avant envoi ; 7.3 : indicateur pendant l'envoi), inspect_variant reflow-320 (2.5), inspect_variant slow-device (2.2 : appareil ancien), inspect_sobriety après une action.
 3. Critères d'organisation (stratégie, spécifications, architecture, backend, hébergement, algorithmie) : cherche d'abord les sources publiques. Déclaration d'écoconception existante, mentions légales (hébergeur), politique de confidentialité (1.6, 7.2), dépôt de code (1.8). hosting_facts donne DNS, noms inverses et en-têtes HTTP pour identifier hébergeur et CDN ; lis ensuite les engagements publiés par l'hébergeur (PUE, origine de l'électricité, chaleur) avec inspect_open.
 4. Ce qui reste, demande-le avec ask_sponsor : une question en langage simple, sans numéro de critère dans le texte, qui regroupe les critères qu'elle sert, avec la preuve attendue et ce que tu as déjà trouvé. Un manque d'information interne appelle une question, pas un passage de main.
 5. Quand une réponse arrive (get_audit_criterion → questions[].answer), propose en la citant (evidence kind « note », label « Réponse du commanditaire »). Une réponse sans document à l'appui : confiance plus basse, dis-le.
@@ -505,9 +506,13 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
         url: z.string().optional(),
         width: z.number().int().min(240).max(2560).optional(),
         height: z.number().int().min(240).max(2000).optional(),
+        sandbox: z
+          .boolean()
+          .optional()
+          .describe("Bac à sable dès l'ouverture : aucun envoi ne quitte le navigateur, service workers bloqués. À choisir pour tester un formulaire (inspect_submit)."),
       },
     },
-    ({ auditId, sampleId, screenId, url, width, height }) =>
+    ({ auditId, sampleId, screenId, url, width, height, sandbox }) =>
       run(async () => {
         let target = url;
         if (!target && auditId && screenId) {
@@ -520,7 +525,7 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
           target = audit.sample.find((s) => s.id === sampleId)?.url ?? notFound(`Élément sans URL ou introuvable : ${sampleId}`);
         }
         if (!target) throw new AuditError('invalid', 'Donne une url, ou auditId + sampleId, ou auditId + screenId');
-        return inspect.open(target, { auditId, sampleId, screenId, viewport: width && height ? { width, height } : undefined });
+        return inspect.open(target, { auditId, sampleId, screenId, viewport: width && height ? { width, height } : undefined, sandbox });
       }),
   );
 
@@ -597,13 +602,40 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
     {
       title: 'Page dans une condition d’usage',
       description:
-        "reflow-320 (320 px de large), zoom-200, text-spacing (espacements WCAG 1.4.12), no-css (feuilles de style désactivées, texte linéarisé). Renvoie ce qui casse et une capture ; la page est remise en état ensuite.",
-      inputSchema: { ...sid, variant: z.enum(['reflow-320', 'zoom-200', 'text-spacing', 'no-css']) },
+        "reflow-320 (320 px de large), zoom-200, text-spacing (espacements WCAG 1.4.12), no-css (feuilles de style désactivées, texte linéarisé), orientation (mobile en portrait puis en paysage : débordements, textes propres à une orientation, règles CSS d'orientation, verrouillages ; RGAA 13.9), slow-device (rechargement avec processeur ralenti, cpuRate, et réseau 4G lente, comparé à un rechargement normal : premier affichage, LCP, temps de blocage, tâches longues, capture à 3 s ; RGESN 2.2). Renvoie ce qui casse et des captures ; la page est remise en état ensuite (slow-device la recharge : refais les actions nécessaires).",
+      inputSchema: {
+        ...sid,
+        variant: z.enum(VARIANTS as [Variant, ...Variant[]]),
+        cpuRate: z.number().min(1).max(20).optional().describe('slow-device : ralentissement du processeur (4 par défaut)'),
+        network: z.enum(['slow-4g', 'none']).optional().describe('slow-device : réseau 4G lente (défaut) ou inchangé'),
+      },
     },
-    ({ sessionId, variant }) =>
+    ({ sessionId, variant, cpuRate, network }) =>
       guard(async () => {
-        const { report, screenshot } = await inspect.get(sessionId).session.variant(variant);
-        return { content: [...text(report).content, png(screenshot)] };
+        const { report, screenshots } = await inspect.get(sessionId).session.variant(variant, { cpuRate, network });
+        return { content: [...text(report).content, ...screenshots.filter((b) => b.length).map((b) => png(b))] };
+      }),
+  );
+
+  server.registerTool(
+    'inspect_submit',
+    {
+      title: 'Soumettre un formulaire dans le bac à sable',
+      description:
+        "Soumet un formulaire sans que rien ne parte : toute requête autre que GET (fetch, XHR, envoi classique, sendBeacon) est interceptée et reçoit une réponse simulée (respond : success, failure = erreur 500, network-error), les messages WebSocket sont retenus, la navigation GET aussi (sauf allowGet, pour une recherche). La requête est retenue holdMs (2 s par défaut) pour voir l'indicateur d'attente. Renvoie l'état avant, pendant et après : champs invalides et leurs messages (validationMessage = bulle native, aria-invalid, aria-describedby), textes apparus, zones live, focus, requêtes interceptées (champs envoyés), captures. Remplis d'abord les champs avec inspect_act fill (valeurs fausses ou de test). Le bac à sable reste actif jusqu'à la fermeture de la session ; les contrôles faits par le serveur ne sont pas testables ainsi.",
+      inputSchema: {
+        ...sid,
+        selector: z.string().describe("Bouton d'envoi (cliqué) ou formulaire (requestSubmit)"),
+        respond: z.enum(['success', 'failure', 'network-error']).optional(),
+        holdMs: z.number().int().min(0).max(15_000).optional(),
+        allowGet: z.boolean().optional().describe('Laisser passer la navigation GET (formulaire de recherche)'),
+        responseBody: z.string().max(5_000).optional().describe('Corps JSON simulé pour une requête de script (sinon {})'),
+      },
+    },
+    ({ sessionId, ...o }) =>
+      guard(async () => {
+        const { report, screenshots } = await inspect.get(sessionId).session.submit(o);
+        return { content: [...text(report).content, ...screenshots.map((b) => png(b))] };
       }),
   );
 

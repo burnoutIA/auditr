@@ -21,6 +21,10 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - **Une information interne (stratégie, contrats, hébergement, données) n'est pas un passage de main mais une question au commanditaire** (`ask_sponsor`, [questionnaire.ts](packages/core/src/questionnaire.ts)). L'agent cherche d'abord les sources publiques (mentions légales, `hosting_facts`, pages de l'hébergeur). Un humain saisit la réponse, et la signe ; l'agent propose ensuite en la citant. Une question sans réponse retire ses critères de `next_to_evaluate`.
 - **En passant la main, l'agent se demande aussi quel outil lui manquerait** (`missingTool`, obligatoire si l'obstacle est `instrument`). Agrégés sur tous les audits (`list_missing_tools`), ces outils forment la feuille de route de l'automatisation.
 - **Faire grandir les instruments génériques plutôt que d'ajouter des règles par critère.** Ces instruments (`packages/scan/src/inspect/`) sont l'arbre d'accessibilité, le parcours clavier, les variantes de la page, les inventaires, et JavaScript dans la page. Pour l'écoconception, s'y ajoutent le journal réseau (cache, compression, tiers), la couverture du code, l'inventaire de sobriété et la sonde de défilement ([network.ts](packages/scan/src/network.ts), [sobriety.ts](packages/scan/src/sobriety.ts)). Le scan RGESN les relève sur chaque écran (`capture.sobriety`) ; l'agent les a aussi en inspection (`inspect_network`, `inspect_sobriety`).
+- **Bac à sable des formulaires** ([sandbox.ts](packages/scan/src/inspect/sandbox.ts), `inspect_submit`). Une fois actif, toute requête autre que GET, HEAD ou OPTIONS est interceptée et reçoit une réponse simulée : succès, erreur 500 ou panne réseau. Les messages WebSocket sont retenus, et la navigation GET pendant l'envoi aussi, sauf pour une recherche. La requête peut être retenue un moment pour voir l'indicateur d'attente. Le bac à sable reste actif jusqu'à la fermeture de la session. `inspect_act` l'active d'office avant un clic ou Entrée qui soumettrait un formulaire. Un service worker échapperait à l'interception : l'instrument refuse alors, et il faut rouvrir avec `sandbox: true`, qui bloque les service workers. Les contrôles faits par le serveur restent hors de portée.
+- **Variantes `slow-device` et `orientation`** (`inspect_variant`).
+  - `slow-device` compare deux chargements à froid : processeur ralenti (×4 par défaut) avec 4G lente, puis chargement normal. Il relève premier affichage, LCP, temps de blocage et tâches longues, avec une capture à 3 s. Sert au RGESN 2.2.
+  - `orientation` émule un mobile en portrait puis en paysage. Il relève les débordements, les textes propres à une orientation, les règles CSS d'orientation et les appels à `screen.orientation.lock`. Sert au RGAA 13.9.
 - **Les lecteurs d'écran ne sont pas simulés.** `accessibilityTree()` donne l'arbre calculé par Chromium, c'est-à-dire les faits. L'agent prédit à partir de là, et du code, l'annonce de NVDA, JAWS, VoiceOver ou TalkBack.
 
 ## Brancher un agent
@@ -69,14 +73,12 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 
 - Première passe réelle faite le 2026-11-28 (lalandedefronsac.fr, page d'accueil) : 102 critères sur 106 couverts par une proposition. Reste à la faire sur plusieurs pages pour les critères qui les comparent (12.2).
 - Données sensibles (identifiants, e-mail de test) : un coffre hors du dépôt, et des outils MCP qui utilisent un secret par référence sans que l'agent en voie la valeur ; masquer ces champs sur les captures.
-- Bac à sable de formulaire : soumettre avec les envois réseau coupés par Playwright, pour tester contrôle de saisie et messages sans effet réel.
-- Instruments à ajouter : variante mobile portrait / paysage (13.9), contrôle PDF/UA avec veraPDF (13.3, demande Java).
+- Instruments à ajouter : contrôle PDF/UA avec veraPDF (13.3, demande Java) ; user agent mobile pour la variante `orientation` (les sites qui choisissent leur version mobile d'après lui ne sont pas couverts).
 - Livrables WCAG (WCAG-EM).
 - Scanner des pages derrière une connexion, et la vue mobile.
 - Première passe RGESN réelle faite le 2026-11-28 (lalandedefronsac.fr, 7 écrans) : 58 critères sur 78 proposés, 10 questions au commanditaire couvrant 19 critères, 1 seul passage de main (2.4, navigateurs anciens), 10 non-conformités. Leçons :
   - beaucoup de critères exigent que la pratique figure « dans la déclaration d'écoconception » ; la déclaration étant le livrable de l'audit, l'agent valide une pratique établie en disant dans le commentaire ce que la déclaration devra reprendre. À confirmer par un auditeur ;
-  - bac à sable de formulaire fait à la main (XHR, fetch et soumission neutralisés dans la page avec `inspect_evaluate`) pour 4.10 et 7.3 : à transformer en instrument ;
-  - processeur ralenti (CDP `Emulation.setCPUThrottlingRate`) fait dans un terminal pour 2.2 : à transformer en variante d'inspection ;
+  - bac à sable de formulaire et processeur ralenti faits à la main pour 4.10, 7.3 et 2.2 : devenus `inspect_submit` et `inspect_variant slow-device`. Sur l'accueil, en appareil lent à froid, la page met 24 s à se charger (1,5 s normalement) ;
   - le protocole HTTP par ressource et IPv6 / TLS 1.3 par domaine manquaient : ajoutés (`protocols` dans l'inventaire, `contacted` dans `hosting_facts`).
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.

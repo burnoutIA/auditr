@@ -28,7 +28,7 @@ export class InspectSessions {
     this.timer.unref();
   }
 
-  async open(url: string, meta: { auditId?: string; sampleId?: string; screenId?: string; viewport?: { width: number; height: number } } = {}) {
+  async open(url: string, meta: { auditId?: string; sampleId?: string; screenId?: string; viewport?: { width: number; height: number }; sandbox?: boolean } = {}) {
     const max = this.opts.max ?? 4;
     if (this.sessions.size >= max) {
       const oldest = [...this.sessions.values()].sort((a, b) => a.lastUsed - b.lastUsed)[0];
@@ -36,13 +36,13 @@ export class InspectSessions {
     }
     let session: PageSession;
     try {
-      session = await (this.opts.open ?? PageSession.open)(url, { viewport: meta.viewport });
+      session = await (this.opts.open ?? PageSession.open)(url, { viewport: meta.viewport, sandbox: meta.sandbox });
     } catch (e) {
       throw new AuditError('invalid', `Impossible d'ouvrir ${url} : ${e instanceof Error ? e.message.split('\n')[0] : e}`);
     }
     const entry: Entry = { id: `insp_${randomBytes(4).toString('hex')}`, session, auditId: meta.auditId, sampleId: meta.sampleId, screenId: meta.screenId, openedAt: new Date().toISOString(), lastUsed: Date.now() };
     this.sessions.set(entry.id, entry);
-    return { sessionId: entry.id, ...(await session.where()), viewport: session.viewport };
+    return { sessionId: entry.id, ...(await session.where()), viewport: session.viewport, sandbox: session.sandbox.enabled };
   }
 
   get(id: string): Entry {

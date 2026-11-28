@@ -5,6 +5,7 @@ import type { Sobriety } from '@auditr/core';
 import { HIDE_OVERLAYS, RESTORE_OVERLAYS, assertWebUrl } from '../scan.ts';
 import { NetworkLog, probeScroll, startCoverage, stopCoverage, summarizeNetwork, type NetworkSummary, type ResourceEntry } from '../network.ts';
 import { collectSobriety } from '../sobriety.ts';
+import { FormSandbox, type InterceptedRequest, type SandboxResponse } from './sandbox.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
 // tsx/esbuild (keepNames) insère `__name(...)` dans les fonctions passées au navigateur.
@@ -55,7 +56,41 @@ export interface KeyStep {
   jumpsBack?: boolean;
 }
 
-export type Variant = 'reflow-320' | 'zoom-200' | 'text-spacing' | 'no-css';
+export type Variant = 'reflow-320' | 'zoom-200' | 'text-spacing' | 'no-css' | 'slow-device' | 'orientation';
+export const VARIANTS: Variant[] = ['reflow-320', 'zoom-200', 'text-spacing', 'no-css', 'slow-device', 'orientation'];
+
+export interface VariantOptions {
+  /** slow-device : facteur de ralentissement du processeur (4 par défaut, comme un mobile d'entrée de gamme). */
+  cpuRate?: number;
+  /** slow-device : réseau 4G lent (150 ms, 1,6 Mbit/s) ou réseau inchangé. */
+  network?: 'slow-4g' | 'none';
+}
+
+/** Réseau « 4G lente » des outils de développement de Chromium. */
+const SLOW_4G = { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 };
+
+interface TextBlock {
+  selector: string;
+  text: string;
+  box?: Box;
+  live?: boolean;
+}
+
+/** Ce qui apparaît et disparaît entre deux relevés de textes (comparés par texte : un rendu change les sélecteurs). */
+function textDiff(before: TextBlock[], after: TextBlock[], max = 30) {
+  const count = (l: TextBlock[]) => l.reduce((m, b) => m.set(b.text, (m.get(b.text) ?? 0) + 1), new Map<string, number>());
+  const pick = (l: TextBlock[], other: Map<string, number>) => {
+    const seen = new Map<string, number>();
+    return l
+      .filter((b) => {
+        const n = (seen.get(b.text) ?? 0) + 1;
+        seen.set(b.text, n);
+        return n > (other.get(b.text) ?? 0);
+      })
+      .slice(0, max);
+  };
+  return { appeared: pick(after, count(before)), disappeared: pick(before, count(after)).map(({ selector, text }) => ({ selector, text })) };
+}
 
 /** Rôles sans intérêt pour la lecture : on remonte leurs enfants d'un cran. */
 const TRANSPARENT = new Set(['generic', 'none', 'presentation', 'InlineTextBox', 'LineBreak', 'LayoutTable', 'LayoutTableRow', 'LayoutTableCell']);
@@ -84,6 +119,10 @@ export async function closeSharedBrowser(): Promise<void> {
 export class PageSession {
   /** Tout ce que la page a reçu depuis l'ouverture de la session. */
   readonly network: NetworkLog;
+  /** Bac à sable des envois : actif dès l'ouverture (`sandbox`) ou au premier `submit`. */
+  readonly sandbox: FormSandbox;
+  /** WebSockets ouverts avant le bac à sable : leurs messages lui échappent. */
+  private sockets = new Set<string>();
 
   private constructor(
     readonly context: BrowserContext,
@@ -92,18 +131,30 @@ export class PageSession {
     readonly viewport: { width: number; height: number },
   ) {
     this.network = new NetworkLog(page);
+    this.sandbox = new FormSandbox(context, page);
+    page.on('websocket', (ws) => {
+      if (this.sandbox.enabled) return;
+      this.sockets.add(ws.url());
+      ws.on('close', () => this.sockets.delete(ws.url()));
+    });
   }
 
-  static async open(url: string, opts: { viewport?: { width: number; height: number }; timeoutMs?: number; browser?: Browser } = {}): Promise<PageSession> {
+  /**
+   * `sandbox` : bac à sable actif dès l'ouverture, service workers bloqués
+   * (leurs requêtes échapperaient à l'interception). À choisir pour tester
+   * un formulaire.
+   */
+  static async open(url: string, opts: { viewport?: { width: number; height: number }; timeoutMs?: number; browser?: Browser; sandbox?: boolean } = {}): Promise<PageSession> {
     assertWebUrl(url);
     const viewport = opts.viewport ?? { width: 1280, height: 800 };
     const b = opts.browser ?? (await browser());
-    const context = await b.newContext({ viewport, deviceScaleFactor: 1, locale: 'fr-FR' });
+    const context = await b.newContext({ viewport, deviceScaleFactor: 1, locale: 'fr-FR', serviceWorkers: opts.sandbox ? 'block' : 'allow' });
     await context.addInitScript({ content: NAME_SHIM });
     await context.addInitScript({ content: PAGE_LIB });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     const s = new PageSession(context, page, cdp, viewport);
+    if (opts.sandbox) await s.sandbox.enable();
     await s.network.watchProtocols();
     await startCoverage(page);
     await s.goto(url, opts.timeoutMs);
@@ -403,17 +454,20 @@ export class PageSession {
    * - `reflow-320` : 320 px de large (RGAA 10.11, WCAG 1.4.10) ;
    * - `zoom-200` : équivalent d'un zoom à 200 % (fenêtre deux fois plus étroite) ;
    * - `text-spacing` : espacements WCAG 1.4.12 (RGAA 10.12) ;
-   * - `no-css` : feuilles de style désactivées (RGAA 10.2, 10.3).
-   * La page est remise dans son état d'origine ensuite.
+   * - `no-css` : feuilles de style désactivées (RGAA 10.2, 10.3) ;
+   * - `slow-device` : rechargement avec processeur ralenti et réseau lent,
+   *   comparé à un rechargement normal (RGESN 2.2 : appareils anciens) ;
+   * - `orientation` : mobile en portrait puis en paysage (RGAA 13.9, WCAG 1.3.4).
+   * La page est remise dans son état d'origine ensuite (rechargée pour `slow-device`).
    */
-  async variant(v: Variant): Promise<{ report: unknown; screenshot: Uint8Array }> {
+  async variant(v: Variant, opts: VariantOptions = {}): Promise<{ report: unknown; screenshots: Uint8Array[] }> {
     const shot = async () => new Uint8Array(await this.page.screenshot({ type: 'png', fullPage: true, clip: { x: 0, y: 0, width: this.page.viewportSize()!.width, height: Math.min(6000, await this.page.evaluate('document.documentElement.scrollHeight') as number) } }));
     if (v === 'reflow-320' || v === 'zoom-200') {
       const size = v === 'reflow-320' ? { width: 320, height: 256 } : { width: Math.round(this.viewport.width / 2), height: Math.round(this.viewport.height / 2) };
       await this.page.setViewportSize(size);
       await this.page.waitForTimeout(400);
       try {
-        return { report: { viewport: size, ...(await this.lib<object>('overflow()')), clipped: await this.lib('clipped()') }, screenshot: await shot() };
+        return { report: { viewport: size, ...(await this.lib<object>('overflow()')), clipped: await this.lib('clipped()') }, screenshots: [await shot()] };
       } finally {
         await this.page.setViewportSize(this.viewport);
       }
@@ -424,7 +478,7 @@ export class PageSession {
       await this.page.waitForTimeout(200);
       try {
         const after = await this.lib<any[]>('clipped()');
-        return { report: { newlyClipped: after.filter((c) => !before.has(c.selector)), alreadyClipped: before.size }, screenshot: await shot() };
+        return { report: { newlyClipped: after.filter((c) => !before.has(c.selector)), alreadyClipped: before.size }, screenshots: [await shot()] };
       } finally {
         await this.lib('textSpacing(false)');
       }
@@ -434,12 +488,204 @@ export class PageSession {
       await this.page.waitForTimeout(200);
       try {
         const text = (await this.page.evaluate('document.body.innerText')) as string;
-        return { report: { linearText: text.replace(/\n{3,}/g, '\n\n').slice(0, 6000) }, screenshot: await shot() };
+        return { report: { linearText: text.replace(/\n{3,}/g, '\n\n').slice(0, 6000) }, screenshots: [await shot()] };
       } finally {
         await this.lib('stripCss(false)');
       }
     }
+    if (v === 'slow-device') return this.slowDevice(opts);
+    if (v === 'orientation') return this.orientation();
     throw new Error(`Variante inconnue : ${v}`);
+  }
+
+  /** Recharge la page dans les conditions données et relève les temps du chargement. */
+  private async loadUnder(cpuRate: number, slowNetwork: boolean, peekAtMs?: number) {
+    await this.cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
+    await this.cdp.send('Network.enable');
+    // Chargement à froid (première visite) : sans cela, le cache sert presque tout et masque le réseau lent.
+    await this.cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    if (slowNetwork) await this.cdp.send('Network.emulateNetworkConditions', SLOW_4G);
+    try {
+      const t0 = Date.now();
+      const loaded = this.page.reload({ waitUntil: 'load', timeout: 120_000 });
+      let peek: Uint8Array | undefined;
+      if (peekAtMs) {
+        await this.page.waitForTimeout(peekAtMs);
+        peek = new Uint8Array(await this.page.screenshot({ type: 'png', timeout: 30_000 }).catch(() => Buffer.alloc(0)));
+      }
+      await loaded;
+      const wallLoadMs = Date.now() - t0;
+      await this.page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+      // Laisse aux tâches longues de fin de chargement le temps d'être notées.
+      await this.page.waitForTimeout(1_000);
+      return { perf: { ...(await this.lib<Record<string, unknown>>('perf()')), wallLoadMs }, peek };
+    } finally {
+      await this.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      await this.cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+      if (slowNetwork) await this.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    }
+  }
+
+  private async slowDevice(opts: VariantOptions) {
+    const cpuRate = Math.min(20, Math.max(1, opts.cpuRate ?? 4));
+    const slowNetwork = (opts.network ?? 'slow-4g') === 'slow-4g';
+    const slow = await this.loadUnder(cpuRate, slowNetwork, 3_000);
+    // Le rechargement normal en dernier : la page reste dans son état habituel.
+    const normal = await this.loadUnder(1, false);
+    await this.settle();
+    const ratio = (k: string) => {
+      const a = Number((slow.perf as any)[k]);
+      const b = Number((normal.perf as any)[k]);
+      return a && b ? Math.round((a / b) * 10) / 10 : undefined;
+    };
+    return {
+      report: {
+        conditions: { cpuRate, network: slowNetwork ? 'slow-4g (150 ms, 1,6 Mbit/s)' : 'inchangé' },
+        slow: slow.perf,
+        normal: normal.perf,
+        slowdown: { fcp: ratio('fcpMs'), lcp: ratio('lcpMs'), load: ratio('loadMs') },
+        screenshots: ['appareil lent, 3 s après le début du chargement', 'chargement normal terminé'],
+        note: "Deux chargements à froid (cache désactivé, comme une première visite). Ralentissement simulé par Chromium : il approche un appareil ancien sans le remplacer (navigateur et système récents). Temps en ms depuis le début de la navigation ; blockingMs est le temps de blocage total (TBT).",
+      },
+      screenshots: [slow.peek ?? new Uint8Array(), await this.screenshot()],
+    };
+  }
+
+  private async orientation() {
+    const sides = [
+      { name: 'portrait', width: 390, height: 844, type: 'portraitPrimary', angle: 0 },
+      { name: 'paysage', width: 844, height: 390, type: 'landscapePrimary', angle: 90 },
+    ] as const;
+    const out: Record<string, unknown> = {};
+    const texts: TextBlock[][] = [];
+    const screenshots: Uint8Array[] = [];
+    try {
+      await this.cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      for (const o of sides) {
+        await this.cdp.send('Emulation.setDeviceMetricsOverride', {
+          width: o.width,
+          height: o.height,
+          deviceScaleFactor: 1,
+          mobile: true,
+          screenWidth: o.width,
+          screenHeight: o.height,
+          screenOrientation: { type: o.type, angle: o.angle },
+        });
+        await this.page.waitForTimeout(600);
+        const t = await this.lib<TextBlock[]>('textSnapshot()');
+        texts.push(t);
+        out[o.name] = {
+          viewport: [o.width, o.height],
+          matchesPortrait: await this.page.evaluate('matchMedia("(orientation: portrait)").matches'),
+          ...(await this.lib<object>('overflow()')),
+          visibleTextBlocks: t.length,
+        };
+        screenshots.push(new Uint8Array(await this.page.screenshot({ type: 'png' })));
+      }
+    } finally {
+      await this.cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => undefined);
+      await this.cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => undefined);
+      await this.page.setViewportSize(this.viewport);
+    }
+    const d = textDiff(texts[0], texts[1]);
+    return {
+      report: {
+        ...out,
+        onlyInPortrait: d.disappeared,
+        onlyInLandscape: d.appeared.map(({ selector, text }) => ({ selector, text })),
+        orientationRules: await this.lib('orientationRules()'),
+        lockCalls: (await this.lib<{ api: string; detail?: string }[]>('sensorCalls()')).filter((c) => c.api === 'screen.orientation.lock'),
+        screenshots: ['portrait (390 × 844)', 'paysage (844 × 390)'],
+        note: "Fenêtre mobile émulée (tactile, viewport mobile) sans changer le user agent : un site qui choisit sa version mobile d'après le user agent n'est pas couvert. Les textes propres à une orientation incluent ceux d'un menu replié ou déplié selon la largeur.",
+      },
+      screenshots,
+    };
+  }
+
+  // ── Bac à sable des formulaires ────────────────────────────────────────
+
+  /**
+   * Soumet un formulaire sans que rien ne parte : le bac à sable intercepte
+   * l'envoi et répond à la place du serveur (`respond`). Relève l'état avant,
+   * pendant (requête retenue `holdMs`, pour voir l'indicateur d'attente) et
+   * après : champs invalides et leurs messages, textes apparus, zones
+   * annoncées aux technologies d'assistance, focus, requêtes interceptées.
+   *
+   * `selector` : le bouton d'envoi (cliqué) ou le formulaire (`requestSubmit`).
+   */
+  async submit(opts: { selector: string; respond?: SandboxResponse; holdMs?: number; allowGet?: boolean; responseBody?: string }) {
+    const respond = opts.respond ?? 'success';
+    const holdMs = Math.min(15_000, Math.max(0, opts.holdMs ?? 2_000));
+    const before = await this.lib<any>(`formState(${JSON.stringify(opts.selector)})`);
+    if (!this.sandbox.enabled) {
+      if (before.serviceWorker) {
+        throw new Error("Un service worker contrôle la page : ses requêtes échapperaient au bac à sable. Rouvre la page avec inspect_open sandbox: true (service workers bloqués), puis remplis à nouveau le formulaire.");
+      }
+      await this.sandbox.enable();
+    }
+    const warnings: string[] = [];
+    if (this.sockets.size) warnings.push(`WebSocket ouvert avant le bac à sable (${[...this.sockets].join(', ')}) : ses messages ne sont pas retenus. Rouvre la page avec sandbox: true si le formulaire peut passer par là.`);
+
+    const textsBefore = await this.lib<TextBlock[]>('textSnapshot()');
+    const urlBefore = this.page.url();
+    const from = this.sandbox.intercepted.length;
+    this.sandbox.open({ hold: holdMs > 0, allowGet: !!opts.allowGet, respond, body: opts.responseBody });
+    const screenshots: Uint8Array[] = [];
+    const shotLabels: string[] = [];
+    let pending: unknown;
+    try {
+      const loc = this.page.locator(opts.selector).first();
+      const isForm = await loc.evaluate((el) => el.localName === 'form', undefined, { timeout: 5_000 });
+      if (isForm) await loc.evaluate((f: any) => f.requestSubmit(), undefined, { timeout: 5_000 });
+      else await loc.click({ timeout: 5_000 });
+      // Attend la première requête interceptée (au plus 2 s : sinon, l'envoi a été arrêté dans la page).
+      const t0 = Date.now();
+      while (this.sandbox.intercepted.length === from && Date.now() - t0 < 2_000) await this.page.waitForTimeout(50);
+      if (this.sandbox.holding) {
+        await this.page.waitForTimeout(Math.min(400, holdMs));
+        const during = await this.lib<TextBlock[]>('textSnapshot()').catch(() => textsBefore);
+        const state = await this.lib<any>(`formState(${JSON.stringify(opts.selector)})`).catch(() => undefined);
+        pending = { afterMs: Date.now() - t0, busy: state?.busy ?? [], ...textDiff(textsBefore, during, 20), cursor: await this.page.evaluate('getComputedStyle(document.body).cursor').catch(() => undefined) };
+        screenshots.push(new Uint8Array(await this.page.screenshot({ type: 'png' })));
+        shotLabels.push('pendant l’envoi (requête retenue)');
+        await this.page.waitForTimeout(Math.max(0, holdMs - (Date.now() - t0)));
+      }
+    } finally {
+      await this.sandbox.release();
+    }
+    await this.page.waitForTimeout(500);
+    await this.settle();
+
+    const navigated = this.page.url() !== urlBefore;
+    const after = await this.lib<any>(`formState(${JSON.stringify(opts.selector)})`).catch(() => undefined);
+    const textsAfter = await this.lib<TextBlock[]>('textSnapshot()').catch(() => [] as TextBlock[]);
+    const requests: InterceptedRequest[] = this.sandbox.intercepted.slice(from);
+    screenshots.push(await this.screenshot({ fullPage: true }));
+    shotLabels.push('après la réponse simulée');
+    const invalid = (after?.fields ?? []).filter((f: any) => f.valid === false || f.ariaInvalid === 'true');
+    return {
+      report: {
+        sent: requests.length > 0,
+        stoppedInPage: requests.length === 0 && !navigated,
+        respond,
+        requests,
+        before: { form: before.form, invalidFields: before.fields.filter((f: any) => f.valid === false).length },
+        pending,
+        after: {
+          url: this.page.url(),
+          navigated,
+          invalidFields: invalid,
+          ...textDiff(textsBefore, textsAfter),
+          liveRegions: after?.liveRegions ?? [],
+          busy: after?.busy ?? [],
+          focused: await this.lib('focused()').catch(() => null),
+        },
+        warnings,
+        screenshots: shotLabels,
+        note: "Rien n'a quitté le navigateur : la réponse est simulée. Les contrôles faits par le serveur (adresse déjà utilisée, code erroné) ne sont pas testés ainsi. validationMessage est le texte de la bulle native du navigateur, absente du DOM et des captures. Le bac à sable reste actif jusqu'à la fermeture de la session.",
+      },
+      screenshots,
+    };
   }
 
   // ── Accès libre ────────────────────────────────────────────────────────
@@ -470,6 +716,25 @@ export class PageSession {
       if (!loc) throw new Error(`L'action ${a.action} demande un sélecteur`);
       return loc;
     };
+    // Un clic sur un bouton d'envoi, ou Entrée dans un champ, soumet le formulaire : bac à sable d'office.
+    if (!this.sandbox.enabled && (a.action === 'click' || (a.action === 'press' && (a.value ?? 'Enter') === 'Enter'))) {
+      const target = loc ?? this.page.locator(':focus').first();
+      const submits = await target
+        .evaluate((el: any) => {
+          const form = el.form || el.closest('form');
+          if (!form) return false;
+          if (el.localName === 'button') return (el.getAttribute('type') || 'submit') === 'submit';
+          if (el.localName === 'input') return true;
+          return false;
+        }, undefined, { timeout: 2_000 })
+        .catch(() => false);
+      if (submits) {
+        if (await this.page.evaluate('!!(navigator.serviceWorker && navigator.serviceWorker.controller)')) {
+          throw new Error("Cette action soumettrait le formulaire, et un service worker contrôle la page : ses requêtes échapperaient au bac à sable. Rouvre la page avec inspect_open sandbox: true, puis utilise inspect_submit.");
+        }
+        await this.sandbox.enable();
+      }
+    }
     switch (a.action) {
       case 'click':
         await need().click({ timeout: 5_000 });
@@ -500,7 +765,8 @@ export class PageSession {
     }
     await this.page.waitForTimeout(300);
     await this.settle();
-    return { ...(await this.where()), focused: await this.lib('focused()') };
+    const blocked = this.sandbox.intercepted.slice(-5).filter((r) => r.answered);
+    return { ...(await this.where()), focused: await this.lib('focused()'), ...(this.sandbox.enabled ? { sandbox: { active: true, intercepted: this.sandbox.intercepted.length, last: blocked } } : {}) };
   }
 
   async screenshot(opts: { selector?: string; fullPage?: boolean } = {}): Promise<Uint8Array> {

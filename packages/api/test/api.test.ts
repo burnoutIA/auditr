@@ -310,6 +310,7 @@ describe('MCP', () => {
       'inspect_save_capture',
       'inspect_screenshot',
       'inspect_sobriety',
+      'inspect_submit',
       'inspect_variant',
       'list_audits',
       'list_missing_tools',

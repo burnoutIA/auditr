@@ -41,12 +41,28 @@
     if (window.PushManager) wrap(PushManager.prototype, 'subscribe', 'PushManager.subscribe');
     for (const api of ['bluetooth', 'usb', 'hid', 'serial']) if (navigator[api]) wrap(navigator[api], 'requestDevice', `${api}.requestDevice`);
     if (window.EventTarget) wrap(EventTarget.prototype, 'addEventListener', 'addEventListener', (a) => a[0]);
+    if (screen.orientation) wrap(screen.orientation, 'lock', 'screen.orientation.lock', (a) => a[0]);
     for (const S of ['Accelerometer', 'Gyroscope', 'Magnetometer', 'AmbientLightSensor', 'LinearAccelerationSensor', 'GravitySensor', 'AbsoluteOrientationSensor', 'RelativeOrientationSensor']) {
       if (window[S]) wrap(window[S].prototype, 'start', `${S}.start`);
     }
   } catch {
     // Observation impossible : l'inventaire le dira (aucun appel noté).
   }
+  // ── Performances : tâches longues, plus grand affichage, décalages ──────
+  const perfLog = { longTasks: [], lcp: undefined, cls: 0 };
+  const observe = (type, fn) => {
+    try {
+      new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true });
+    } catch {
+      // Type non pris en charge par ce navigateur.
+    }
+  };
+  observe('longtask', (e) => perfLog.longTasks.length < 1000 && perfLog.longTasks.push([Math.round(e.startTime), Math.round(e.duration)]));
+  observe('largest-contentful-paint', (e) => (perfLog.lcp = Math.round(e.startTime)));
+  observe('layout-shift', (e) => {
+    if (!e.hadRecentInput) perfLog.cls += e.value;
+  });
+
   const clean = (s, max = 300) => {
     if (s == null) return undefined;
     const t = String(s).replace(/\s+/g, ' ').trim();
@@ -536,6 +552,111 @@
     };
   }
 
+
+  // ── Performances du chargement ─────────────────────────────────────────
+
+  function perf() {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const fcp = performance.getEntriesByName('first-contentful-paint')[0];
+    const tasks = perfLog.longTasks;
+    const fcpAt = fcp ? fcp.startTime : 0;
+    const r = (v) => (v == null ? undefined : Math.round(v));
+    return {
+      ttfbMs: r(nav && nav.responseStart),
+      domContentLoadedMs: r(nav && nav.domContentLoadedEventEnd),
+      loadMs: r(nav && nav.loadEventEnd),
+      fcpMs: r(fcp && fcp.startTime),
+      lcpMs: perfLog.lcp,
+      cls: Math.round(perfLog.cls * 1000) / 1000,
+      longTasks: {
+        count: tasks.length,
+        totalMs: tasks.reduce((a, [, d]) => a + d, 0),
+        longestMs: tasks.reduce((a, [, d]) => Math.max(a, d), 0),
+        // Temps de blocage total (TBT) : la part au-delà de 50 ms de chaque tâche après le premier affichage.
+        blockingMs: tasks.filter(([s]) => s >= fcpAt).reduce((a, [, d]) => a + Math.max(0, d - 50), 0),
+        lastEndMs: tasks.reduce((a, [s, d]) => Math.max(a, s + d), 0) || undefined,
+      },
+      jsHeapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e5) / 10 : undefined,
+    };
+  }
+
+  // ── Textes visibles et état d'un formulaire ────────────────────────────
+
+  const LIVE = '[aria-live]:not([aria-live="off"]), [role="alert"], [role="status"], [role="log"], output';
+  /** Les textes visibles de la page, bloc par bloc : comparés avant et après une action, ils montrent ce qui apparaît. */
+  function textSnapshot() {
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (out.length >= 3000) break;
+      if (/^(script|style|noscript|template|svg)$/.test(el.localName)) continue;
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ');
+      const text = clean(own, 200);
+      if (!text || !visible(el)) continue;
+      out.push({ selector: selector(el), text, box: box(el), live: !!el.closest(LIVE) || undefined });
+    }
+    // Valeurs des boutons (input type=submit) : leur libellé change parfois pendant l'envoi.
+    for (const el of document.querySelectorAll('input[type="submit"], input[type="button"]')) {
+      if (el.value && visible(el)) out.push({ selector: selector(el), text: clean(el.value, 200), box: box(el) });
+    }
+    return out;
+  }
+
+  function formState(sel) {
+    const target = sel ? document.querySelector(sel) : null;
+    const form = (target && (target.localName === 'form' ? target : target.form || target.closest('form'))) || null;
+    const scope = form || document;
+    const fields = [...scope.querySelectorAll('input:not([type="hidden"]), select, textarea')].slice(0, 60).map((el) => ({
+      selector: selector(el),
+      name: el.name || undefined,
+      type: el.type || el.localName,
+      label: clean((el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.placeholder, 80),
+      required: el.required || el.getAttribute('aria-required') === 'true' || undefined,
+      valid: el.willValidate ? el.validity.valid : undefined,
+      // Message de la bulle native du navigateur (hors DOM, non captée par l'image).
+      validationMessage: el.validationMessage || undefined,
+      ariaInvalid: el.getAttribute('aria-invalid') || undefined,
+      describedBy: idrefText(el, 'aria-describedby'),
+      errorMessage: idrefText(el, 'aria-errormessage'),
+      value: el.type === 'password' ? (el.value ? '••••' : '') : clean(el.value, 60) || undefined,
+    }));
+    const busy = [];
+    for (const el of scope.querySelectorAll('[aria-busy="true"], [role="progressbar"], progress, button:disabled, input[type="submit"]:disabled, [aria-disabled="true"]')) {
+      if (busy.length < 20 && visible(el)) busy.push({ selector: selector(el), tag: el.localName, why: el.getAttribute('aria-busy') === 'true' ? 'aria-busy' : el.matches('[role="progressbar"], progress') ? 'progressbar' : 'désactivé', text: clean(el.innerText || el.value, 60) });
+    }
+    // Indice seulement : un nom de classe qui évoque une attente.
+    for (const el of document.querySelectorAll('[class*="spin" i], [class*="loader" i], [class*="loading" i]')) {
+      if (busy.length < 20 && visible(el)) busy.push({ selector: selector(el), tag: el.localName, why: 'classe', text: clean(el.innerText, 60) });
+    }
+    return {
+      form: form ? { selector: selector(form), method: (form.getAttribute('method') || 'get').toLowerCase(), action: form.action || undefined, novalidate: form.noValidate || undefined } : undefined,
+      fields,
+      liveRegions: [...document.querySelectorAll(LIVE)].slice(0, 20).map((el) => ({ selector: selector(el), role: el.getAttribute('role') || undefined, live: el.getAttribute('aria-live') || undefined, text: clean(el.innerText, 200) })),
+      busy,
+      serviceWorker: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+    };
+  }
+
+  /** Règles CSS conditionnées par l'orientation de l'écran (RGAA 13.9). */
+  function orientationRules() {
+    const out = [];
+    const walk = (rules, media) => {
+      for (const r of rules) {
+        if (out.length >= 30) return;
+        const cond = r.media ? r.media.mediaText : r.conditionText;
+        if (r.cssRules && cond !== undefined) walk(r.cssRules, /orientation/.test(cond) ? cond : media);
+        else if (media && r.selectorText) out.push({ media, selector: clean(r.selectorText, 120), hides: /display:\s*none|visibility:\s*hidden/.test(r.cssText) || undefined, rotates: /rotate/.test(r.cssText) || undefined });
+      }
+    };
+    for (const sh of document.styleSheets) {
+      try {
+        walk(sh.cssRules, /orientation/.test(sh.media.mediaText) ? sh.media.mediaText : undefined);
+      } catch {
+        // Feuille d'une autre origine : règles illisibles.
+      }
+    }
+    return out;
+  }
+
   function query(sel, limit = 10) {
     const props = ['display', 'visibility', 'opacity', 'position', 'color', 'background-color', 'font-size', 'font-weight', 'outline', 'clip', 'clip-path', 'overflow'];
     return [...document.querySelectorAll(sel)].slice(0, limit).map((el) => {
@@ -550,5 +671,5 @@
     });
   }
 
-  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety };
+  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety, perf, textSnapshot, formState, orientationRules, sensorCalls: () => sensorCalls.slice() };
 })();

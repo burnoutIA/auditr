@@ -489,7 +489,8 @@ export class PageSession {
    * - `reflow-320` : 320 px de large (RGAA 10.11, WCAG 1.4.10) ;
    * - `zoom-200` : équivalent d'un zoom à 200 % (fenêtre deux fois plus étroite) ;
    * - `text-spacing` : espacements WCAG 1.4.12 (RGAA 10.12) ;
-   * - `no-css` : feuilles de style désactivées (RGAA 10.2, 10.3) ;
+   * - `no-css` : feuilles de style désactivées (RGAA 10.2, 10.3) ; relève aussi, styles actifs,
+   *   l'ordre visuel inversé, le texte généré par le CSS et les images de fond sans texte ;
    * - `slow-device` : rechargement avec processeur ralenti et réseau lent,
    *   comparé à un rechargement normal (RGESN 2.2 : appareils anciens) ;
    * - `orientation` : mobile en portrait puis en paysage (RGAA 13.9, WCAG 1.3.4).
@@ -519,11 +520,13 @@ export class PageSession {
       }
     }
     if (v === 'no-css') {
+      // Relevé styles actifs : ce que le CSS déplace ou ajoute, et qui change ou disparaît sans lui.
+      const cssDependence = await this.lib<object>('cssDependence()');
       await this.lib('stripCss(true)');
       await this.page.waitForTimeout(200);
       try {
         const text = (await this.page.evaluate('document.body.innerText')) as string;
-        return { report: { linearText: text.replace(/\n{3,}/g, '\n\n').slice(0, 6000) }, screenshots: [await shot()] };
+        return { report: { cssDependence, linearText: text.replace(/\n{3,}/g, '\n\n').slice(0, 6000) }, screenshots: [await shot()] };
       } finally {
         await this.lib('stripCss(false)');
       }

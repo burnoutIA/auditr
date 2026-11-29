@@ -514,6 +514,84 @@
   }
 
   /**
+   * Ce que la page doit au CSS (RGAA 10.3), relevé styles actifs :
+   * - `reordered` : blocs de texte affichés au-dessus d'un bloc qui les précède
+   *   dans le code, dans la même colonne (ordre visuel ≠ ordre de lecture sans CSS) ;
+   * - `reorderingRules` : conteneurs à `order`, `*-reverse` ou placement de grille ;
+   * - `generatedText` : texte produit par `::before` / `::after`, perdu sans CSS
+   *   (`icon` : caractère d'une police d'icônes) ;
+   * - `backgroundImages` : images de fond d'éléments sans texte, perdues sans CSS.
+   */
+  function cssDependence(limit = 30) {
+    const shown = (el) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.opacity !== '0';
+    };
+    // Blocs de texte : parents directs des nœuds texte non vides, dans l'ordre du code.
+    const blocks = [];
+    const seen = new Set();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!el || seen.has(el) || !n.textContent.trim() || el.closest('script,style,noscript,template')) continue;
+      seen.add(el);
+      if (!shown(el)) continue;
+      const r = el.getBoundingClientRect();
+      blocks.push({ el, top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, right: r.right });
+    }
+    const reordered = [];
+    let count = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      const a = blocks[i];
+      // Le bloc suivant dans le code qui remonte nettement au-dessus de a, dans la même colonne.
+      for (let j = i + 1; j < Math.min(blocks.length, i + 60); j++) {
+        const b = blocks[j];
+        if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        const sameColumn = Math.min(a.right, b.right) - Math.max(a.left, b.left) > Math.min(a.right - a.left, b.right - b.left) * 0.5;
+        if (sameColumn && b.bottom < a.top - 10) {
+          count++;
+          if (reordered.length < limit) reordered.push({ first: { selector: selector(a.el), text: a.el.textContent.trim().slice(0, 60), top: Math.round(a.top) }, shownAbove: { selector: selector(b.el), text: b.el.textContent.trim().slice(0, 60), top: Math.round(b.top) } });
+          break;
+        }
+      }
+    }
+    const reorderingRules = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      if (reorderingRules.length >= limit) break;
+      const cs = getComputedStyle(el);
+      const why = [];
+      if (/reverse/.test(cs.flexDirection) && cs.display.includes('flex')) why.push(`flex-direction: ${cs.flexDirection}`);
+      if (cs.order !== '0' && el.parentElement && getComputedStyle(el.parentElement).display.match(/flex|grid/)) why.push(`order: ${cs.order}`);
+      if (cs.display.includes('grid') && /dense/.test(cs.gridAutoFlow)) why.push(`grid-auto-flow: ${cs.gridAutoFlow}`);
+      if (why.length && shown(el) && el.textContent.trim()) reorderingRules.push({ selector: selector(el), rules: why, text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) });
+    }
+    const generatedText = [];
+    const backgroundImages = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      if (!shown(el)) continue;
+      for (const pseudo of ['::before', '::after']) {
+        if (generatedText.length >= limit) break;
+        const c = getComputedStyle(el, pseudo).content;
+        if (!c || c === 'none' || c === 'normal' || !/^["']/.test(c)) continue;
+        const t = c.slice(1, -1).replace(/\\[0-9a-f]{1,6}\s?/gi, (m) => String.fromCodePoint(parseInt(m.slice(1), 16)));
+        if (!t.trim()) continue;
+        const icon = /^[\u{e000}-\u{f8ff}\u{f0000}-\u{ffffd}\s]+$/u.test(t);
+        if (!icon && !/[\p{L}\p{N}]/u.test(t)) continue;
+        generatedText.push({ selector: selector(el), pseudo, text: icon ? undefined : t.slice(0, 80), icon, elementText: el.textContent.trim().slice(0, 60) || undefined, name: el.getAttribute('aria-label') || undefined });
+      }
+      if (backgroundImages.length < limit && /url\(/.test(getComputedStyle(el).backgroundImage) && !el.textContent.trim() && !el.querySelector('img,svg')) {
+        const r = el.getBoundingClientRect();
+        if (r.width >= 16 && r.height >= 16) {
+          const ctl = el.closest('a,button,[role=button],[role=link]');
+          backgroundImages.push({ selector: selector(el), size: `${Math.round(r.width)}×${Math.round(r.height)}`, inControl: !!ctl, controlName: ctl ? (ctl.getAttribute('aria-label') || ctl.textContent.trim().slice(0, 60) || undefined) : undefined, role: el.getAttribute('role') || undefined, label: el.getAttribute('aria-label') || el.getAttribute('title') || undefined });
+        }
+      }
+    }
+    return { textBlocks: blocks.length, reorderedCount: count, reordered, reorderingRules, generatedText, backgroundImages };
+  }
+
+  /**
    * Faits utiles à l'écoconception : images (taille d'origine et affichée),
    * polices chargées, cadres, appels aux capteurs. Le poids de chaque fichier
    * vient du journal réseau, côté Node.
@@ -778,5 +856,5 @@
     });
   }
 
-  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, query, sobriety, perf, textSnapshot, formState, orientationRules, navigation, describe, jqueryDelegates, selectorsOf, sensorCalls: () => sensorCalls.slice() };
+  window.__auditr = { unmarkAll, page, images, headings, structure, links, forms, tables, frames, media, focused, blurActive, refocus, overflow, textSpacing, clipped, stripCss, cssDependence, query, sobriety, perf, textSnapshot, formState, orientationRules, navigation, describe, jqueryDelegates, selectorsOf, sensorCalls: () => sensorCalls.slice() };
 })();

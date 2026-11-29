@@ -120,6 +120,11 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - **le scan axe relance l'analyse sans les cadres** quand un cadre d'une autre origine la fait échouer. La capture le signale (`limits`) ;
   - **le parcours clavier traverse les sous-champs** des champs de date et d'heure, et ne conclut à une boucle que si le focus revient au premier élément après en être parti ;
   - **`compare_pages` traite les pages par lots de 4.**
+- Corrections tirées de la deuxième passe sur le même étalon, toutes générales :
+  - **NA selon le sujet du test** : un test qui vise un élément (« chaque changement de langue ») est NA sans cet élément ; un test qui vise « chaque page web » s'applique toujours. Un critère sur une page du site (plan, recherche, aide) se juge sur cette page, même hors échantillon ;
+  - **10.3** : la variante `no-css` relève aussi, styles actifs, l'ordre visuel inversé par rapport au code, les règles `order` et `*-reverse`, le texte généré par `::before` / `::after` et les images de fond sans texte (`cssDependence`) ;
+  - **`compare_pages` répond en compact** (seules les pages qui s'écartent sont détaillées) : la sortie complète dépassait la taille de réponse du client MCP sur un grand échantillon.
+- **Une référence humaine peut se tromper.** Sur un étalon de mise au point, les désaccords systématiques passent par un arbitrage humain ; la grille d'origine reste intacte et une référence arbitrée sert de mesure principale. On ne corrige jamais l'agent pour qu'il rejoigne un point que l'arbitrage n'a pas confirmé.
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.

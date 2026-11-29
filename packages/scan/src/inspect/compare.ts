@@ -215,3 +215,27 @@ export function compareNavigation(pages: ComparedPage[], referenceIndex = 0): Na
     note: "Régions appariées par leurs liens (destinations communes), leur rôle et leur nom. Positions dans le repère de chaque capture, même largeur de fenêtre. Une différence de position verticale peut venir d'un contenu au-dessus (bandeau) : regarde les captures. RGAA 12.2 : non applicable sur la page d'accueil, pour un processus ou un site d'une seule page.",
   };
 }
+
+/**
+ * Sortie compacte, pour rester sous la taille de réponse d'un client MCP :
+ * par région, seules les pages qui s'écartent de la référence sont détaillées,
+ * et les listes longues sont coupées (avec leur nombre total).
+ */
+export function compactComparison(c: NavigationComparison, max = 8) {
+  const cut = <T>(xs: T[] | undefined) => (xs && xs.length > max ? { first: xs.slice(0, max), total: xs.length } : xs);
+  return {
+    ...c,
+    regions: c.regions.map((r) => {
+      const differs = r.pages.filter((p) => !p.found || p.samePlace === false || p.sameLinks === false);
+      return {
+        reference: r.reference,
+        consistentOn: r.pages.length - differs.length,
+        differs: differs.map((p) => ({ ...p, missingLinks: cut(p.missingLinks), extraLinks: cut(p.extraLinks) })),
+      };
+    }),
+    relativeOrder: c.relativeOrder.filter((o) => !o.same),
+    onlyOn: cut(c.onlyOn),
+    inconsistentNames: cut(c.inconsistentNames),
+    note: `${c.note} Sortie compacte : par région, seules les pages qui s'écartent de la référence sont détaillées, et seules les pages dont l'ordre relatif change figurent dans relativeOrder. detail: true donne tout.`,
+  };
+}

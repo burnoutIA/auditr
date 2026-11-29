@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { closeSharedBrowser, compareNavigation, PageSession, type ComparedPage } from '../src/index.ts';
+import { closeSharedBrowser, compactComparison, compareNavigation, PageSession, type ComparedPage } from '../src/index.ts';
 
 const NAV = (extra = '', contact = 'Contact') =>
   `<nav aria-label="Menu principal"><ul><li><a href="/a">Actualités</a></li><li><a href="/b">Démarches</a></li><li><a href="/c">${contact}</a></li>${extra}</ul></nav>`;
@@ -192,4 +192,40 @@ describe('parcours clavier : champ de date', () => {
       srv.close();
     }
   }, 60_000);
+});
+
+describe('dépendance au CSS (RGAA 10.3)', () => {
+  it('relève ordre inversé, texte généré et image de fond sans texte', async () => {
+    const HTML = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>CSS</title><style>
+      .col{display:flex;flex-direction:column-reverse;width:400px}
+      .req::after{content:" (obligatoire)"} .ico::before{content:"\\e900";font-family:x}
+      .logo{display:inline-block;width:40px;height:40px;background-image:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)}
+    </style></head><body><div class="col"><p>Deuxième étape</p><p>Première étape</p></div>
+      <label class="req" for="n">Nom</label><input id="n"><span class="ico"></span>
+      <a href="/" class="logo" aria-label="Accueil"><span></span></a></body></html>`;
+    const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(HTML));
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const s = await PageSession.open(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+    try {
+      const d = ((await s.variant('no-css')).report as any).cssDependence;
+      expect(d.reordered[0]).toMatchObject({ first: { text: 'Deuxième étape' }, shownAbove: { text: 'Première étape' } });
+      expect(d.reorderingRules[0].rules).toContain('flex-direction: column-reverse');
+      expect(d.generatedText).toEqual(expect.arrayContaining([expect.objectContaining({ text: ' (obligatoire)', icon: false }), expect.objectContaining({ icon: true })]));
+      expect(d.backgroundImages[0]).toMatchObject({ inControl: true, controlName: 'Accueil' });
+    } finally {
+      await s.close();
+      srv.close();
+    }
+  }, 60_000);
+});
+
+describe('comparaison compacte', () => {
+  it('ne détaille que les pages qui s’écartent de la référence', () => {
+    const full = compareNavigation(pages, 0);
+    const c = compactComparison(full);
+    const total = c.regions.reduce((n, r) => n + r.consistentOn + r.differs.length, 0);
+    expect(total).toBe(full.regions.reduce((n, r) => n + r.pages.length, 0));
+    expect(c.regions.some((r) => r.differs.some((p) => p.name === 'Page C'))).toBe(true);
+    expect(c.relativeOrder.every((o) => !o.same)).toBe(true);
+  });
 });

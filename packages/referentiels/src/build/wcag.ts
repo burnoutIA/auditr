@@ -1,4 +1,4 @@
-import { readSourceJson } from '../fetch.ts';
+import { readSource, readSourceJson } from '../fetch.ts';
 import type { Criterion, Referential } from '../schema.ts';
 import { SCHEMA_VERSION } from '../schema.ts';
 import { htmlToMarkdown } from '../text.ts';
@@ -30,6 +30,65 @@ function collectTechniques(node: unknown, out: Set<string>): void {
   }
 }
 
+const WAI = 'https://www.w3.org';
+const UNDERSTANDING = 'https://www.w3.org/WAI/WCAG22/Understanding/';
+
+/** Contenu d'une `<section id="…">`, sections imbriquées comprises. */
+export function sectionHtml(html: string, id: string): string | undefined {
+  const start = html.search(new RegExp(`<section[^>]*\\sid="${id}"`));
+  if (start < 0) return undefined;
+  const open = html.indexOf('>', start) + 1;
+  const tag = /<(\/?)section\b[^>]*>/g;
+  tag.lastIndex = open;
+  let depth = 1;
+  for (let m = tag.exec(html); m; m = tag.exec(html)) {
+    depth += m[1] ? -1 : 1;
+    if (!depth) return html.slice(open, m.index);
+  }
+  return undefined;
+}
+
+/** HTML d'une page Understanding → Markdown : liens absolus, définitions en liens glossaire, sans images ni titre de section. */
+function understandingMarkdown(html: string | undefined): string | undefined {
+  if (!html) return undefined;
+  const cleaned = html
+    .replace(/<h2[^>]*>[\s\S]*?<\/h2>/, '')
+    .replace(/<img\b[^>]*>/g, '')
+    .replace(/href="#(dfn-[^"]+)"/g, 'href="glossary:$1"')
+    .replace(/href="\//g, `href="${WAI}/`)
+    .replace(/href="(?!https?:|glossary:|#)([^"]+)"/g, `href="${UNDERSTANDING}$1"`);
+  const md = htmlToMarkdown(cleaned)
+    .replace(/\]\((glossary:[^)\s]+)\s+"[^"]*"\)/g, ']($1)')
+    .trim();
+  return md || undefined;
+}
+
+export function parseUnderstanding(html: string, url: string): NonNullable<Criterion['understanding']> {
+  const techniques = ['sufficient', 'advisory']
+    .map((id) => understandingMarkdown(sectionHtml(html, id)))
+    .filter(Boolean)
+    .join('\n\n');
+  const rules = sectionHtml(html, 'test-rules') ?? '';
+  return {
+    url,
+    brief: understandingMarkdown(sectionHtml(html, 'brief')),
+    intent: understandingMarkdown(sectionHtml(html, 'intent')),
+    benefits: understandingMarkdown(sectionHtml(html, 'benefits')),
+    examples: understandingMarkdown(sectionHtml(html, 'examples')),
+    techniques: techniques || undefined,
+    failures: understandingMarkdown(sectionHtml(html, 'failure')),
+    testRules: [...rules.matchAll(/<li>\s*<a href="([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => ({
+      title: m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(),
+      url: m[1].startsWith('/') ? WAI + m[1] : m[1],
+    })),
+  };
+}
+
+async function understandingOf(id: string): Promise<Criterion['understanding']> {
+  const html = await readSource('wcag', `understanding/${id}.html`).catch(() => undefined);
+  return html && parseUnderstanding(html.toString('utf8'), `${UNDERSTANDING}${id}.html`);
+}
+
 export async function buildWcag(): Promise<Referential> {
   const src = await readSourceJson('wcag', 'wcag.json');
   const themes: Referential['themes'] = [];
@@ -56,6 +115,7 @@ export async function buildWcag(): Promise<Referential> {
           particularCases: [],
           technicalNotes: [],
           references: { wcag: [], en301549: [], techniques: [...techniques] },
+          understanding: await understandingOf(sc.id),
           glossaryRefs: [...new Set([...description.matchAll(/\(glossary:([^)]+)\)/g)].map((m) => m[1]))],
           url: `${TR}#${sc.id}`,
           obsolete: !(sc.versions as string[]).includes(WCAG_VERSION),

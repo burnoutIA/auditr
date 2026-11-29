@@ -5,9 +5,18 @@
  * leur empreinte dans `sources/<id>/manifest.json`. `build` ne lit que ces
  * fichiers locaux : la génération est reproductible et ne dépend pas du réseau.
  */
+export interface SourceFile {
+  name: string;
+  url: string;
+  /** Absent chez l'éditeur (404) : ignoré au lieu de faire échouer l'import. */
+  optional?: boolean;
+}
+
 export interface SourceDef {
   id: string;
-  files: { name: string; url: string }[];
+  files: SourceFile[];
+  /** Fichiers dont la liste se lit dans les premiers (une page par critère). */
+  derived?: (read: (name: string) => Promise<Buffer>) => Promise<SourceFile[]>;
 }
 
 export const SOURCES: SourceDef[] = [
@@ -36,6 +45,20 @@ export const SOURCES: SourceDef[] = [
   {
     id: 'wcag',
     files: [{ name: 'wcag.json', url: 'https://www.w3.org/WAI/WCAG22/wcag.json' }],
+    // Documents « Understanding » du W3C, un par critère de succès : intention, bénéfices,
+    // exemples, techniques et règles de test ACT. Ils disent comment le W3C lit la norme.
+    derived: async (read) => {
+      const src = JSON.parse((await read('wcag.json')).toString('utf8'));
+      return src.principles.flatMap((p: any) =>
+        p.guidelines.flatMap((g: any) =>
+          g.successcriteria.map((sc: { id: string }) => ({
+            name: `understanding/${sc.id}.html`,
+            url: `https://www.w3.org/WAI/WCAG22/Understanding/${sc.id}.html`,
+            optional: true,
+          })),
+        ),
+      );
+    },
   },
   {
     id: 'raam',

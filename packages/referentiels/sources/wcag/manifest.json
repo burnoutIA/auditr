@@ -5,5 +5,614 @@
     "sha256": "b6bedebc86e96c4989722dd7ebb49eb604f8b832de04f7a570430c5ebee097e6",
     "bytes": 516695,
     "retrievedAt": "2026-11-27T18:32:34.014Z"
+  },
+  {
+    "name": "understanding/non-text-content.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "sha256": "ed32a51a1b9d4075d389b352ef6275c8374e7a11501801c75f8dc21543aafb41",
+    "bytes": 78212,
+    "retrievedAt": "2026-11-29T19:16:11.165Z"
+  },
+  {
+    "name": "understanding/audio-only-and-video-only-prerecorded.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html",
+    "sha256": "b64c33da626d6ebbe8d849883ce476c7bce1813f17ea46e5439efc7e3b861924",
+    "bytes": 42642,
+    "retrievedAt": "2026-11-29T19:16:11.195Z"
+  },
+  {
+    "name": "understanding/captions-prerecorded.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
+    "sha256": "25bb5c531779c3f6358ee45886daa35e33bf6b9fd48a9613f5f28b6cfc84b183",
+    "bytes": 52751,
+    "retrievedAt": "2026-11-29T19:16:11.225Z"
+  },
+  {
+    "name": "understanding/audio-description-or-media-alternative-prerecorded.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded.html",
+    "sha256": "f633415b1b8613671394fe73ff4be136b6eee48b84f1eb71d853b7d3d4b9044c",
+    "bytes": 47511,
+    "retrievedAt": "2026-11-29T19:16:11.252Z"
+  },
+  {
+    "name": "understanding/captions-live.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/captions-live.html",
+    "sha256": "e0e2d67aec70804a622118b7a8c229b383a7c92639c69f1470e042bdc4842670",
+    "bytes": 47382,
+    "retrievedAt": "2026-11-29T19:16:11.278Z"
+  },
+  {
+    "name": "understanding/audio-description-prerecorded.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/audio-description-prerecorded.html",
+    "sha256": "19b2cd4a324b697a1792b472e0abc46e849dc9b533f022b0b8af956de3fdb5a2",
+    "bytes": 44126,
+    "retrievedAt": "2026-11-29T19:16:11.304Z"
+  },
+  {
+    "name": "understanding/sign-language-prerecorded.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/sign-language-prerecorded.html",
+    "sha256": "1700cf463c61dfde1c930941681ff23bd5c2e1a5fd5f650dcc3cf5bb85e04f04",
+    "bytes": 39117,
+    "retrievedAt": "2026-11-29T19:16:11.332Z"
+  },
+  {
+    "name": "understanding/extended-audio-description-prerecorded.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/extended-audio-description-prerecorded.html",
+    "sha256": "52125c5360624348878af03d45fdfb91cff7b8ce686ba1ec550fa27f0d71e11f",
+    "bytes": 39373,
+    "retrievedAt": "2026-11-29T19:16:11.361Z"
+  },
+  {
+    "name": "understanding/media-alternative-prerecorded.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/media-alternative-prerecorded.html",
+    "sha256": "25dfe1f0242c8d15366f767f8e31dc4823c01065a9d81346e57882020e790417",
+    "bytes": 53235,
+    "retrievedAt": "2026-11-29T19:16:11.390Z"
+  },
+  {
+    "name": "understanding/audio-only-live.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/audio-only-live.html",
+    "sha256": "8568d86527f3f33b8de22df47c97e8e60357b771e377191de59e27b2e514c526",
+    "bytes": 36797,
+    "retrievedAt": "2026-11-29T19:16:11.419Z"
+  },
+  {
+    "name": "understanding/info-and-relationships.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "sha256": "73c1817bc00626b8c2c9cabac114bf94914ce316be4b256815d49af6537e7bd2",
+    "bytes": 58539,
+    "retrievedAt": "2026-11-29T19:16:11.447Z"
+  },
+  {
+    "name": "understanding/meaningful-sequence.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html",
+    "sha256": "4df85667b2ff845ee1f83c2d51fe0f1e79f3bab709b2170358aae3f3875d63b8",
+    "bytes": 41925,
+    "retrievedAt": "2026-11-29T19:16:11.474Z"
+  },
+  {
+    "name": "understanding/sensory-characteristics.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics.html",
+    "sha256": "ce1e8dd64ceff9a2fa8484f4f4ef61579e379e743c9ee268abfde1e0fa238bcf",
+    "bytes": 36761,
+    "retrievedAt": "2026-11-29T19:16:11.503Z"
+  },
+  {
+    "name": "understanding/orientation.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/orientation.html",
+    "sha256": "93e67978e3b5c7c7a3e289ae539553e8fe5e35a5c4eba4c2abc5e370e6b10755",
+    "bytes": 38216,
+    "retrievedAt": "2026-11-29T19:16:11.531Z"
+  },
+  {
+    "name": "understanding/identify-input-purpose.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html",
+    "sha256": "be2d45b2c535af2377670e581eb24f7fca05be8837d00131a52a1d5f8fc880db",
+    "bytes": 46238,
+    "retrievedAt": "2026-11-29T19:16:11.558Z"
+  },
+  {
+    "name": "understanding/identify-purpose.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/identify-purpose.html",
+    "sha256": "49df3b7cf7af752cfc5c563d5348306840f4a5864eff40cfe33b32b71c92e46a",
+    "bytes": 41782,
+    "retrievedAt": "2026-11-29T19:16:11.588Z"
+  },
+  {
+    "name": "understanding/use-of-color.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
+    "sha256": "2b5aea8d4cf5371fda0b14e5d43d40cc33305aa69ab7f0d86b4455f530f66aa8",
+    "bytes": 43872,
+    "retrievedAt": "2026-11-29T19:16:11.615Z"
+  },
+  {
+    "name": "understanding/audio-control.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html",
+    "sha256": "e88a5ebb1cad1646625af2ce0dc991bbcf7c146d25f109bdbfd2b9c7e07106e9",
+    "bytes": 43198,
+    "retrievedAt": "2026-11-29T19:16:11.645Z"
+  },
+  {
+    "name": "understanding/contrast-minimum.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+    "sha256": "80ecbe547e7e963560df5e62ed92305ce1af6f8965a7e48457fe38b0d76f8d1b",
+    "bytes": 80501,
+    "retrievedAt": "2026-11-29T19:16:11.673Z"
+  },
+  {
+    "name": "understanding/resize-text.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
+    "sha256": "fce0a64d79be9cc4e66f5979db41370ccfc5c0ca08b60c2d29f74c63e41e32d9",
+    "bytes": 56223,
+    "retrievedAt": "2026-11-29T19:16:11.706Z"
+  },
+  {
+    "name": "understanding/images-of-text.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html",
+    "sha256": "bb62fabaecea238898045fb59501d17c63e2f55bfb6a52bf65f40fe8798d935d",
+    "bytes": 48337,
+    "retrievedAt": "2026-11-29T19:16:11.734Z"
+  },
+  {
+    "name": "understanding/contrast-enhanced.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html",
+    "sha256": "9b4c38bf97ad791fa0d43bad0518a5e9386fcf32c29550b0b7d31bf92e9b6193",
+    "bytes": 79471,
+    "retrievedAt": "2026-11-29T19:16:11.764Z"
+  },
+  {
+    "name": "understanding/low-or-no-background-audio.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/low-or-no-background-audio.html",
+    "sha256": "fb72115e383e5591ec238190b20bdc0305bbc6d7d5a8d7b5653f1f81bfd7d5c5",
+    "bytes": 36226,
+    "retrievedAt": "2026-11-29T19:16:11.792Z"
+  },
+  {
+    "name": "understanding/visual-presentation.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html",
+    "sha256": "ebd387913080d1223b5a6cc5cb3ac955c0343f722e76f04176e6a3d25ec78fdb",
+    "bytes": 59855,
+    "retrievedAt": "2026-11-29T19:16:11.818Z"
+  },
+  {
+    "name": "understanding/images-of-text-no-exception.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text-no-exception.html",
+    "sha256": "534d5b05dea7ec18b614ac6545280f473fdba2a95ad2fcc0f0e4471b24d9f34c",
+    "bytes": 46215,
+    "retrievedAt": "2026-11-29T19:16:11.844Z"
+  },
+  {
+    "name": "understanding/reflow.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "sha256": "9c0d03521d14875c0ac64e8a089ad17b764ccc2a499813152118a93c5ef31ff7",
+    "bytes": 85764,
+    "retrievedAt": "2026-11-29T19:16:11.872Z"
+  },
+  {
+    "name": "understanding/non-text-contrast.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
+    "sha256": "03d76897dff9851b8ee1d8be24f72d687bf3e863603de76bd9c52c06270f4557",
+    "bytes": 203158,
+    "retrievedAt": "2026-11-29T19:16:11.904Z"
+  },
+  {
+    "name": "understanding/text-spacing.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html",
+    "sha256": "48d38892c50739b98b6d7c4d54b83d15152e9c9dbba2a550bc5dec5bead38df2",
+    "bytes": 55290,
+    "retrievedAt": "2026-11-29T19:16:11.933Z"
+  },
+  {
+    "name": "understanding/content-on-hover-or-focus.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html",
+    "sha256": "5345dcd37d67751d38d6b52464c3864c4f9eb7bfca4f3ff280b820a359b0bd50",
+    "bytes": 52057,
+    "retrievedAt": "2026-11-29T19:16:11.960Z"
+  },
+  {
+    "name": "understanding/keyboard.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "sha256": "66c341336b3380002bb5b737b33ab565159ab42eeaf427ae6dba4b2fbb46cb29",
+    "bytes": 44638,
+    "retrievedAt": "2026-11-29T19:16:11.986Z"
+  },
+  {
+    "name": "understanding/no-keyboard-trap.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
+    "sha256": "12e809054bdd4689bdbf4fd7ab78842eafa67a217bdac9dbf9ad7f6ef9ca3383",
+    "bytes": 37809,
+    "retrievedAt": "2026-11-29T19:16:12.012Z"
+  },
+  {
+    "name": "understanding/keyboard-no-exception.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard-no-exception.html",
+    "sha256": "08ba1d0115530907f70210d95895c6135d92f9cd600c0d8d8cb1f2cd99ba2bd6",
+    "bytes": 36887,
+    "retrievedAt": "2026-11-29T19:16:12.037Z"
+  },
+  {
+    "name": "understanding/character-key-shortcuts.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html",
+    "sha256": "b5ce370bc8f0ae8a215e60c0e09851a203fec89b622d1c6b3506de47dc04904e",
+    "bytes": 49486,
+    "retrievedAt": "2026-11-29T19:16:12.064Z"
+  },
+  {
+    "name": "understanding/timing-adjustable.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html",
+    "sha256": "bf6c6a68a3fb4b6866ab144bd72d83996d90de4dec05c6ca14875e7ac6e5e9c5",
+    "bytes": 48428,
+    "retrievedAt": "2026-11-29T19:16:12.091Z"
+  },
+  {
+    "name": "understanding/pause-stop-hide.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html",
+    "sha256": "7780b8cdbca2f3434bdb15ebfb7fe890f68474689c4614fa04697fe65dafb7a2",
+    "bytes": 61709,
+    "retrievedAt": "2026-11-29T19:16:12.119Z"
+  },
+  {
+    "name": "understanding/no-timing.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/no-timing.html",
+    "sha256": "8e3c2b4ded316bf8886a06e3da3112b55a6fbc32624ed41676517e9d334cbb86",
+    "bytes": 35598,
+    "retrievedAt": "2026-11-29T19:16:12.146Z"
+  },
+  {
+    "name": "understanding/interruptions.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/interruptions.html",
+    "sha256": "9a62e74b931b62cc3bbc54faf11ad3c66e918b23dff1a36ccaa41255b7d86bbb",
+    "bytes": 34105,
+    "retrievedAt": "2026-11-29T19:16:12.172Z"
+  },
+  {
+    "name": "understanding/re-authenticating.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/re-authenticating.html",
+    "sha256": "d820d0a6c0cfd69e582f45886e18213bc7f1770cdba45890736ba81944e3b73e",
+    "bytes": 35126,
+    "retrievedAt": "2026-11-29T19:16:12.195Z"
+  },
+  {
+    "name": "understanding/timeouts.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/timeouts.html",
+    "sha256": "6538a464ada95eb8366af90f425e6a9b6bdd37b93a534f21de15831d66eb2ecb",
+    "bytes": 35752,
+    "retrievedAt": "2026-11-29T19:16:12.222Z"
+  },
+  {
+    "name": "understanding/three-flashes-or-below-threshold.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html",
+    "sha256": "28f0bc5e956224f95b617027d1d9f506bd25cb8ec7be20fc2744614a0794ce52",
+    "bytes": 55814,
+    "retrievedAt": "2026-11-29T19:16:12.248Z"
+  },
+  {
+    "name": "understanding/three-flashes.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes.html",
+    "sha256": "8a829b6d15982b7ff206658d23c44602a49570ad851ef5e413fee9b6f33dad0a",
+    "bytes": 48873,
+    "retrievedAt": "2026-11-29T19:16:12.277Z"
+  },
+  {
+    "name": "understanding/animation-from-interactions.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html",
+    "sha256": "14af35e29c3c990a8de49207a26b260c1812eb09b2c70b25f3750a9f114c12f2",
+    "bytes": 36817,
+    "retrievedAt": "2026-11-29T19:16:12.302Z"
+  },
+  {
+    "name": "understanding/bypass-blocks.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
+    "sha256": "cb807f0bb26bebe4bd2aabb282a3c1a5e22af9e304230d5acd7dee978d048b8d",
+    "bytes": 47398,
+    "retrievedAt": "2026-11-29T19:16:12.331Z"
+  },
+  {
+    "name": "understanding/page-titled.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
+    "sha256": "116c95aa9f8246edf8d4d583a050fb7f6f6fbebdb76e5abf9fe399c955b0fa18",
+    "bytes": 44286,
+    "retrievedAt": "2026-11-29T19:16:12.355Z"
+  },
+  {
+    "name": "understanding/focus-order.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
+    "sha256": "4fd5d933090da4d67c41e04b96e7a38f39f338b4c27835e827475e0a9a870cf1",
+    "bytes": 50888,
+    "retrievedAt": "2026-11-29T19:16:12.388Z"
+  },
+  {
+    "name": "understanding/link-purpose-in-context.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "sha256": "c2654ed645cc77ac0f8758030783fac74a9660307750c7ee0ed1b0ebb55aed35",
+    "bytes": 68044,
+    "retrievedAt": "2026-11-29T19:16:12.418Z"
+  },
+  {
+    "name": "understanding/multiple-ways.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html",
+    "sha256": "af97bdbd36fdcc804dd9ae17125b88f2b4b1798887ec25a6ce9655e816300526",
+    "bytes": 44303,
+    "retrievedAt": "2026-11-29T19:16:12.445Z"
+  },
+  {
+    "name": "understanding/headings-and-labels.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html",
+    "sha256": "34aa1b70b35b3e3d966394256cfbc5e682a51e5bfea97bb7d5b80e7180a21978",
+    "bytes": 51156,
+    "retrievedAt": "2026-11-29T19:16:12.472Z"
+  },
+  {
+    "name": "understanding/focus-visible.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html",
+    "sha256": "777cab6ada43a559528dc7f7431dd0a9986dfd59c9a6dc7a2e2f537e27a3ef21",
+    "bytes": 38752,
+    "retrievedAt": "2026-11-29T19:16:12.499Z"
+  },
+  {
+    "name": "understanding/location.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/location.html",
+    "sha256": "c7f7a8b5aed62b28d9c751669ef6cc5ecc918a5fc1fd1918600a6bc2c9539c5e",
+    "bytes": 41062,
+    "retrievedAt": "2026-11-29T19:16:12.525Z"
+  },
+  {
+    "name": "understanding/link-purpose-link-only.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only.html",
+    "sha256": "b2cc5fe0754fc225613f83a96b48be0f5a83559f64447841c34b65c78e9da505",
+    "bytes": 49484,
+    "retrievedAt": "2026-11-29T19:16:12.552Z"
+  },
+  {
+    "name": "understanding/section-headings.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/section-headings.html",
+    "sha256": "c5af5995136901ed3e353cffff9c3f237b1c6cfcad4693364cc2c472f0e0edea",
+    "bytes": 36388,
+    "retrievedAt": "2026-11-29T19:16:12.576Z"
+  },
+  {
+    "name": "understanding/focus-not-obscured-minimum.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html",
+    "sha256": "9515bdd0faab14d62528c5b1af1ea03383409c651b551c4e9b708c6f5bc8b607",
+    "bytes": 49534,
+    "retrievedAt": "2026-11-29T19:16:12.603Z"
+  },
+  {
+    "name": "understanding/focus-not-obscured-enhanced.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-enhanced.html",
+    "sha256": "a0c54a0b596613648caaa944cfa8cb79b54ece96b52086ddfab3f907545f7a46",
+    "bytes": 37626,
+    "retrievedAt": "2026-11-29T19:16:12.631Z"
+  },
+  {
+    "name": "understanding/focus-appearance.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html",
+    "sha256": "b5c04ac45dfedbb309f1fc0d9c555b74d12e1e6014945e63a73e4d7890b530d4",
+    "bytes": 101529,
+    "retrievedAt": "2026-11-29T19:16:12.658Z"
+  },
+  {
+    "name": "understanding/pointer-gestures.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html",
+    "sha256": "b42109151ffd48c9efe62f0505a34519aa29154e5aa8a5059132aab26245b104",
+    "bytes": 45539,
+    "retrievedAt": "2026-11-29T19:16:12.686Z"
+  },
+  {
+    "name": "understanding/pointer-cancellation.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html",
+    "sha256": "bdbc36e49b77f7981620c9b5083f63a36483c30e78b19336c7f02d8ae0af0950",
+    "bytes": 48020,
+    "retrievedAt": "2026-11-29T19:16:12.711Z"
+  },
+  {
+    "name": "understanding/label-in-name.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html",
+    "sha256": "0e67909580f4ebb4f75fe7063377766bfc9bf77c8088d584ee5cff175b41dd56",
+    "bytes": 64617,
+    "retrievedAt": "2026-11-29T19:16:12.741Z"
+  },
+  {
+    "name": "understanding/motion-actuation.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/motion-actuation.html",
+    "sha256": "3c8cc2c6afda432289801e025aeebea39cd5f2e213150fe62f9f76db01264597",
+    "bytes": 51634,
+    "retrievedAt": "2026-11-29T19:16:12.776Z"
+  },
+  {
+    "name": "understanding/target-size-enhanced.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
+    "sha256": "2063081312fbf62658cafe6bbc1cb6c1eb4eef34cd3906da0af093c92acf872d",
+    "bytes": 49173,
+    "retrievedAt": "2026-11-29T19:16:12.803Z"
+  },
+  {
+    "name": "understanding/concurrent-input-mechanisms.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/concurrent-input-mechanisms.html",
+    "sha256": "ef7f12aa2625ecf38b7149eaac5fad3cf9bc8c048297bcc12d83384e8256c83c",
+    "bytes": 35870,
+    "retrievedAt": "2026-11-29T19:16:12.831Z"
+  },
+  {
+    "name": "understanding/dragging-movements.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html",
+    "sha256": "c3905630a35b6e8246aba32c1769f3ff82b217d464d41e4b1b2a34b9df5771c6",
+    "bytes": 48929,
+    "retrievedAt": "2026-11-29T19:16:12.858Z"
+  },
+  {
+    "name": "understanding/target-size-minimum.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+    "sha256": "7735697bb0163a9cf05bdfacca9dd7a14cede9a733c7e236afefee8d5c1d1e5b",
+    "bytes": 66123,
+    "retrievedAt": "2026-11-29T19:16:12.886Z"
+  },
+  {
+    "name": "understanding/language-of-page.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
+    "sha256": "091b815394cbe46f1a63ecdbb729e840a00fcdd2c70521d6322acab1a5f70596",
+    "bytes": 42703,
+    "retrievedAt": "2026-11-29T19:16:12.914Z"
+  },
+  {
+    "name": "understanding/language-of-parts.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html",
+    "sha256": "bdaf092ae934e426e0f71e31ea88875633c8c1bc453f950b19f475df0bc1f283",
+    "bytes": 52770,
+    "retrievedAt": "2026-11-29T19:16:12.942Z"
+  },
+  {
+    "name": "understanding/unusual-words.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/unusual-words.html",
+    "sha256": "c4600d49878319e82e35ff0354ff2d5eff720875a92675facaecccd54cb62541",
+    "bytes": 47443,
+    "retrievedAt": "2026-11-29T19:16:12.967Z"
+  },
+  {
+    "name": "understanding/abbreviations.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/abbreviations.html",
+    "sha256": "3e71df0b7853cda68963bb4f1ab1a0fa188b93224be70887f227f5fe22c65773",
+    "bytes": 49007,
+    "retrievedAt": "2026-11-29T19:16:12.995Z"
+  },
+  {
+    "name": "understanding/reading-level.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
+    "sha256": "b3499db8202b999b699066e3a678245cba730705d2547bd043b13004bec46838",
+    "bytes": 52098,
+    "retrievedAt": "2026-11-29T19:16:13.022Z"
+  },
+  {
+    "name": "understanding/pronunciation.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/pronunciation.html",
+    "sha256": "cbdc1386975f0f615e4b2dfc3d21fc23a3258011180568b1efc5c07bfe902938",
+    "bytes": 42571,
+    "retrievedAt": "2026-11-29T19:16:13.053Z"
+  },
+  {
+    "name": "understanding/on-focus.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/on-focus.html",
+    "sha256": "7c091de08983bd1ecb36e16413bf688f0696bf7a8cf6ca9358d3b98c88822518",
+    "bytes": 43881,
+    "retrievedAt": "2026-11-29T19:16:13.081Z"
+  },
+  {
+    "name": "understanding/on-input.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/on-input.html",
+    "sha256": "b5f7e43b68fbbb9cc3dd6db557791a9304326b78c9edb0a26675376fe25aad3e",
+    "bytes": 47522,
+    "retrievedAt": "2026-11-29T19:16:13.111Z"
+  },
+  {
+    "name": "understanding/consistent-navigation.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html",
+    "sha256": "aaad0da894a88a8aee73088a8bbfb5d27cfb249da908f8ba50156fbed56a8a9d",
+    "bytes": 43793,
+    "retrievedAt": "2026-11-29T19:16:13.137Z"
+  },
+  {
+    "name": "understanding/consistent-identification.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html",
+    "sha256": "bf3d2df631378be1399cb795e3b2fe1788758c6cf558e77afeec27bdb5217cf1",
+    "bytes": 51749,
+    "retrievedAt": "2026-11-29T19:16:13.168Z"
+  },
+  {
+    "name": "understanding/change-on-request.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
+    "sha256": "9dc8631ec30f7b3f0b1b177addd6d3a7ed1f1318d13f8d93448c83828ad48d00",
+    "bytes": 52035,
+    "retrievedAt": "2026-11-29T19:16:13.194Z"
+  },
+  {
+    "name": "understanding/consistent-help.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html",
+    "sha256": "446fbc385d6c6494368d0389318db29f1f25f54603e69665ad9d9db151ab0238",
+    "bytes": 54145,
+    "retrievedAt": "2026-11-29T19:16:13.218Z"
+  },
+  {
+    "name": "understanding/error-identification.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
+    "sha256": "dea28cd2b11f7a8bb1bd373c8c2547e6e6c16d5ea5d6a3459a0a1edea3bd943b",
+    "bytes": 58393,
+    "retrievedAt": "2026-11-29T19:16:13.245Z"
+  },
+  {
+    "name": "understanding/labels-or-instructions.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "sha256": "c93ca9b68eadb9810228b81e269dcd6926e23f2425291202ecf7684a54e6d8c4",
+    "bytes": 57268,
+    "retrievedAt": "2026-11-29T19:16:13.274Z"
+  },
+  {
+    "name": "understanding/error-suggestion.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html",
+    "sha256": "4f4a68a0035ce362c6e54c50b9f5d4b4969b0b26b8d96cd92c472710ae9b09d2",
+    "bytes": 43119,
+    "retrievedAt": "2026-11-29T19:16:13.301Z"
+  },
+  {
+    "name": "understanding/error-prevention-legal-financial-data.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "sha256": "2fabde98b3657a963115c7e207b794b2eac1beb22f870ca33e298a665c8d5c8c",
+    "bytes": 48128,
+    "retrievedAt": "2026-11-29T19:16:13.329Z"
+  },
+  {
+    "name": "understanding/help.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/help.html",
+    "sha256": "3b2dd0da80fc7e7cb29da054e922689af8d9d72a1fa1bf33c3a35074d6e77ab8",
+    "bytes": 34540,
+    "retrievedAt": "2026-11-29T19:16:13.354Z"
+  },
+  {
+    "name": "understanding/error-prevention-all.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-all.html",
+    "sha256": "60ffeba9e93f8acf745b6c4fe23534821d2719d8cf806ff5de926d6ed2b6fac3",
+    "bytes": 42003,
+    "retrievedAt": "2026-11-29T19:16:13.382Z"
+  },
+  {
+    "name": "understanding/redundant-entry.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html",
+    "sha256": "d945ac6dea17b9b57ce2d530a1381e935fa231059b10c2edf9219c4dd3cd6706",
+    "bytes": 39069,
+    "retrievedAt": "2026-11-29T19:16:13.409Z"
+  },
+  {
+    "name": "understanding/accessible-authentication-minimum.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html",
+    "sha256": "0391c286268bdcb08b892fad7716965edb608041749a046f8ee8320ba983b770",
+    "bytes": 64129,
+    "retrievedAt": "2026-11-29T19:16:13.434Z"
+  },
+  {
+    "name": "understanding/accessible-authentication-enhanced.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-enhanced.html",
+    "sha256": "ed468f38d545e5623904fc610dc7896f341fa57f4a3ea4819584f9efb5aa1f34",
+    "bytes": 45549,
+    "retrievedAt": "2026-11-29T19:16:13.459Z"
+  },
+  {
+    "name": "understanding/parsing.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/parsing.html",
+    "sha256": "54919a1713a020800afe485161d8ae94d6186afde61d46e5ed6859c6eeec56c5",
+    "bytes": 35012,
+    "retrievedAt": "2026-11-29T19:16:13.483Z"
+  },
+  {
+    "name": "understanding/name-role-value.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "sha256": "3005c5418151609ddadedb28dafc26500119f90d7949914462bab82490212304",
+    "bytes": 66437,
+    "retrievedAt": "2026-11-29T19:16:13.508Z"
+  },
+  {
+    "name": "understanding/status-messages.html",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html",
+    "sha256": "4a7628ba36e86f28dce570611aa369b70e4b5a7a9f98468e3dc5c62752e07a07",
+    "bytes": 60338,
+    "retrievedAt": "2026-11-29T19:16:13.538Z"
   }
 ]

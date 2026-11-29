@@ -86,6 +86,25 @@ export const Criterion = z.object({
   applicability: z.string().optional(),
   /** Synthèse du moyen de test / contrôle (RGESN). */
   verification: z.string().optional(),
+  /**
+   * Document « Understanding » du W3C (WCAG), en Markdown : comment le W3C lit le critère.
+   * Informatif, pas normatif : la norme reste `description`.
+   */
+  understanding: z
+    .object({
+      url: z.url(),
+      brief: z.string().optional(),
+      intent: z.string().optional(),
+      benefits: z.string().optional(),
+      examples: z.string().optional(),
+      /** Techniques suffisantes (par situation) et conseillées. */
+      techniques: z.string().optional(),
+      /** Échecs documentés : erreurs courantes que le groupe de travail tient pour non conformes. */
+      failures: z.string().optional(),
+      /** Règles de test ACT approuvées. */
+      testRules: z.array(z.object({ title: z.string(), url: z.url() })).default([]),
+    })
+    .optional(),
   /** Modèle de rédaction pour la déclaration (RGESN). */
   declarationTemplate: z.string().optional(),
   references: z

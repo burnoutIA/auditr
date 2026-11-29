@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { SOURCES_DIR } from './paths.ts';
 import { SOURCES } from './sources/registry.ts';
 
@@ -22,8 +22,14 @@ export async function fetchSources(ids?: string[]): Promise<void> {
     const previous = await readManifest(source.id).catch(() => [] as ManifestEntry[]);
     const manifest: ManifestEntry[] = [];
 
-    for (const file of source.files) {
+    const files = [...source.files];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
       const res = await fetch(file.url, { headers: { 'User-Agent': USER_AGENT } });
+      if (res.status === 404 && file.optional) {
+        console.log(`  ${source.id}/${file.name} — absent chez l'éditeur, ignoré`);
+        continue;
+      }
       if (!res.ok) throw new Error(`${source.id}/${file.name}: HTTP ${res.status} (${file.url})`);
       const body = Buffer.from(await res.arrayBuffer());
       const sha256 = createHash('sha256').update(body).digest('hex');
@@ -31,10 +37,12 @@ export async function fetchSources(ids?: string[]): Promise<void> {
       // On ne change la date que si le contenu a changé : le manifest reflète
       // la dernière version réellement publiée par la source.
       const retrievedAt = before?.sha256 === sha256 ? before.retrievedAt : new Date().toISOString();
+      await mkdir(dirname(join(dir, file.name)), { recursive: true });
       await writeFile(join(dir, file.name), body);
       manifest.push({ name: file.name, url: file.url, sha256, bytes: body.length, retrievedAt });
       const state = !before ? 'nouveau' : before.sha256 === sha256 ? 'inchangé' : 'MIS À JOUR';
       console.log(`  ${source.id}/${file.name} — ${state} (${body.length} o)`);
+      if (i === source.files.length - 1 && source.derived) files.push(...(await source.derived((name) => readFile(join(dir, name)))));
     }
     await writeFile(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   }

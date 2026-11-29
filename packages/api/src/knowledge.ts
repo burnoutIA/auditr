@@ -109,7 +109,8 @@ export function glossaryEntry(id: ReferentialId, termId: string) {
 /**
  * Méthode officielle de plusieurs critères, pour next_to_evaluate : l'agent l'a sous les yeux
  * sans appel de plus. Textes des tests (conditions, méthodologie), cas particuliers, notes
- * techniques, méthode de vérification (RGESN), texte normatif (WCAG), et les définitions du
+ * techniques, méthode de vérification (RGESN), texte normatif et résumé du document Understanding
+ * avec ses échecs documentés (WCAG), et les définitions du
  * glossaire qu'ils citent, une fois chacune. Au-delà du plafond (taille de réponse admise par
  * les clients MCP), les critères restants sont listés dans `omitted` : get_criterion les donne.
  */
@@ -134,6 +135,10 @@ export function criterionMethods(id: ReferentialId, criterionIds: string[], budg
       ...(c.technicalNotes.length ? { technicalNotes: c.technicalNotes } : {}),
       ...(c.applicability ? { applicability: c.applicability } : {}),
       ...(c.verification ? { verification: c.verification } : {}),
+      // WCAG : l'essentiel du document Understanding (le reste, intention et techniques, par get_criterion).
+      ...(c.understanding
+        ? { understanding: { brief: c.understanding.brief, failures: c.understanding.failures, url: c.understanding.url } }
+        : {}),
     };
     const refs = [...new Set([...c.glossaryRefs, ...c.tests.flatMap((t) => t.glossaryRefs)])].filter((k) => !glossary[k] && terms.has(k));
     const size = JSON.stringify(method).length + refs.reduce((n, k) => n + terms.get(k)!.definition.length, 0);

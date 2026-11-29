@@ -94,6 +94,19 @@ describe('WCAG', () => {
     expect(c.level).toBeUndefined();
   });
 
+  it('joint le document Understanding du W3C à chaque critère de succès', () => {
+    const all = getReferential('wcag').criteria;
+    expect(all.every((c) => c.understanding?.intent)).toBe(true);
+    const u = getCriterion('wcag', '1.4.3')!.understanding!;
+    expect(u.url).toBe('https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html');
+    expect(u.brief).toMatch(/Goal/);
+    expect(u.techniques).toMatch(/\[G18: [^\]]+\]\(https:\/\/www\.w3\.org\/WAI\/WCAG22\/Techniques\/general\/G18\)/);
+    expect(u.failures).toMatch(/F24/);
+    expect(u.testRules.map((r) => r.title)).toContain('Text has minimum contrast');
+    // Ni images ni liens relatifs : le Markdown se lit hors du site du W3C.
+    expect(JSON.stringify(all.map((c) => c.understanding))).not.toMatch(/!\[|\]\((?!https?:|glossary:|#)/);
+  });
+
   it('imbrique règles et principes', () => {
     const t = getReferential('wcag').themes.find((t) => t.id === '1.4')!;
     expect(t.parentId).toBe('1');

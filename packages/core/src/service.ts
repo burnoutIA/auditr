@@ -23,6 +23,7 @@ import {
   type Finding,
   type Result,
   type SampleItem,
+  type TestCheck,
 } from './model.ts';
 import { score, type Scores } from './scoring.ts';
 import { buildDeliverables, readiness, type Deliverables, type PreviousRun, type Readiness } from './deliverables.ts';
@@ -43,6 +44,57 @@ export class AuditError extends Error {
 
 /** Confiance maximale d'une proposition reprise d'une autre page (inferredFrom). */
 export const INFERRED_MAX_CONFIDENCE = 0.7;
+
+type Kind = 'pass' | 'fail' | 'inapplicable';
+
+/** Statut d'un test d'après la méthodologie suivie : rien de visé, NA ; un élément en défaut, NC ; sinon C. */
+export function checkStatus(c: TestCheck): { kind: Kind; why: string } {
+  if (c.found === 0) return { kind: 'inapplicable', why: `${c.testId} : aucun élément visé trouvé (« ${c.searched} »)` };
+  if (c.particularCase) return { kind: 'inapplicable', why: `${c.testId} : cas particulier (« ${c.particularCase} »)` };
+  if (c.failing > 0) return { kind: 'fail', why: `${c.testId} : ${c.failing} élément(s) sur ${c.found} en défaut` };
+  return { kind: 'pass', why: `${c.testId} : ${c.found} élément(s) visé(s), aucun en défaut` };
+}
+
+/**
+ * Une proposition d'IA dit pourquoi, et, sur un critère qui a des tests (RGAA, RAAM), comment
+ * elle a suivi la méthodologie de chacun : ce qu'elle a cherché, trouvé, et trouvé en défaut.
+ * Le statut proposé doit suivre : rien de visé donne non applicable, des éléments trouvés
+ * l'interdisent (sauf cas particulier cité), un élément en défaut rend non conforme. Le critère
+ * est non conforme si un test l'est, non applicable si tous le sont, conforme sinon.
+ */
+function checkMethod(ref: Referential, criterion: Criterion, input: RecordResultInput): void {
+  const where = `${criterion.id}${input.testId ? ` (test ${input.testId})` : ''}`;
+  if (!input.comment?.trim()) throw new AuditError('invalid', `Proposition sur ${where} sans commentaire : dis pourquoi ce statut.`);
+  if (!criterion.tests.length) return;
+  const expected = input.testId ? [input.testId] : criterion.tests.map((t) => t.id);
+  const checks = input.checks ?? [];
+  const extra = checks.filter((c) => !expected.includes(c.testId)).map((c) => c.testId);
+  if (extra.length) throw new AuditError('invalid', `checks sur ${where} : tests hors de la proposition (${extra.join(', ')})`);
+  const missing = expected.filter((id) => !checks.some((c) => c.testId === id));
+  if (missing.length) {
+    throw new AuditError(
+      'invalid',
+      `Proposition sur ${where} : dis comment tu as suivi la méthodologie de chaque test (checks : testId, searched, found, failing). Manque : ${missing.join(', ')}. Si un test n'a pas pu être fait, propose au niveau des tests faits et passe la main pour les autres.`,
+    );
+  }
+  for (const c of checks) {
+    if (c.failing > c.found) throw new AuditError('invalid', `${c.testId} : plus d'éléments en défaut (${c.failing}) que d'éléments trouvés (${c.found})`);
+    if (c.particularCase && c.failing > 0) {
+      throw new AuditError('invalid', `${c.testId} : un cas particulier rend le test non applicable, il ne peut pas avoir d'éléments en défaut. Ne compte pas dans found les éléments que le cas particulier exclut.`);
+    }
+  }
+  const derived = checks.map(checkStatus);
+  const kind: Kind = derived.some((d) => d.kind === 'fail') ? 'fail' : derived.every((d) => d.kind === 'inapplicable') ? 'inapplicable' : 'pass';
+  const proposed = ref.statuses.find((s) => s.code === input.status)!.kind;
+  const same = proposed === kind || (kind === 'fail' && proposed === 'partial');
+  if (!same) {
+    const code = ref.statuses.find((s) => s.kind === kind)?.code ?? kind;
+    throw new AuditError(
+      'invalid',
+      `Le statut « ${input.status} » sur ${where} ne suit pas la méthodologie : ${derived.map((d) => d.why).join(' ; ')}. Statut attendu : « ${code} ». Corrige le statut, ou ce que tu as compté.`,
+    );
+  }
+}
 
 const shortId = (prefix: string, bytes = 4) => `${prefix}${randomBytes(bytes).toString('hex')}`;
 
@@ -728,6 +780,7 @@ export class AuditService {
         `Statut « ${input.status} » invalide pour ${ref.shortName} (attendus : ${ref.statuses.map((s) => s.code).join(', ')})`,
       );
     }
+    if (input.author.origin === 'ai') checkMethod(ref, criterion, input);
     for (const sid of input.inferredFrom ?? []) {
       if (sid === input.sampleId) throw new AuditError('invalid', 'Un constat ne peut pas être repris de la page elle-même');
       this.sampleOf(audit, sid);
@@ -746,6 +799,7 @@ export class AuditService {
       ...input,
       evidence: input.evidence ?? [],
       inferredFrom: input.inferredFrom ?? [],
+      checks: input.checks ?? [],
       review: human ? { state: 'validated', by: input.author, at } : { state: 'proposed' },
       createdAt: at,
     };

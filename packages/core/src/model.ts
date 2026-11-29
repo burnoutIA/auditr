@@ -110,6 +110,25 @@ export const SampleItem = z.object({
 });
 export type SampleItem = z.infer<typeof SampleItem>;
 
+/**
+ * Comment une proposition d'IA a suivi la méthodologie officielle d'un test : ce qu'elle a
+ * cherché (l'étape « Retrouver dans le document… », restrictions comprises), combien
+ * d'éléments visés elle a trouvés, combien ne remplissent pas les conditions. Le statut du
+ * test s'en déduit (voir `checkStatus` dans service.ts) : la proposition ne peut pas le contredire.
+ */
+export const TestCheck = z.object({
+  testId: z.string(),
+  /** Ce que la méthodologie dit de retrouver, tel que cherché sur la page (« images décoratives dépourvues de légende, élément <img> »). */
+  searched: z.string().min(3, 'Dis ce que tu as cherché, selon la méthodologie du test'),
+  /** Éléments visés trouvés sur la page ; 1 quand le test vise la page elle-même (titre de page, langue par défaut…). */
+  found: z.number().int().min(0),
+  /** Parmi eux, ceux qui ne remplissent pas les conditions du test. */
+  failing: z.number().int().min(0).default(0),
+  /** Cas particulier du critère qui rend le test non applicable malgré des éléments trouvés, cité. */
+  particularCase: z.string().min(3).optional(),
+});
+export type TestCheck = z.infer<typeof TestCheck>;
+
 export const Result = z.object({
   id: z.string(),
   criterionId: z.string(),
@@ -128,6 +147,8 @@ export const Result = z.object({
    * composant de gabarit, par exemple). L'interface le signale à la revue.
    */
   inferredFrom: z.array(z.string()).default([]),
+  /** Méthodologie suivie, test par test (obligatoire pour une proposition d'IA sur un critère qui a des tests). */
+  checks: z.array(TestCheck).default([]),
   /** Résultat humain qui corrige une proposition : l'identifiant de la proposition corrigée. */
   correcting: z.string().optional(),
   review: Review,
@@ -482,6 +503,7 @@ export const RecordResultInput = z.object({
   comment: z.string().optional(),
   evidence: z.array(Evidence).optional(),
   inferredFrom: z.array(z.string()).optional(),
+  checks: z.array(TestCheck).optional(),
 });
 export type RecordResultInput = z.infer<typeof RecordResultInput>;
 

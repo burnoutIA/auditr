@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { closeSharedBrowser } from '@auditr/scan';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, createEventBus, InspectSessions, ScanJobs, type ScanRunner } from '../src/index.ts';
+import { withMethods } from '../../core/test/method.ts';
 
 const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 const axe = { origin: 'tool' as const, name: 'axe-core', version: '4.14.1' };
@@ -54,7 +55,7 @@ beforeEach(() => {
   const bus = createEventBus();
   events = [];
   bus.subscribe((e) => events.push(e));
-  const service = new AuditService(new MemoryStore(), { onChange: bus.publish });
+  const service = withMethods(new AuditService(new MemoryStore(), { onChange: bus.publish }));
   app = createApp({ service, events: bus, scans: new ScanJobs(service, fakeRunner), inspect });
 });
 
@@ -359,13 +360,38 @@ describe('MCP', () => {
               sampleId,
               status: 'NC',
               confidence: 0.8,
+              comment: 'Le logo n’a pas d’alternative.',
               evidence: [{ kind: 'selector', value: 'header img' }],
+              checks: [{ testId: '1.1.1', searched: 'images <img> porteuses d’information', found: 3, failing: 1 }],
             },
           ],
         },
       }),
     );
     expect(proposed.proposed).toBe(1);
+
+    // Le statut doit découler de la méthodologie suivie : le refus dit le statut attendu.
+    const contradicted = await client.callTool({
+      name: 'propose_results',
+      arguments: {
+        auditId: audit.id,
+        agent: 'claude',
+        results: [
+          {
+            criterionId: '1.1',
+            testId: '1.1.2',
+            sampleId,
+            status: 'C',
+            confidence: 0.8,
+            comment: 'Aucune zone cliquable.',
+            evidence: [{ kind: 'note', value: 'aucun <area>' }],
+            checks: [{ testId: '1.1.2', searched: 'zones <area> porteuses d’information', found: 0 }],
+          },
+        ],
+      },
+    });
+    expect(contradicted.isError).toBe(true);
+    expect(JSON.stringify(contradicted.content)).toMatch(/Statut attendu : « NA »/);
 
     const state = parse(await client.callTool({ name: 'get_audit', arguments: { auditId: audit.id } }));
     expect(state.pending).toBe(1);

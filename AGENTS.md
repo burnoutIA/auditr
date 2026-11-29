@@ -14,6 +14,13 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 
 - **Pas de test conçu à l'avance par critère.** axe fait les vérifications mécaniques, environ 30 % du RGAA au mieux.
 - **La méthode officielle vient avec le critère.** `next_to_evaluate` donne, pour chaque critère qu'il liste, ses tests, conditions, méthodologie, cas particuliers et notes techniques (pour le RGESN, `applicability` et `verification` ; pour le WCAG, le texte normatif, le résumé du document Understanding et ses échecs documentés), avec les définitions du glossaire qu'ils citent. L'agent n'a pas d'appel à faire pour l'avoir, et ne juge pas de mémoire. Au-delà d'environ 40 Ko, les critères restants sont listés dans `omitted` et se lisent avec `get_criterion`. Les documents Understanding du W3C (intention, exemples, techniques, échecs, règles ACT) sont importés avec le WCAG (`sources/wcag/understanding/`) et donnés en entier par `get_criterion` ; ils sont informatifs, la norme reste le texte du critère.
+- **La méthodologie suivie est imposée par `@auditr/core`.** Une proposition d'IA a toujours un commentaire. Sur un critère qui a des tests (RGAA, RAAM), elle dit pour chaque test (`checks`) ce qu'elle a cherché selon l'étape « Retrouver » de la méthodologie (`searched`), combien d'éléments visés elle a trouvés (`found`, 1 quand le test vise la page elle-même) et combien sont en défaut (`failing`). Le statut en découle, sinon la proposition est refusée et le refus dit le statut attendu :
+  - aucun élément visé : NA ;
+  - des éléments trouvés : pas NA, sauf cas particulier cité (`particularCase`) ;
+  - un élément en défaut : NC ;
+  - le critère est NC si un test l'est, NA si tous le sont, C sinon.
+
+  Un test non fait se traite en proposant au niveau des tests faits et en passant la main pour le reste. Les propositions des outils et les saisies humaines n'y sont pas soumises. La revue montre ces `checks` à l'auditeur. Leçon d'un étalon : la plupart des erreurs de l'agent étaient des C ou des NA contraires à la méthodologie, dans les deux sens.
 - **Ensuite, une passe par critère restant**, où l'agent se demande « puis-je le tester avec mes instruments ? » :
   - oui : il propose un résultat (`propose_results`) ;
   - en partie : il propose, puis passe la main pour le reste ;

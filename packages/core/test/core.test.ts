@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { getReferential } from '@auditr/referentiels';
 import ExcelJS from 'exceljs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { withMethods } from './method.ts';
 import {
   AuditError,
   AuditService,
@@ -31,7 +32,7 @@ let service: AuditService;
 /** Livrables d'un audit RGAA ou RAAM (le RGESN a les siens). */
 const conformity = async (id: string) => (await service.getDeliverables(id)) as Deliverables;
 beforeEach(() => {
-  service = new AuditService(new MemoryStore(), { now: clock() });
+  service = withMethods(new AuditService(new MemoryStore(), { now: clock() }));
 });
 
 async function rgaaAudit() {
@@ -1024,5 +1025,76 @@ describe('constats repris d’une autre page', () => {
     ]);
     expect(mesure!.confidence).toBe(0.95);
     expect(repris!.confidence).toBe(0.7);
+  });
+});
+
+describe('méthodologie suivie par une proposition d’IA', () => {
+  // Service sans l'aide des données de test : la règle elle-même.
+  let raw: AuditService;
+  beforeEach(() => {
+    raw = new AuditService(new MemoryStore(), { now: clock() });
+  });
+  const audit = async () => {
+    const a = await raw.createAudit({ name: 'Méthode', referential: 'rgaa', sample: [{ name: 'Accueil', url: 'https://example.org/' }] });
+    return { id: a.id, page: a.sample[0]!.id };
+  };
+
+  it('exige un commentaire, et la méthodologie de chaque test sur un critère qui a des tests', async () => {
+    const { id, page } = await audit();
+    const base = { criterionId: '1.2', sampleId: page, status: 'NA', author: claude };
+    await expect(raw.recordResults(id, [base])).rejects.toThrow(/sans commentaire/);
+    await expect(raw.recordResults(id, [{ ...base, comment: 'Aucune image décorative.' }])).rejects.toThrow(/Manque : 1\.2\.1, 1\.2\.2/);
+    await expect(
+      raw.recordResults(id, [{ ...base, comment: 'x', checks: [{ testId: '5.1.1', searched: 'tableaux', found: 0, failing: 0 }] }]),
+    ).rejects.toThrow(/hors de la proposition/);
+  });
+
+  it('rien de visé donne non applicable, pas conforme', async () => {
+    const { id, page } = await audit();
+    const input = {
+      criterionId: '5.1',
+      sampleId: page,
+      author: claude,
+      comment: 'Aucun tableau de données complexe.',
+      checks: [{ testId: '5.1.1', searched: 'tableaux de données complexes', found: 0, failing: 0 }],
+    };
+    await expect(raw.recordResults(id, [{ ...input, status: 'C' }])).rejects.toThrow(/aucun élément visé.*Statut attendu : « NA »/);
+    const [r] = await raw.recordResults(id, [{ ...input, status: 'NA' }]);
+    expect(r!.checks).toEqual(input.checks);
+  });
+
+  it('des éléments trouvés interdisent le non applicable, sauf cas particulier cité', async () => {
+    const { id, page } = await audit();
+    const title = { criterionId: '8.5', sampleId: page, author: claude, comment: 'Titre présent.', checks: [{ testId: '8.5.1', searched: 'élément <title>', found: 1, failing: 0 }] };
+    await expect(raw.recordResults(id, [{ ...title, status: 'NA' }])).rejects.toThrow(/Statut attendu : « C »/);
+    await raw.recordResults(id, [{ ...title, status: 'C' }]);
+    const media = { criterionId: '4.1', testId: '4.1.1', sampleId: page, author: claude, comment: 'Son d’ambiance.' };
+    const found = { testId: '4.1.1', searched: 'médias temporels seulement audio', found: 1, failing: 0 };
+    await expect(raw.recordResults(id, [{ ...media, status: 'NA', checks: [found] }])).rejects.toThrow(/Statut attendu : « C »/);
+    const decorative = 'Le média temporel est utilisé à des fins décoratives';
+    await raw.recordResults(id, [{ ...media, status: 'NA', checks: [{ ...found, particularCase: decorative }] }]);
+    await expect(raw.recordResults(id, [{ ...media, status: 'NA', checks: [{ ...found, failing: 1, particularCase: decorative }] }])).rejects.toThrow(/cas particulier/);
+  });
+
+  it('un élément en défaut rend le critère non conforme ; le critère suit ses tests', async () => {
+    const { id, page } = await audit();
+    const r = getReferential('rgaa');
+    const tests = r.criteria.find((c) => c.id === '1.2')!.tests.map((t) => t.id);
+    const checks = tests.map((testId, i) => ({ testId, searched: 'images décoratives', found: i === 0 ? 2 : 0, failing: i === 0 ? 1 : 0 }));
+    const input = { criterionId: '1.2', sampleId: page, author: claude, comment: 'Une image décorative restituée.' };
+    await expect(raw.recordResults(id, [{ ...input, status: 'C', checks }])).rejects.toThrow(/1 élément\(s\) sur 2 en défaut.*« NC »/);
+    await expect(raw.recordResults(id, [{ ...input, status: 'NC', checks: checks.map((c, i) => (i ? c : { ...c, failing: 3 })) }])).rejects.toThrow(/plus d'éléments en défaut/);
+    await raw.recordResults(id, [{ ...input, status: 'NC', checks }]);
+  });
+
+  it('ne s’impose ni aux outils ni aux humains ; sans tests (WCAG), un commentaire suffit', async () => {
+    const { id, page } = await audit();
+    await raw.recordResults(id, [
+      { criterionId: '1.2', sampleId: page, status: 'NC', author: { origin: 'tool', name: 'axe-core' } },
+      { criterionId: '5.1', sampleId: page, status: 'C', author: alice },
+    ]);
+    const w = await raw.createAudit({ name: 'WCAG', referential: 'wcag', sample: [{ name: 'Accueil' }] });
+    await expect(raw.recordResults(w.id, [{ criterionId: '1.4.3', sampleId: w.sample[0]!.id, status: 'failed', author: claude }])).rejects.toThrow(/sans commentaire/);
+    await raw.recordResults(w.id, [{ criterionId: '1.4.3', sampleId: w.sample[0]!.id, status: 'failed', author: claude, comment: 'Texte gris clair sur blanc (F24).' }]);
   });
 });

@@ -335,6 +335,20 @@ export function Proposal({
         </p>
       )}
       {result.comment && <p>{result.comment}</p>}
+      {(result.checks ?? []).length > 0 && (
+        <div className="checks">
+          <p className="checks-title">Méthodologie suivie</p>
+          <ul>
+            {result.checks.map((c) => (
+              <li key={c.testId}>
+                <b>{c.testId}</b> — cherché : {c.searched}. Trouvés : {c.found}
+                {c.found > 0 && <>, en défaut : {c.failing}</>}.
+                {c.particularCase && <> Cas particulier : {c.particularCase}.</>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {shown.length > 0 && (
         <div className="evidence">
           {shown.map((e, i) => (

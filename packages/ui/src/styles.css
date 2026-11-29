@@ -1938,6 +1938,18 @@ dialog.wide {
   font-weight: 600;
   color: var(--partial);
 }
+.checks .checks-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.checks ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
 .q-inferred {
   color: var(--partial);
   font-weight: 700;

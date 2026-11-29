@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withMethods } from '../../core/test/method.ts';
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -28,7 +29,7 @@ const alice = { origin: 'human' as const, name: 'Alice' };
 
 beforeAll(async () => {
   const events = createEventBus();
-  service = new AuditService(new MemoryStore(), { onChange: events.publish });
+  service = withMethods(new AuditService(new MemoryStore(), { onChange: events.publish }));
   const app = createApp({ service, events, allowedHosts: ['127.0.0.1', 'localhost'] });
   api = await new Promise<ServerType>((resolve) => {
     const s = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => resolve(s));

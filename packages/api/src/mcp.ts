@@ -18,7 +18,8 @@ Règles
   - Les éléments que la méthodologie dit de « retrouver », avec toutes ses restrictions (« si nécessaire », « qui possèdent… », « qui pourraient… »), sont les éléments visés par le test. S'il n'y en a aucun sur la page, le test est non applicable, même si des éléments proches existent sans remplir ces restrictions.
   - Quand la méthodologie vérifie une présence sur la page elle-même (par exemple un titre de page, une langue par défaut), le test s'applique toujours : l'absence le rend non conforme, pas non applicable.
   - Lis les cas particuliers et les notes techniques : ils disent quand le critère est non applicable ou ce qui ne compte pas.
-  - Critère (RGAA, RAAM) : non conforme si un test est non conforme ; conforme si tous ses tests sont conformes ou non applicables, et un au moins conforme ; non applicable si tous ses tests le sont. Propose au niveau du test quand les tests diffèrent.
+  - Critère (RGAA, RAAM) : non conforme si un test est non conforme ; conforme si tous ses tests sont conformes ou non applicables, et un au moins conforme ; non applicable si tous ses tests le sont.
+  - propose_results l'impose : pour chaque test, checks dit ce que tu as cherché (searched), combien d'éléments visés tu as trouvés (found) et combien sont en défaut (failing). Le statut doit en découler, sinon la proposition est refusée et le refus dit le statut attendu. Compte vraiment : une requête (inspect_query, inspect_collect, inspect_evaluate) sur la page, avec les restrictions de la méthodologie. Si un test n'a pas pu être fait, propose au niveau des tests faits (testId) et passe la main pour les autres.
 - WCAG : la norme n'a pas de tests. Lis le document Understanding du critère (get_criterion → understanding) : son intention et ses exemples tranchent les cas limites ; un échec documenté (Fxx) présent sur la page vaut non satisfait ; une technique suffisante appliquée correctement vaut satisfait pour sa situation. Cite la technique ou l'échec dans le commentaire.
 - Utilise les codes de statut du référentiel (next_to_evaluate et get_criterion les listent). L'absence d'un défaut ne fait pas un « conforme » s'il n'y a rien à évaluer. Preuve à l'appui pour un non applicable comme pour un conforme : dis ce que tu as cherché, et que tu ne l'as pas trouvé.
 - Un critère qui porte sur une page ou une fonction du site (plan du site, moteur de recherche, page d'aide ou de contact) se juge sur cette page, même hors de l'échantillon : trouve-la par ses liens et ouvre-la (inspect_open). Non applicable seulement si elle n'existe pas sur le site.
@@ -279,7 +280,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     {
       title: 'Proposer des résultats',
       description:
-        'Enregistre des propositions de statut (sur un critère ou un test). Elles restent « en attente » jusqu’à validation humaine. Le lot est refusé en entier si un élément est invalide.',
+        "Enregistre des propositions de statut (sur un critère ou un test). Elles restent « en attente » jusqu'à validation humaine. Le lot est refusé en entier si un élément est invalide. Chaque proposition a un commentaire. Sur un critère qui a des tests (RGAA, RAAM), checks dit comment tu as suivi la méthodologie de CHAQUE test (de tous les tests du critère, ou du seul testId) : ce que tu as cherché selon l'étape « Retrouver », combien d'éléments visés tu as trouvés, combien sont en défaut. Le statut doit en découler, sinon la proposition est refusée : aucun élément visé → NA ; des éléments trouvés → pas NA, sauf cas particulier cité ; un élément en défaut → NC ; critère NC si un test l'est, NA si tous le sont, C sinon.",
       inputSchema: {
         auditId: z.string(),
         agent: z.string().describe('Nom de l’agent, ex. "claude" ou "copilot"'),
@@ -291,8 +292,20 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
               sampleId: z.string(),
               status: z.string(),
               confidence: z.number().min(0).max(1),
-              comment: z.string().optional(),
+              comment: z.string().min(1, 'Dis pourquoi ce statut'),
               evidence: z.array(Evidence).min(1, 'Au moins une preuve est requise'),
+              checks: z
+                .array(
+                  z.object({
+                    testId: z.string().describe('ex. "1.2.1"'),
+                    searched: z.string().describe("Ce que la méthodologie dit de retrouver, restrictions comprises, tel que tu l'as cherché (« images décoratives dépourvues de légende, élément <img> »)"),
+                    found: z.number().int().min(0).describe('Éléments visés trouvés sur la page ; 1 quand le test vise la page elle-même (titre de page, langue par défaut…)'),
+                    failing: z.number().int().min(0).optional().describe('Parmi eux, ceux qui ne remplissent pas les conditions du test (0 par défaut)'),
+                    particularCase: z.string().optional().describe("Cas particulier du critère qui rend le test non applicable malgré des éléments trouvés, cité (« Le média temporel est utilisé à des fins décoratives »). N'y compte pas d'élément en défaut."),
+                  }),
+                )
+                .optional()
+                .describe('Méthodologie suivie, test par test. Obligatoire sur un critère qui a des tests (RGAA, RAAM).'),
               inferredFrom: z
                 .array(z.string())
                 .optional()
@@ -307,7 +320,11 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
       run(async () => {
         const created = await service.recordResults(
           auditId,
-          results.map((r) => ({ ...r, author: { origin: 'ai' as const, name: agent } })),
+          results.map((r) => ({
+            ...r,
+            checks: r.checks?.map((c) => ({ ...c, failing: c.failing ?? 0 })),
+            author: { origin: 'ai' as const, name: agent },
+          })),
         );
         return { proposed: created.length, ids: created.map((r) => r.id) };
       }),

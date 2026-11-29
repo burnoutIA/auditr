@@ -25,7 +25,7 @@ packages/
 
 ## Démarrer
 
-Prérequis : Node 22 ou plus récent.
+Prérequis : Node 22 ou plus récent. Pour lire les vidéos et les sons (`inspect_media`), il faut aussi [ffmpeg](https://ffmpeg.org) et [uv](https://docs.astral.sh/uv/). Le modèle de transcription, Parakeet TDT 0.6B v3 (2,4 Go), se télécharge au premier usage.
 
 ```bash
 npm install

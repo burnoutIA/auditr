@@ -8,6 +8,7 @@ import { collectSobriety } from '../sobriety.ts';
 import type { PageNavigation } from './compare.ts';
 import { listenerInventory, type ListenerInventory } from './listeners.ts';
 import { VALIDATION_NOTE, VALIDATOR_NAME, validateHtml, type PageValidation } from './validate.ts';
+import { analyseMediaBytes, type MediaAnalysis, type TrackInput } from './media.ts';
 import { FormSandbox, type InterceptedRequest, type SandboxResponse } from './sandbox.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
@@ -751,6 +752,58 @@ export class PageSession {
   /** Régions de navigation, liens et moyens d'aide, pour comparer les pages entre elles (voir compare.ts). */
   async navigation(): Promise<PageNavigation> {
     return this.lib<PageNavigation>('navigation()');
+  }
+
+  /**
+   * Lit un média de la page (voir media.ts) : bande son transcrite, images clés,
+   * pistes `<track>` comparées à ce qui est dit, et part de ce qui est dit
+   * qu'on retrouve dans le texte de la page. `index` : rang dans l'inventaire
+   * des médias (inspect_collect media), ou `selector`.
+   * Un lecteur tiers (YouTube, Vimeo…) n'est pas téléchargé : ses conditions
+   * d'utilisation l'interdisent ; l'instrument le dit et s'arrête là.
+   */
+  async media(opts: { index?: number; selector?: string; maxSeconds?: number; frames?: number } = {}): Promise<MediaAnalysis | { thirdParty: { provider: string; src: string; id?: string }; limits: string[] }> {
+    const inventory = (await this.lib<{ media: any[] }>('media()')).media;
+    await this.lib('unmarkAll()');
+    const item = opts.selector ? inventory.find((m) => m.selector === opts.selector) ?? (await this.lib<any[]>(`query(${JSON.stringify(opts.selector)}, 1)`))[0] : inventory[opts.index ?? 0];
+    await this.lib('unmarkAll()');
+    if (!item) throw new Error(inventory.length ? `Média introuvable : ${opts.selector ?? `n° ${opts.index}`} (${inventory.length} médias dans la page)` : 'Aucun média dans la page');
+    const src: string | undefined = item.src;
+    const provider = src && /youtu\.?be|vimeo|dailymotion|soundcloud|spotify/i.exec(src)?.[0];
+    if (provider) {
+      const id = /(?:embed\/|v=|youtu\.be\/|video\/)([\w-]{6,})/.exec(src!)?.[1];
+      return { thirdParty: { provider: provider.toLowerCase(), src: src!, id }, limits: [`Lecteur tiers (${provider}) : le fichier n'est pas téléchargé, ses conditions d'utilisation l'interdisent. Regarde ce que la page offre autour (transcription, lien vers une version accessible) et ce que le lecteur expose (bouton de sous-titres, piste annoncée).`] };
+    }
+    if (!src || src.startsWith('blob:') || src.startsWith('mediasource:')) throw new Error(`Ce média n'a pas d'adresse de fichier (${src ?? 'aucune'}) : flux assemblé par script (MSE), que l'instrument ne sait pas encore lire.`);
+    const sel = item.selector as string;
+    const trackList = (await this.page.evaluate(
+      `[...(document.querySelector(${JSON.stringify(sel)})?.querySelectorAll('track') ?? [])].map((t) => ({ kind: t.kind, srclang: t.srclang || undefined, label: t.label || undefined, src: t.src }))`,
+    )) as { kind: string; srclang?: string; label?: string; src: string }[];
+    const request = this.page.context().request;
+    const get = async (url: string, max: number) => {
+      const r = await request.get(url, { timeout: 180_000 });
+      if (!r.ok()) throw new Error(`HTTP ${r.status()}`);
+      const len = Number(r.headers()['content-length'] ?? 0);
+      if (len > max) throw new Error(`fichier trop lourd (${Math.round(len / 1e6)} Mo)`);
+      const b = await r.body();
+      if (b.length > max) throw new Error(`fichier trop lourd (${Math.round(b.length / 1e6)} Mo)`);
+      return new Uint8Array(b);
+    };
+    const bytes = await get(src, 800e6).catch((e: Error) => {
+      throw new Error(`Impossible de récupérer ${src} : ${e.message}`);
+    });
+    const tracks: TrackInput[] = [];
+    for (const t of trackList) {
+      try {
+        tracks.push({ ...t, text: new TextDecoder().decode(await get(t.src, 5e6)) });
+      } catch (e) {
+        tracks.push({ ...t, error: (e as Error).message });
+      }
+    }
+    const pageText = (await this.page.evaluate('document.body.innerText')) as string;
+    const analysis = await analyseMediaBytes(bytes, { maxSeconds: opts.maxSeconds, frames: opts.frames, tracks, pageText, src, kind: item.tag === 'audio' ? 'audio' : 'video' });
+    if (!trackList.length && item.tag === 'video') analysis.limits.push("Aucune piste <track> : des sous-titres incrustés dans l'image se voient sur les images clés ; un lecteur personnalisé peut aussi charger ses sous-titres par script.");
+    return analysis;
   }
 
   // ── Accès libre ────────────────────────────────────────────────────────

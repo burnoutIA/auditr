@@ -34,6 +34,13 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - **Variantes `slow-device` et `orientation`** (`inspect_variant`).
   - `slow-device` compare deux chargements à froid : processeur ralenti (×4 par défaut) avec 4G lente, puis chargement normal. Il relève premier affichage, LCP, temps de blocage et tâches longues, avec une capture à 3 s. Sert au RGESN 2.2.
   - `orientation` émule un mobile en portrait puis en paysage. Il relève les débordements, les textes propres à une orientation, les règles CSS d'orientation et les appels à `screen.orientation.lock`. Sert au RGAA 13.9.
+- **Lecture des médias** (`inspect_media`, [media.ts](packages/scan/src/inspect/media.ts)), pour le thème 4. L'instrument télécharge le fichier d'un `<video>` ou d'un `<audio>` par le contexte de la page. Puis il fait quatre choses, toutes en local :
+  - il transcrit la bande son avec Parakeet TDT 0.6B v3 (NVIDIA, multilingue, CC-BY 4.0), en ONNX sur le processeur, par [transcribe.py](packages/scan/scripts/transcribe.py) lancé avec `uv`. Le modèle (2,4 Go) se télécharge au premier usage ; `AUDITR_ASR_MODEL_DIR` en change l'emplacement ;
+  - il extrait avec ffmpeg des images clés aux changements de plan ;
+  - il lit les pistes `<track>` et calcule la part des mots prononcés qu'on y retrouve (`speechCoverage`) ;
+  - il calcule de même la part qu'on retrouve dans le texte de la page (`pageTextCoverage`).
+
+  Un lecteur tiers (YouTube, Vimeo…) n'est pas téléchargé, car ses conditions d'utilisation l'interdisent. Un flux assemblé par script (MSE, `blob:`) n'est pas encore lu. Les tests de lecture réelle ne tournent que si ffmpeg, uv et le modèle sont présents.
 - **Les lecteurs d'écran ne sont pas simulés.** `accessibilityTree()` donne l'arbre calculé par Chromium, c'est-à-dire les faits. L'agent prédit à partir de là, et du code, l'annonce de NVDA, JAWS, VoiceOver ou TalkBack.
 
 ## Brancher un agent
@@ -84,7 +91,7 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 - Les audits de lalandedefronsac.fr servent à tester l'application : les validations humaines n'y sont pas celles d'un auditeur (ex. 12.2 « non conforme » sur l'accueil, où il est non applicable). Ne pas les prendre comme référence.
 - Première passe réelle faite le 2026-11-28 (lalandedefronsac.fr) : 102 critères sur 106 couverts par une proposition sur l'accueil, puis 3 pages. Le 12.2 y a été comparé à la main ; c'est devenu `compare_pages` ([compare.ts](packages/scan/src/inspect/compare.ts)). Sur ce site, il trouve menu, en-tête et pied à la même place, avec les mêmes liens et dans le même ordre sur les 3 pages.
 - Données sensibles (identifiants, e-mail de test) : un coffre hors du dépôt, et des outils MCP qui utilisent un secret par référence sans que l'agent en voie la valeur ; masquer ces champs sur les captures.
-- Instruments à ajouter : contrôle PDF/UA avec veraPDF (13.3, demande Java) ; user agent mobile pour la variante `orientation` (les sites qui choisissent leur version mobile d'après lui ne sont pas couverts).
+- Instruments à ajouter : lecture des lecteurs tiers et des flux MSE (enregistrement pendant la lecture) pour `inspect_media` ; contrôle PDF/UA avec veraPDF (13.3, demande Java) ; user agent mobile pour la variante `orientation` (les sites qui choisissent leur version mobile d'après lui ne sont pas couverts).
 - Scanner des pages derrière une connexion, et la vue mobile.
 - Première passe RGESN réelle faite le 2026-11-28 (lalandedefronsac.fr, 7 écrans) : 58 critères sur 78 proposés, 10 questions au commanditaire couvrant 19 critères, 1 seul passage de main (2.4, navigateurs anciens), 10 non-conformités. Leçons :
   - beaucoup de critères exigent que la pratique figure « dans la déclaration d'écoconception » ; la déclaration étant le livrable de l'audit, l'agent valide une pratique établie en disant dans le commentaire ce que la déclaration devra reprendre. À confirmer par un auditeur ;

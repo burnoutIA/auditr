@@ -53,6 +53,7 @@ Instruments (inspect_*) : la page réellement rendue, JavaScript exécuté (Angu
 - inspect_accessibility_tree : l'arbre d'accessibilité calculé par le navigateur (rôles, noms, états), c'est-à-dire ce que reçoivent les lecteurs d'écran. À partir de lui et du code, prédis la restitution par NVDA, JAWS, VoiceOver et TalkBack, et signale les écarts connus entre lecteurs. Si la prédiction est incertaine, propose avec une confiance basse et dis ce qui l'est ; ne passe la main (blocker « assistive-tech ») que si le résultat dépend d'un comportement propre à un lecteur que l'arbre ne permet pas de prédire.
 - inspect_keyboard : ordre de tabulation, visibilité du focus, pièges.
 - inspect_validate : validité du code source et du code généré (8.2), hors ligne ; ce n'est pas le validateur du W3C, dis-le dans le commentaire.
+- inspect_media : vidéos et sons (thème 4). Transcription locale de la bande son, images clés, sous-titres comparés à ce qui est dit, transcription cherchée dans la page. Juge toi-même transcription, sous-titres et audiodescription : ne passe plus la main faute de pouvoir écouter ou regarder, sauf pour un lecteur tiers que l'outil ne lit pas.
 - inspect_listeners : qui écoute quoi (clavier sur la page, clic sur un élément non focalisable, changement sur une liste) : 7.3, 7.4, 12.10. Confirme en agissant (inspect_act).
 - inspect_variant : 320 px (10.11), zoom 200 % (10.4), espacements du texte (10.12), sans feuilles de style (10.2, 10.3 : ordre visuel inversé, texte généré et images de fond relevés styles actifs), portrait et paysage (13.9). Utilise-les tous : axe ne couvre pas ces critères.
 - inspect_submit : soumet un formulaire dans un bac à sable, sans aucun envoi réel. Remplis les champs (inspect_act fill) avec des valeurs vides, fausses puis valides, et soumets : contrôle de saisie, messages d'erreur, leur restitution (zones live, aria-invalid, focus), indicateur d'attente (thème 11, 7.5). Ce n'est plus une raison de passer la main ; seuls les contrôles faits par le serveur le restent.
@@ -777,6 +778,30 @@ function registerInspectTools(server: McpServer, service: AuditService, inspect:
       },
     },
     ({ sessionId, selector, limit }) => run(() => inspect.get(sessionId).session.listeners({ selector, limit })),
+  );
+
+  server.registerTool(
+    'inspect_media',
+    {
+      title: 'Lire un média de la page',
+      description:
+        "Lit une vidéo ou un son de la page (fichier <video> / <audio>), en local : transcription de la bande son par Parakeet (modèle de reconnaissance vocale multilingue, sur le processeur ; il se trompe sur les noms propres et dans le bruit), images clés aux changements de plan (renvoyées en images), pistes <track> lues et comparées à ce qui est dit (speechCoverage : part des mots prononcés retrouvés dans la piste), part de ce qui est dit qu'on retrouve dans le texte de la page (pageTextCoverage : une transcription publiée ?). De quoi juger 4.1 à 4.6 : transcription et sous-titres présents et fidèles, information visuelle importante non dite (audiodescription). Lecteur tiers (YouTube, Vimeo…) : non téléchargé, l'outil le dit. Long : compte une à deux minutes par quart d'heure de son.",
+      inputSchema: {
+        ...sid,
+        index: z.number().int().min(0).optional().describe("Rang du média dans l'inventaire (inspect_collect media), 0 par défaut"),
+        selector: z.string().optional(),
+        maxSeconds: z.number().int().min(10).max(7200).optional().describe('Durée lue au plus (900 s par défaut)'),
+        frames: z.number().int().min(1).max(16).optional().describe('Images clés au plus (8 par défaut)'),
+      },
+    },
+    ({ sessionId, index, selector, maxSeconds, frames }) =>
+      guard(async () => {
+        const r = await inspect.get(sessionId).session.media({ index, selector, maxSeconds, frames });
+        if ('thirdParty' in r) return text(r);
+        const { keyframes, ...rest } = r;
+        // Les images clés partent en images, après le texte ; le texte donne leur instant (s).
+        return { content: [...text({ ...rest, keyframes: keyframes.map((k) => k.t) }).content, ...keyframes.map((k) => png(k.png))] };
+      }),
   );
 
   server.registerTool(

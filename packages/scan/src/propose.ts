@@ -118,6 +118,7 @@ export function toScanInput(scan: PageScan, ref: Referential, opts: ProposeOptio
         viewport: scan.viewport,
         size: scan.size,
         hiddenOverlays: scan.hiddenOverlays,
+        limits: scan.axe.framesSkipped ? ["axe n'a pas pu analyser les cadres (iframe) : un cadre d'une autre origine faisait échouer l'analyse. Le contenu des cadres reste à vérifier avec les outils d'inspection."] : [],
         tool,
         metrics: scan.metrics,
         sobriety: scan.sobriety,

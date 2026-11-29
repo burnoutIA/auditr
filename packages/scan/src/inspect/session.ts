@@ -57,6 +57,8 @@ export interface KeyStep {
   outline: string;
   /** Le focus remonte nettement plus haut que l'élément précédent. */
   jumpsBack?: boolean;
+  /** Champ de date ou d'heure : tabulations passées dans ses sous-champs (jour, mois, année…) avant d'en sortir. */
+  subfieldPresses?: number;
   /** L'élément focalisé reste hors de la fenêtre (ou sans taille) : la prise de focus ne peut pas se voir. */
   offscreen?: boolean;
   /** Cadre d'une autre origine : tabulations passées dedans avant que le focus en sorte (100 sans sortie : piège). */
@@ -405,7 +407,8 @@ export class PageSession {
         continue;
       }
       lostRun = 0;
-      if (steps.length && steps[0].selector === f.selector) {
+      // Retour au premier élément après en être parti : la boucle est faite (une répétition sur place n'en est pas une).
+      if (steps.length > 1 && steps[0].selector === f.selector && steps[steps.length - 1].selector !== f.selector) {
         ended = 'cycle';
         break;
       }
@@ -415,6 +418,16 @@ export class PageSession {
         if (f.tag === 'iframe') {
           last.framePresses = (last.framePresses ?? 0) + 1;
           if (last.framePresses < 100) {
+            n--;
+            continue;
+          }
+          ended = 'trap';
+          break;
+        }
+        // Champs de date et d'heure : Tab parcourt leurs sous-champs (jour, mois, année) sur le même élément.
+        if (f.tag === 'input' && /^(date|time|datetime-local|month|week)$/.test(f.type ?? '')) {
+          last.subfieldPresses = (last.subfieldPresses ?? 0) + 1;
+          if (last.subfieldPresses < 8) {
             n--;
             continue;
           }

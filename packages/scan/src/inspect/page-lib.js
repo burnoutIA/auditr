@@ -432,6 +432,7 @@
       role: el.getAttribute('role') || undefined,
       name: clean(idrefText(el, 'aria-labelledby') || el.getAttribute('aria-label') || (el.labels && el.labels[0]?.innerText) || el.innerText || el.value || el.getAttribute('alt') || el.getAttribute('title'), 120),
       tabindex: el.getAttribute('tabindex') ?? undefined,
+      type: el.getAttribute('type') || undefined,
       box: box(el),
       viewportBox: { x: r.left, y: r.top, width: r.width, height: r.height },
       inViewport: r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth,

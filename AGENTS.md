@@ -114,6 +114,12 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - la confiance déclarée est bien calibrée : 94 % de justesse à 0,85 et plus, 16 % sous 0,5 ;
   - les constats mesurés sur la page sont justes à 87 %, ceux repris du gabarit à 59 %. C'est la principale source d'erreur, car une erreur reportée est multipliée par le nombre de pages ;
   - l'usage de C et de NA, quand le contenu visé est absent, diffère de celui de l'auditeur.
+- Corrections tirées de cette mesure, toutes générales :
+  - **reprise de gabarit en dernier recours.** L'agent mesure chaque page avec les instruments légers et vérifie un constat sur une deuxième page avant de le reporter. Un constat repris (`inferredFrom`) a une confiance plafonnée à 0,7 par `@auditr/core` (`INFERRED_MAX_CONFIDENCE`) ;
+  - **NA ou C selon la méthode** : NA quand la page ne contient aucun élément visé, C seulement si des éléments visés existent et respectent le critère. C'est écrit dans les consignes du MCP ;
+  - **le scan axe relance l'analyse sans les cadres** quand un cadre d'une autre origine la fait échouer. La capture le signale (`limits`) ;
+  - **le parcours clavier traverse les sous-champs** des champs de date et d'heure, et ne conclut à une boucle que si le focus revient au premier élément après en être parti ;
+  - **`compare_pages` traite les pages par lots de 4.**
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.

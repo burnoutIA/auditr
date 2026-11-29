@@ -176,3 +176,20 @@ describe('parcours clavier : éléments hors champ', () => {
     }
   }, 60_000);
 });
+
+describe('parcours clavier : champ de date', () => {
+  it('traverse les sous-champs d’un champ de date sans conclure à un piège', async () => {
+    const HTML = `<!doctype html><html lang="fr"><title>Date</title><label for="d">Date</label><input id="d" type="date"><a href="/apres">Après</a></html>`;
+    const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(HTML));
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const s = await PageSession.open(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+    try {
+      const { steps, ended } = await s.keyboard({ max: 6 });
+      expect(ended).not.toBe('trap');
+      expect(steps.map((x) => x.name)).toEqual(expect.arrayContaining(['Date', 'Après']));
+    } finally {
+      await s.close();
+      srv.close();
+    }
+  }, 60_000);
+});

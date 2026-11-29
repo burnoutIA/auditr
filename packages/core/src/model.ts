@@ -334,6 +334,8 @@ export const Capture = z.object({
   sobriety: Sobriety.optional(),
   /** Éléments masqués le temps de la capture (bandeau cookies…) ; ils restent audités dans la page. */
   hiddenOverlays: z.array(z.string()).default([]),
+  /** Limites de l'analyse automatique à signaler (ex. contenu des cadres non audité par axe). */
+  limits: z.array(z.string()).default([]),
   /** Points qu'un outil n'a pas su trancher, à vérifier par un humain. */
   toReview: z
     .array(z.object({ rule: z.string(), description: z.string(), criterionIds: z.array(z.string()), evidence: z.array(Evidence) }))

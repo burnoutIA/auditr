@@ -1006,9 +1006,23 @@ describe('fiabilité : comparaison à un audit de référence', () => {
     expect(r.agreement).toBeCloseTo(2 / 3);
     expect(r.falsePass).toBe(1);
     expect(r.ncRecall).toBe(0);
-    expect(r.calibration.find((b) => b.band === '0,85 et plus')).toMatchObject({ points: 2, agreement: 0.5 });
+    // La proposition reprise de l'accueil est plafonnée à 0,7 : elle tombe dans la tranche 0,7 à 0,85.
+    expect(r.calibration.find((b) => b.band === '0,85 et plus')).toMatchObject({ points: 1, agreement: 0 });
+    expect(r.calibration.find((b) => b.band === '0,7 à 0,85')).toMatchObject({ points: 1, agreement: 1 });
     expect(r.byOrigin.inferred).toMatchObject({ points: 1, agreement: 1 });
     expect(r.disagreements).toEqual([expect.objectContaining({ criterionId: '1.1', page: 'Accueil', reference: 'fail', candidate: 'pass' })]);
     expect(benchmarkMarkdown(r)).toContain('Faux « conforme » (défaut manqué) : **1**');
+  });
+});
+
+describe('constats repris d’une autre page', () => {
+  it('plafonne la confiance d’une proposition reprise, pas celle d’un constat mesuré', async () => {
+    const { audit, home, contact } = await rgaaAudit();
+    const [mesure, repris] = await service.recordResults(audit.id, [
+      { criterionId: '1.1', sampleId: home, status: 'C', author: claude, confidence: 0.95 },
+      { criterionId: '1.1', sampleId: contact, status: 'C', author: claude, confidence: 0.95, inferredFrom: [home] },
+    ]);
+    expect(mesure!.confidence).toBe(0.95);
+    expect(repris!.confidence).toBe(0.7);
   });
 });

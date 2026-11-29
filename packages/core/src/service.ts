@@ -41,6 +41,9 @@ export class AuditError extends Error {
   }
 }
 
+/** Confiance maximale d'une proposition reprise d'une autre page (inferredFrom). */
+export const INFERRED_MAX_CONFIDENCE = 0.7;
+
 const shortId = (prefix: string, bytes = 4) => `${prefix}${randomBytes(bytes).toString('hex')}`;
 
 function slug(text: string): string {
@@ -736,6 +739,8 @@ export class AuditService {
     }
     const at = this.now().toISOString();
     const human = input.author.origin === 'human';
+    // Un constat d'outil ou d'IA repris d'une autre page n'a pas été mesuré ici : sa confiance est plafonnée.
+    if (!human && input.inferredFrom?.length && input.confidence !== undefined) input.confidence = Math.min(input.confidence, INFERRED_MAX_CONFIDENCE);
     const result: Result = {
       id: shortId('r_', 6),
       ...input,

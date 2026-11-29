@@ -47,7 +47,15 @@ export interface PageScan {
   /** Dimensions de la capture (page entière, tronquée à `maxHeight`). */
   size: { width: number; height: number };
   screenshot: Uint8Array;
-  axe: { version: string; violations: RuleOutcome[]; incomplete: RuleOutcome[]; passes: string[]; inapplicable: string[] };
+  axe: {
+    version: string;
+    violations: RuleOutcome[];
+    incomplete: RuleOutcome[];
+    passes: string[];
+    inapplicable: string[];
+    /** L'analyse a dû ignorer les cadres (cadre d'une autre origine qui faisait échouer axe) : leur contenu n'est pas audité. */
+    framesSkipped?: boolean;
+  };
   metrics: Record<string, number>;
   /** Inventaire de sobriété, si demandé (`sobriety: true`). */
   sobriety?: Sobriety;
@@ -136,7 +144,17 @@ export class Scanner {
       const raw = await page.evaluate(async ({ tags, locale }) => {
         const axe = (window as any).axe;
         axe.configure({ locale });
-        const r = await axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations', 'incomplete'] });
+        const options = { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations', 'incomplete'] };
+        // Un cadre d'une autre origine, où axe n'est pas chargé, peut faire échouer l'analyse
+        // (« Respondable target must be a frame ») : on relance alors sans les cadres.
+        let framesSkipped = false;
+        let r: any;
+        try {
+          r = await axe.run(document, options);
+        } catch {
+          framesSkipped = true;
+          r = await axe.run(document, { ...options, iframes: false });
+        }
         const pick = (list: any[]) =>
           list.map((x) => ({
             rule: x.id,
@@ -156,6 +174,7 @@ export class Scanner {
           incomplete: pick(r.incomplete),
           passes: r.passes.map((x: any) => x.id),
           inapplicable: r.inapplicable.map((x: any) => x.id),
+          framesSkipped,
         };
       }, { tags: o.axeTags ?? DEFAULT_TAGS, locale: AXE_LOCALE_FR });
 
@@ -240,7 +259,7 @@ export class Scanner {
         viewport,
         size: { width: viewport.width, height },
         screenshot: new Uint8Array(screenshot),
-        axe: { version: AXE_VERSION, violations, incomplete, passes: raw.passes, inapplicable: raw.inapplicable },
+        axe: { version: AXE_VERSION, violations, incomplete, passes: raw.passes, inapplicable: raw.inapplicable, ...(raw.framesSkipped ? { framesSkipped: true } : {}) },
         metrics,
         sobriety,
         takenAt: new Date().toISOString(),

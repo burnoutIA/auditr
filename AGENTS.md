@@ -13,6 +13,7 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 ## Comment l'agent automatise
 
 - **Pas de test conçu à l'avance par critère.** axe fait les vérifications mécaniques, environ 30 % du RGAA au mieux.
+- **La méthode officielle vient avec le critère.** `next_to_evaluate` donne, pour chaque critère qu'il liste, ses tests, conditions, méthodologie, cas particuliers et notes techniques (pour le RGESN, `applicability` et `verification` ; pour le WCAG, le texte normatif), avec les définitions du glossaire qu'ils citent. L'agent n'a pas d'appel à faire pour l'avoir, et ne juge pas de mémoire. Au-delà d'environ 40 Ko, les critères restants sont listés dans `omitted` et se lisent avec `get_criterion`.
 - **Ensuite, une passe par critère restant**, où l'agent se demande « puis-je le tester avec mes instruments ? » :
   - oui : il propose un résultat (`propose_results`) ;
   - en partie : il propose, puis passe la main pour le reste ;

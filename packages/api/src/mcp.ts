@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { ScanJobs } from './scans.ts';
 import type { InspectSessions } from './inspect.ts';
 import { COLLECTORS, PageSession, VARIANTS, compactComparison, compareNavigation, hostProtocols, hostingFacts, type ComparedPage, type Variant } from '@auditr/scan';
-import { criterionDetail, glossaryEntry, isReferentialId, searchCriteria } from './knowledge.ts';
+import { criterionDetail, criterionMethods, glossaryEntry, isReferentialId, searchCriteria } from './knowledge.ts';
 
 const RefId = z.enum(['rgaa', 'wcag', 'raam', 'rgesn']);
 
@@ -14,7 +14,7 @@ const INSTRUCTIONS = `auditr : audits d'accessibilité (RGAA, WCAG, RAAM) et d'�
 Règles
 - Ce que tu enregistres est une PROPOSITION : elle ne compte qu'après validation humaine dans l'interface.
 - Appuie chaque proposition sur des preuves (sélecteur, extrait, zone de capture, mesure) et donne une confiance honnête (0 à 1).
-- Lis le texte officiel avant de statuer (get_criterion : tests, méthodologie, cas particuliers). N'invente ni critère ni test.
+- Statue selon le texte officiel (next_to_evaluate le donne, get_criterion aussi : tests, méthodologie, cas particuliers). N'invente ni critère ni test, et ne juge pas de mémoire.
 - Utilise les codes de statut du référentiel (get_criterion les liste). Conforme ou non applicable, selon la méthode : « non applicable » quand la page ne contient AUCUN élément visé par le critère (pas de liste de choix pour un critère sur les listes, pas de script qui change le contexte, pas d'ouverture de fenêtre automatique…) ; « conforme » seulement quand des éléments visés existent et respectent le critère. L'absence d'un défaut ne fait pas un « conforme » s'il n'y a rien à évaluer. Preuve à l'appui dans les deux cas.
   Ce qui décide, c'est le SUJET du test, dans son énoncé (get_criterion) : « chaque changement de langue », « chaque liste de choix », « chaque contenu additionnel » visent un élément, et le critère est non applicable s'il n'y en a aucun, même si la page n'a « rien de faux ». « Chaque page web » ou « dans chaque page web, l'information… » vise la page elle-même : la page existe, le critère s'applique toujours, et il est conforme ou non (jamais non applicable faute d'élément). Lis aussi les cas particuliers du critère, qui disent quand il est non applicable.
 - Un critère qui porte sur une page ou une fonction du site (plan du site, moteur de recherche, page d'aide ou de contact) se juge sur cette page, même hors de l'échantillon : trouve-la par ses liens et ouvre-la (inspect_open). Non applicable seulement si elle n'existe pas sur le site.
@@ -23,7 +23,7 @@ Règles
 Démarche : une passe par critère restant
 1. start_scan : axe-core fait les vérifications mécaniques. Elles ne couvrent qu'une petite part du référentiel.
 2. inspect_open sur la page, puis inspect_save_capture pour pouvoir citer des zones (captureId + box) dans tes preuves.
-3. next_to_evaluate (avec ton nom d'agent). Pour chaque critère : get_criterion, puis demande-toi honnêtement
+3. next_to_evaluate (avec ton nom d'agent). Il donne, pour chaque critère, sa méthode officielle (methods) et les définitions du glossaire (glossary). Applique cette méthode, test par test, et lis les cas particuliers avant de statuer ; get_criterion pour un critère listé dans omitted. Puis demande-toi honnêtement
    « Puis-je tester ce critère avec mes instruments ? »
    - Oui : teste-le et propose_results.
    - En partie : propose ce que tu as établi, puis defer_to_human (coverage "partial") pour le reste.
@@ -63,7 +63,7 @@ Les instruments montrent ce que la page expose ; c'est toi qui juges, et l'humai
 
 RGESN (écoconception)
 - Les critères se jugent sur le service entier : l'élément « service » de l'échantillon porte tous tes résultats (sampleId). Les écrans mesurés (screens) ne portent pas de résultat ; leurs captures sont tes preuves (captureId).
-- Lis, pour chaque critère, « verification » et « applicability » (get_criterion) : c'est la méthode officielle de vérification.
+- Lis, pour chaque critère, « verification » et « applicability » (dans next_to_evaluate) : c'est la méthode officielle de vérification.
 - Statuts : valide, en-cours (démarche engagée mais incomplète), non-valide, non-applicable (raison à l'appui : pas d'apprentissage automatique pour le thème 9, pas de blockchain pour 7.4, pas de vidéo pour 5.3 à 5.5…).
 1. Vérifie que les écrans couvrent les fonctionnalités principales (accueil, liste, fiche, formulaire, recherche, page avec média) ; sinon add_screen. Puis start_scan : chaque capture porte les mesures (metrics) et l'inventaire de sobriété (get_capture → sobriety : tiers, cache, compression, code inutilisé, images, polices, médias, capteurs, défilement).
 2. Critères mesurables (thèmes 4, 5, 6 et une partie du 2) : juge à partir des inventaires de tous les écrans, en citant leurs captures. Quand le critère exige un engagement que la page ne montre pas (6.1 : un budget de poids et de requêtes défini), propose sur ce que les mesures établissent et demande le reste au commanditaire.
@@ -242,7 +242,7 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
     {
       title: 'Prochains points à évaluer',
       description:
-        "Critères encore non évalués, dans l'ordre du référentiel. Avec `agent`, exclut ce que cet agent a déjà examiné (proposition en attente ou passage de main).",
+        "Critères encore non évalués, dans l'ordre du référentiel (items). Avec `agent`, exclut ce que cet agent a déjà examiné (proposition en attente ou passage de main). Donne aussi, pour chaque critère listé, sa méthode officielle (methods : tests, conditions, méthodologie, cas particuliers, notes techniques ; applicability et verification pour le RGESN ; texte normatif pour le WCAG), les définitions du glossaire qu'elle cite (glossary) et les statuts du référentiel. Les critères au-delà de la taille de réponse sont dans omitted : lis-les avec get_criterion.",
       inputSchema: {
         auditId: z.string(),
         agent: z.string().optional().describe('Ton nom d’agent, ex. "claude"'),
@@ -250,7 +250,14 @@ export function buildMcpServer(service: AuditService, scans?: ScanJobs, inspect?
         limit: z.number().int().max(100).optional(),
       },
     },
-    ({ auditId, agent, sampleId, limit }) => run(() => service.remaining(auditId, { agent, sampleId, limit: limit ?? 10 })),
+    ({ auditId, agent, sampleId, limit }) =>
+      run(async () => {
+        const audit = await service.getAudit(auditId);
+        const items = await service.remaining(auditId, { agent, sampleId, limit: limit ?? 10 });
+        const ref = audit.referential.id;
+        const statuses = criterionDetail(ref, items[0]?.criterionId ?? '')?.statuses;
+        return { items, statuses, ...criterionMethods(ref, items.map((i) => i.criterionId)) };
+      }),
   );
 
   server.registerTool(

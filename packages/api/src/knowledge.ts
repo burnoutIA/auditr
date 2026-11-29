@@ -105,3 +105,45 @@ export function searchCriteria(id: ReferentialId | undefined, query: string, lim
 export function glossaryEntry(id: ReferentialId, termId: string) {
   return getReferential(id).glossary.find((g) => g.id === termId);
 }
+
+/**
+ * Méthode officielle de plusieurs critères, pour next_to_evaluate : l'agent l'a sous les yeux
+ * sans appel de plus. Textes des tests (conditions, méthodologie), cas particuliers, notes
+ * techniques, méthode de vérification (RGESN), texte normatif (WCAG), et les définitions du
+ * glossaire qu'ils citent, une fois chacune. Au-delà du plafond (taille de réponse admise par
+ * les clients MCP), les critères restants sont listés dans `omitted` : get_criterion les donne.
+ */
+export function criterionMethods(id: ReferentialId, criterionIds: string[], budget = 40_000) {
+  const ref = getReferential(id);
+  const terms = new Map(ref.glossary.map((g) => [g.id, g]));
+  const methods: Record<string, unknown> = {};
+  const glossary: Record<string, { term: string; definition: string }> = {};
+  const omitted: string[] = [];
+  let used = 0;
+  for (const cid of [...new Set(criterionIds)]) {
+    const c = getCriterion(id, cid);
+    if (!c) continue;
+    const method = {
+      title: c.title,
+      ...(c.description ? { description: c.description } : {}),
+      ...(c.tests.length
+        ? { tests: c.tests.map((t) => ({ id: t.id, statement: t.statement, conditions: t.conditions, methodology: t.methodology })) }
+        : {}),
+      ...(c.methodology ? { methodology: c.methodology } : {}),
+      ...(c.particularCases.length ? { particularCases: c.particularCases } : {}),
+      ...(c.technicalNotes.length ? { technicalNotes: c.technicalNotes } : {}),
+      ...(c.applicability ? { applicability: c.applicability } : {}),
+      ...(c.verification ? { verification: c.verification } : {}),
+    };
+    const refs = [...new Set([...c.glossaryRefs, ...c.tests.flatMap((t) => t.glossaryRefs)])].filter((k) => !glossary[k] && terms.has(k));
+    const size = JSON.stringify(method).length + refs.reduce((n, k) => n + terms.get(k)!.definition.length, 0);
+    if (used && used + size > budget) {
+      omitted.push(cid);
+      continue;
+    }
+    used += size;
+    methods[cid] = method;
+    for (const k of refs) glossary[k] = { term: terms.get(k)!.term, definition: terms.get(k)!.definition };
+  }
+  return { methods, glossary, omitted };
+}

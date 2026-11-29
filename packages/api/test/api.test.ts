@@ -339,7 +339,12 @@ describe('MCP', () => {
     const sampleId = audit.sample[0].id;
 
     const next = parse(await client.callTool({ name: 'next_to_evaluate', arguments: { auditId: audit.id, limit: 1 } }));
-    expect(next[0].criterionId).toBe('1.1');
+    expect(next.items[0].criterionId).toBe('1.1');
+    // La méthode officielle vient avec le critère : l'agent n'a pas à juger de mémoire.
+    expect(next.methods['1.1'].tests[0].methodology).toMatch(/\S/);
+    expect(next.methods['1.1'].tests).toHaveLength(8);
+    expect(Object.keys(next.glossary).length).toBeGreaterThan(0);
+    expect(next.statuses.map((s: { code: string }) => s.code)).toContain('NA');
 
     const proposed = parse(
       await client.callTool({
@@ -437,7 +442,10 @@ describe('MCP', () => {
     });
     expect(refused.isError).toBe(true);
     const next = parse(await client.callTool({ name: 'next_to_evaluate', arguments: { auditId: audit.id, agent: 'claude', limit: 100 } }));
-    expect(next.some((r: { criterionId: string }) => r.criterionId === '4.4')).toBe(false);
+    expect(next.items.some((r: { criterionId: string }) => r.criterionId === '4.4')).toBe(false);
+    // Plafond de taille : au-delà, les critères sont renvoyés vers get_criterion.
+    expect(next.omitted.length).toBeGreaterThan(0);
+    expect(JSON.stringify(next.methods).length + JSON.stringify(next.glossary).length).toBeLessThan(60_000);
     const tools = parse(await client.callTool({ name: 'list_missing_tools', arguments: {} }));
     expect(tools[0]).toMatchObject({ name: 'Transcription audio', criteria: ['rgaa:4.4'] });
     await client.close();

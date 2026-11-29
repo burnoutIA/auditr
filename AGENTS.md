@@ -104,6 +104,16 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
   - `inspect_keyboard` tenait pour visible le focus d'un élément hors de la fenêtre. Ce focus compte maintenant comme invisible (`offscreen`) ;
   - les signalements d'`inspect_listeners` prenaient les liens SVG (`xlink:href`) pour non focalisables. Ils s'appuient maintenant sur le `tabIndex` calculé ;
   - `compare_pages` mesurait mal la hauteur de la page quand un conteneur défile à sa place, si bien que le pied semblait déplacé. La hauteur prend maintenant le bas de la dernière région.
+- **Mesurer la fiabilité d'une passe automatique.** On compare une passe faite sans aucune validation à un audit de référence humain, sur le même échantillon : `npm run etalon -- <référence.json> <candidat> [rapport.md]` ([benchmark.ts](packages/core/src/benchmark.ts)). Le rapport donne l'accord, les faux « conforme », le rappel et la précision des NC, la calibration de la confiance, les résultats par thème et par origine (mesuré ou repris du gabarit), les taux et les désaccords. Les étalons vivent **hors du dépôt**, et leur référence hors du dossier des audits.
+- **Règle des étalons, pour ne pas fausser la mesure :**
+  - ne jamais reporter dans le dépôt, les consignes (ce fichier, [mcp.ts](packages/api/src/mcp.ts)) ou la mémoire d'un agent les verdicts, désaccords ou constats d'un étalon, ni son nom ou son emplacement : seules des règles générales en sont tirées ;
+  - chaque passe se fait dans une session d'agent neuve, sur un audit vierge, sans lecture de fichiers ni recherche web ; une passe terminée s'archive avec l'étalon et sort du dossier des audits ;
+  - un étalon de **mise au point** sert à diagnostiquer et à corriger. Un étalon de **contrôle**, que personne n'étudie, sert seulement à la mesure finale.
+- Leçons générales de la première mesure (2026-11-29, étalon de mise au point, 1 483 points) :
+  - accord de 81 % (86 % sur « non conforme ou non ») ;
+  - la confiance déclarée est bien calibrée : 94 % de justesse à 0,85 et plus, 16 % sous 0,5 ;
+  - les constats mesurés sur la page sont justes à 87 %, ceux repris du gabarit à 59 %. C'est la principale source d'erreur, car une erreur reportée est multipliée par le nombre de pages ;
+  - l'usage de C et de NA, quand le contenu visé est absent, diffère de celui de l'auditeur.
 - Le domaine propre ou tiers est estimé sans la liste publique des suffixes (`siteOf`).
 - Documents fournis par le commanditaire : pour l'instant, cités en texte ou en lien dans la réponse ; ni dépôt de fichier ni lecture par l'agent.
 - Le RAAM natif n'est pas couvert : il faudrait lire le code de l'app ou inspecter l'arbre d'accessibilité natif.

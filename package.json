@@ -11,7 +11,8 @@
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:api": "npm run dev -w @auditr/api",
-    "dev:ui": "npm run dev -w @auditr/ui"
+    "dev:ui": "npm run dev -w @auditr/ui",
+    "etalon": "tsx scripts/etalon.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

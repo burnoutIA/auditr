@@ -978,3 +978,37 @@ describe('livrables WCAG (WCAG-EM)', () => {
     expect(d.report).toContain('## Déclaration d’évaluation (WCAG-EM 5.c)');
   });
 });
+
+describe('fiabilité : comparaison à un audit de référence', () => {
+  it('mesure accord, faux conformes, rappel et calibration d’une passe automatique', async () => {
+    const { compareAudits, benchmarkMarkdown } = await import('../src/index.ts');
+    const ref = getReferential('rgaa');
+    const sample = [{ name: 'Accueil', url: 'https://example.org/' }, { name: 'Contact', url: 'https://example.org/contact' }];
+    const reference = await service.createAudit({ name: 'Référence', referential: 'rgaa', sample });
+    const candidate = await service.createAudit({ name: 'Automatique', referential: 'rgaa', sample });
+    const [r1, r2] = reference.sample;
+    const [c1, c2] = candidate.sample;
+    await service.recordResults(reference.id, [
+      { criterionId: '1.1', sampleId: r1!.id, status: 'NC', author: alice },
+      { criterionId: '1.1', sampleId: r2!.id, status: 'C', author: alice },
+      { criterionId: '8.5', sampleId: r1!.id, status: 'C', author: alice },
+      { criterionId: '8.5', sampleId: r2!.id, status: 'C', author: alice },
+    ]);
+    await service.recordResults(candidate.id, [
+      // Défaut manqué, avec une confiance élevée : le pire cas.
+      { criterionId: '1.1', sampleId: c1!.id, status: 'C', author: claude, confidence: 0.9 },
+      { criterionId: '1.1', sampleId: c2!.id, status: 'C', author: claude, confidence: 0.9, inferredFrom: [c1!.id] },
+      { criterionId: '8.5', sampleId: c1!.id, status: 'C', author: claude, confidence: 0.6 },
+    ]);
+    const r = compareAudits(await service.getAudit(reference.id), await service.getAudit(candidate.id), ref);
+    expect(r.points).toBe(4);
+    expect(r.untested).toBe(1);
+    expect(r.agreement).toBeCloseTo(2 / 3);
+    expect(r.falsePass).toBe(1);
+    expect(r.ncRecall).toBe(0);
+    expect(r.calibration.find((b) => b.band === '0,85 et plus')).toMatchObject({ points: 2, agreement: 0.5 });
+    expect(r.byOrigin.inferred).toMatchObject({ points: 1, agreement: 1 });
+    expect(r.disagreements).toEqual([expect.objectContaining({ criterionId: '1.1', page: 'Accueil', reference: 'fail', candidate: 'pass' })]);
+    expect(benchmarkMarkdown(r)).toContain('Faux « conforme » (défaut manqué) : **1**');
+  });
+});

@@ -9,3 +9,4 @@ export * from './grille.ts';
 export * from './questionnaire.ts';
 export * from './rgesn-declaration.ts';
 export * from './wcag-report.ts';
+export * from './benchmark.ts';

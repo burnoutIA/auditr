@@ -8,7 +8,7 @@ import { collectSobriety } from '../sobriety.ts';
 import type { PageNavigation } from './compare.ts';
 import { listenerInventory, type ListenerInventory } from './listeners.ts';
 import { VALIDATION_NOTE, VALIDATOR_NAME, validateHtml, type PageValidation } from './validate.ts';
-import { analyseMediaBytes, type MediaAnalysis, type TrackInput } from './media.ts';
+import { analyseMediaBytes, parseJson3, playerAnalysis, type MediaAnalysis, type TrackInput } from './media.ts';
 import { FormSandbox, type InterceptedRequest, type SandboxResponse } from './sandbox.ts';
 
 const PAGE_LIB = readFileSync(new URL('./page-lib.js', import.meta.url), 'utf8');
@@ -772,7 +772,8 @@ export class PageSession {
     const provider = src && /youtu\.?be|vimeo|dailymotion|soundcloud|spotify/i.exec(src)?.[0];
     if (provider) {
       const id = /(?:embed\/|v=|youtu\.be\/|video\/)([\w-]{6,})/.exec(src!)?.[1];
-      return { thirdParty: { provider: provider.toLowerCase(), src: src!, id }, limits: [`Lecteur tiers (${provider}) : le fichier n'est pas téléchargé, ses conditions d'utilisation l'interdisent. Regarde ce que la page offre autour (transcription, lien vers une version accessible) et ce que le lecteur expose (bouton de sous-titres, piste annoncée).`] };
+      if (/youtu/i.test(provider)) return this.youtube(item.selector, src!, id, opts.frames ?? 6);
+      return { thirdParty: { provider: provider.toLowerCase(), src: src!, id }, limits: [`Lecteur tiers (${provider}) : l'outil ne sait lire que les lecteurs YouTube et les fichiers <video> / <audio>. Regarde ce que la page offre autour (transcription, lien vers une version accessible) et ce que le lecteur expose (bouton de sous-titres).`] };
     }
     if (!src || src.startsWith('blob:') || src.startsWith('mediasource:')) throw new Error(`Ce média n'a pas d'adresse de fichier (${src ?? 'aucune'}) : flux assemblé par script (MSE), que l'instrument ne sait pas encore lire.`);
     const sel = item.selector as string;
@@ -804,6 +805,66 @@ export class PageSession {
     const analysis = await analyseMediaBytes(bytes, { maxSeconds: opts.maxSeconds, frames: opts.frames, tracks, pageText, src, kind: item.tag === 'audio' ? 'audio' : 'video' });
     if (!trackList.length && item.tag === 'video') analysis.limits.push("Aucune piste <track> : des sous-titres incrustés dans l'image se voient sur les images clés ; un lecteur personnalisé peut aussi charger ses sous-titres par script.");
     return analysis;
+  }
+
+  /**
+   * Lecteur YouTube intégré : sans télécharger la vidéo, lit ce que le lecteur
+   * offre à tout visiteur. Liste des pistes (auteur ou automatiques), texte de
+   * chacune tel que le lecteur le charge en les activant, et captures du
+   * lecteur à plusieurs instants (sous-titres masqués) pour l'image.
+   */
+  private async youtube(selector: string, src: string, id: string | undefined, frames: number): Promise<MediaAnalysis> {
+    const handle = await this.page.$(selector);
+    const frame = await handle?.contentFrame();
+    if (!handle || !frame) throw new Error(`Lecteur YouTube introuvable dans la page (${selector})`);
+    await handle.scrollIntoViewIfNeeded().catch(() => undefined);
+    const ready = await frame.waitForFunction(`!!document.querySelector('#movie_player')?.getOption`, undefined, { timeout: 20_000 }).then(() => true, () => false);
+    if (!ready) throw new Error("Le lecteur YouTube ne s'est pas chargé (vidéo retirée, archive sans lecteur, ou réseau bloqué)");
+    const P = `document.querySelector('#movie_player')`;
+    const loaded = new Map<string, unknown>();
+    const onResponse = async (res: import('playwright').Response) => {
+      if (!res.url().includes('/api/timedtext')) return;
+      const u = new URL(res.url());
+      if (u.searchParams.get('tlang')) return;
+      const json = await res.json().catch(() => null);
+      if (json) loaded.set(`${u.searchParams.get('lang')}|${u.searchParams.get('kind') ?? ''}`, json);
+    };
+    this.page.on('response', onResponse);
+    try {
+      const info = (await frame.evaluate(`(() => { const pl = ${P}; pl.mute(); pl.playVideo(); pl.loadModule && pl.loadModule('captions'); const d = pl.getVideoData ? pl.getVideoData() : {}; return { title: d.title, duration: pl.getDuration ? pl.getDuration() : undefined }; })()`)) as { title?: string; duration?: number };
+      await this.page.waitForTimeout(2_500);
+      const list = ((await frame.evaluate(`${P}.getOption('captions', 'tracklist', { includeAsr: true }) || []`)) as any[]).slice(0, 6);
+      for (const t of list) {
+        const key = `${t.languageCode}|${t.kind ?? ''}`;
+        if (loaded.has(key)) continue;
+        await frame.evaluate(`(() => { const pl = ${P}; const t = (pl.getOption('captions', 'tracklist', { includeAsr: true }) || []).find((x) => x.vss_id === ${JSON.stringify(t.vss_id)}); if (t) pl.setOption('captions', 'track', t); })()`);
+        for (let i = 0; i < 20 && !loaded.has(key); i++) await this.page.waitForTimeout(250);
+      }
+      const duration = Number((await frame.evaluate(`${P}.getDuration()`)) as number) || info.duration || undefined;
+      // Captures du lecteur, sous-titres masqués, à intervalles réguliers.
+      await frame.evaluate(`(() => { const pl = ${P}; pl.unloadModule && pl.unloadModule('captions'); pl.pauseVideo(); })()`);
+      const keyframes: MediaAnalysis['keyframes'] = [];
+      if (duration) {
+        for (let i = 0; i < frames; i++) {
+          const t = Math.round(((i + 0.5) * duration) / frames);
+          await frame.evaluate(`${P}.seekTo(${t}, true)`);
+          await this.page.waitForTimeout(1_200);
+          await frame.evaluate(`${P}.pauseVideo()`);
+          keyframes.push({ t, png: new Uint8Array(await handle.screenshot({ type: 'png', timeout: 10_000 }).catch(() => Buffer.alloc(0))) });
+        }
+      }
+      const tracks = list.map((t) => {
+        const json = loaded.get(`${t.languageCode}|${t.kind ?? ''}`) as Parameters<typeof parseJson3>[0] | undefined;
+        return { kind: 'captions', srclang: t.languageCode as string, label: (t.displayName || t.languageName) as string, src: `youtube:${id ?? ''}:${t.vss_id}`, automatic: t.kind === 'asr', cues: json ? parseJson3(json) : [], error: json ? undefined : 'Piste non chargée par le lecteur' };
+      });
+      const limits = ["Lecteur YouTube : la vidéo n'est pas téléchargée. Les images clés sont des captures du lecteur, qui peut y afficher titre ou commandes."];
+      if (!list.length) limits.push("Le lecteur n'annonce aucune piste de sous-titres, ni de l'auteur ni automatique.");
+      const pageText = (await this.page.evaluate('document.body.innerText')) as string;
+      return playerAnalysis({ src, player: { provider: 'youtube', id, title: info.title }, duration: duration && Math.round(duration), tracks, pageText, keyframes: keyframes.filter((k) => k.png.length), limits });
+    } finally {
+      this.page.off('response', onResponse);
+      await frame.evaluate(`${P}.pauseVideo()`).catch(() => undefined);
+    }
   }
 
   // ── Accès libre ────────────────────────────────────────────────────────

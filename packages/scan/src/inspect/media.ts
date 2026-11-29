@@ -32,6 +32,8 @@ export interface MediaTrackText {
   srclang?: string;
   label?: string;
   src: string;
+  /** Sous-titres générés par la reconnaissance vocale du lecteur (YouTube : kind « asr »). */
+  automatic?: boolean;
   cues: Cue[];
   /** Part des mots prononcés (transcription) qu'on retrouve dans la piste, 0 à 1. */
   speechCoverage?: number;
@@ -50,6 +52,8 @@ export interface MediaAnalysis {
   /** Part des mots prononcés qu'on retrouve dans le texte de la page (une transcription publiée ?). */
   pageTextCoverage?: number;
   keyframes: { t: number; png: Uint8Array }[];
+  /** Lecteur tiers lu dans la page (sans téléchargement du fichier). */
+  player?: { provider: string; id?: string; title?: string };
   limits: string[];
 }
 
@@ -204,4 +208,48 @@ export async function analyseMediaBytes(bytes: Uint8Array, opts: Parameters<type
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** Format json3 des sous-titres YouTube : événements horodatés en ms, texte en segments. */
+export function parseJson3(data: { events?: { tStartMs?: number; dDurationMs?: number; segs?: { utf8?: string }[] }[] }): Cue[] {
+  const cues: Cue[] = [];
+  for (const e of data.events ?? []) {
+    const text = (e.segs ?? []).map((x) => x.utf8 ?? '').join('').replace(/\s+/g, ' ').trim();
+    if (!text || e.tStartMs === undefined) continue;
+    cues.push({ start: e.tStartMs / 1000, end: (e.tStartMs + (e.dDurationMs ?? 0)) / 1000, text });
+  }
+  return cues;
+}
+
+/**
+ * Analyse d'un média lu dans son lecteur, à partir des pistes que le lecteur
+ * charge : les sous-titres automatiques, s'il y en a, tiennent lieu de ce qui
+ * est dit ; les autres pistes et le texte de la page leur sont comparés.
+ */
+export function playerAnalysis(o: {
+  src: string;
+  player: NonNullable<MediaAnalysis['player']>;
+  duration?: number;
+  tracks: (Omit<MediaTrackText, 'speechCoverage'> & { automatic: boolean })[];
+  pageText: string;
+  keyframes: MediaAnalysis['keyframes'];
+  limits: string[];
+}): MediaAnalysis {
+  const asr = o.tracks.find((t) => t.automatic && t.cues.length);
+  const spoken = asr ? words(asr.cues.map((c) => c.text).join(' ')) : new Set<string>();
+  const limits = [...o.limits];
+  if (asr) limits.push(`Ce qui est dit vient des sous-titres automatiques du lecteur (${asr.label ?? asr.srclang}) : une reconnaissance vocale, qui ne compte pas comme sous-titres pertinents, mais suffit à savoir ce qui est dit.`);
+  else limits.push("Pas de sous-titres automatiques : ce qui est dit n'est pas connu par l'outil. Les pistes de l'auteur sont données telles quelles, sans comparaison.");
+  return {
+    src: o.src,
+    kind: 'video',
+    duration: o.duration,
+    hasAudio: true,
+    player: o.player,
+    transcript: asr ? { model: `sous-titres automatiques du lecteur ${o.player.provider}`, segments: asr.cues, text: asr.cues.map((c) => c.text).join(' ') } : undefined,
+    tracks: o.tracks.map((t) => ({ ...t, speechCoverage: !t.automatic && spoken.size ? coverage(spoken, words(t.cues.map((c) => c.text).join(' '))) : undefined })),
+    pageTextCoverage: spoken.size ? coverage(spoken, words(o.pageText)) : undefined,
+    keyframes: o.keyframes,
+    limits,
+  };
 }

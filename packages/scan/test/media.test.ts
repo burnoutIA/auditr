@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { asrModelPresent, closeSharedBrowser, coverage, mediaToolsAvailable, PageSession, parseCues, words } from '../src/index.ts';
+import { asrModelPresent, closeSharedBrowser, coverage, mediaToolsAvailable, PageSession, parseCues, parseJson3, playerAnalysis, words } from '../src/index.ts';
 
 afterAll(() => closeSharedBrowser());
 
@@ -65,17 +65,64 @@ describe.skipIf(!ready)('lecture d’une vidéo de la page', () => {
     }
   }, 180_000);
 
-  it('ne télécharge pas un lecteur tiers', async () => {
-    const html = '<!doctype html><html lang="fr"><title>Vidéo</title><iframe title="Présentation" src="https://www.youtube.com/embed/abcdef12345"></iframe></html>';
+});
+
+describe('lecteur tiers', () => {
+  it('lit les sous-titres YouTube au format json3', () => {
+    const cues = parseJson3({ events: [{ tStartMs: 0, dDurationMs: 2000 }, { tStartMs: 1000, dDurationMs: 1500, segs: [{ utf8: 'bonjour' }, { utf8: ' à\ntous' }] }, { tStartMs: 3000, segs: [{ utf8: '\n' }] }] });
+    expect(cues).toEqual([{ start: 1, end: 2.5, text: 'bonjour à tous' }]);
+  });
+
+  it('prend les sous-titres automatiques pour ce qui est dit, et y compare les autres', () => {
+    const cue = (text: string) => ({ start: 0, end: 1, text });
+    const r = playerAnalysis({
+      src: 'https://www.youtube.com/embed/x',
+      player: { provider: 'youtube', id: 'x' },
+      tracks: [
+        { kind: 'captions', srclang: 'fr', src: 'a', automatic: false, cues: [cue('Collecte des déchets verts')] },
+        { kind: 'captions', srclang: 'fr', src: 'b', automatic: true, cues: [cue('la collecte des déchets verts le samedi')] },
+      ],
+      pageText: 'Rien sur la collecte.',
+      keyframes: [],
+      limits: [],
+    });
+    expect(r.transcript?.text).toBe('la collecte des déchets verts le samedi');
+    expect(r.tracks[0]!.speechCoverage).toBe(0.8);
+    expect(r.tracks[1]!.speechCoverage).toBeUndefined();
+    expect(r.pageTextCoverage).toBe(0.2);
+  });
+
+  it('ne lit pas un lecteur qu’il ne connaît pas', async () => {
+    const html = '<!doctype html><html lang="fr"><title>Vidéo</title><iframe title="Présentation" src="https://player.vimeo.com/video/123456789"></iframe></html>';
     const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html));
     await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
     const s = await PageSession.open(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
     try {
-      const r = await s.media({ index: 0 });
-      expect(r).toMatchObject({ thirdParty: { provider: 'youtube', id: 'abcdef12345' } });
+      expect(await s.media({ index: 0 })).toMatchObject({ thirdParty: { provider: 'vimeo', id: '123456789' } });
     } finally {
       await s.close();
       srv.close();
     }
   }, 60_000);
+});
+
+// Lecteur YouTube réel : demande le réseau, donc seulement sur demande (AUDITR_TEST_YOUTUBE=1).
+describe.skipIf(!process.env.AUDITR_TEST_YOUTUBE)('lecteur YouTube réel', () => {
+  it('lit les pistes de l’auteur et automatiques sans télécharger la vidéo', async () => {
+    const html = '<!doctype html><html lang="fr"><title>Vidéo</title><iframe width="640" height="360" title="Vidéo" src="https://www.youtube.com/embed/M7lc1UVf-VE"></iframe></html>';
+    const srv = createServer((_q, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html));
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const s = await PageSession.open(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+    try {
+      const r = await s.media({ index: 0, frames: 3 });
+      if ('thirdParty' in r) throw new Error('lecteur non lu');
+      expect(r.player).toMatchObject({ provider: 'youtube', id: 'M7lc1UVf-VE' });
+      expect(r.tracks.some((t) => t.automatic && t.cues.length > 10)).toBe(true);
+      expect(r.tracks.some((t) => !t.automatic && (t.speechCoverage ?? 0) > 0.5)).toBe(true);
+      expect(r.keyframes.length).toBe(3);
+    } finally {
+      await s.close();
+      srv.close();
+    }
+  }, 120_000);
 });

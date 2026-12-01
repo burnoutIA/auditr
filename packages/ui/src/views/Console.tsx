@@ -3,7 +3,7 @@ import { api, type BoardCriterion, type BoardView } from '../api.ts';
 import { Inspector } from '../components/Inspector.tsx';
 import { attempt, notify } from '../components/common.tsx';
 import { plain } from '../components/Md.tsx';
-import { KIND_LABEL, codeFor, shortCodeOf, statusText, href, pendingResults, setParams, useReviewer } from '../lib.ts';
+import { KIND_LABEL, codeFor, shortCodeOf, statusOf, statusText, href, pendingResults, setParams, useReviewer } from '../lib.ts';
 
 /** Vue dense : matrice critères × pages, pilotable au clavier. */
 export function Console({ board, sampleId, criterionId }: { board: BoardView; sampleId?: string; criterionId?: string }) {
@@ -84,9 +84,10 @@ export function Console({ board, sampleId, criterionId }: { board: BoardView; sa
     table.current?.querySelector('.cell.cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [criterionId, sampleId]);
 
-  const proposedCode = (c: BoardCriterion, sid: string) => {
+  /** Proposition en attente la plus récente : son code court et le genre de son statut (pour la couleur). */
+  const proposedOf = (c: BoardCriterion, sid: string) => {
     const code = pendingResults(board, { sampleId: sid, criterionId: c.id })[0]?.status;
-    return code === undefined ? undefined : shortCodeOf(board, code);
+    return code === undefined ? undefined : { code: shortCodeOf(board, code), kind: statusOf(board, code)?.kind };
   };
 
   return (
@@ -124,7 +125,8 @@ export function Console({ board, sampleId, criterionId }: { board: BoardView; sa
                     {sample.map((s) => {
                       const kind = r.bySample[s.id] ?? 'untested';
                       const pend = r.pendingBySample[s.id] ?? 0;
-                      const proposed = pend && kind === 'untested' ? proposedCode(r, s.id) : undefined;
+                      const proposal = pend && kind === 'untested' ? proposedOf(r, s.id) : undefined;
+                      const proposed = proposal?.code;
                       const cur = r.id === criterionId && s.id === sampleId;
                       const shown = proposed ?? (kind === 'untested' ? '–' : codeFor(board, kind));
                       // L'intitulé commence par le texte visible (commande vocale, WCAG 2.5.3).
@@ -133,7 +135,7 @@ export function Console({ board, sampleId, criterionId }: { board: BoardView; sa
                         <td key={s.id}>
                           <button
                             type="button"
-                            className={`cell ${kind} ${pend ? 'pending' : ''} ${cur ? 'cur' : ''}`}
+                            className={`cell ${kind} ${pend ? 'pending' : ''} ${proposal?.kind ? `proposed-${proposal.kind}` : ''} ${cur ? 'cur' : ''}`}
                             onClick={() => setParams({ c: r.id, p: s.id })}
                             aria-label={label}
                           >

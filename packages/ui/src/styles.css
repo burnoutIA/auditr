@@ -1405,6 +1405,26 @@ dialog::backdrop {
   outline: 1px dashed var(--accent);
   outline-offset: -1px;
 }
+/* Proposition en attente sur un point non testé : la couleur du statut proposé, en pointillé et sur un fond plus léger qu'un résultat validé. */
+.cell.pending.proposed-pass {
+  color: var(--pass);
+  outline-color: var(--pass);
+  background: color-mix(in srgb, var(--pass) 7%, transparent);
+}
+.cell.pending.proposed-fail {
+  color: var(--fail);
+  outline-color: var(--fail);
+  background: color-mix(in srgb, var(--fail) 8%, transparent);
+}
+.cell.pending.proposed-partial {
+  color: var(--partial);
+  outline-color: var(--partial);
+  background: color-mix(in srgb, var(--partial) 8%, transparent);
+}
+.cell.pending.proposed-inapplicable {
+  color: var(--na);
+  outline-color: var(--na);
+}
 .cell.cur {
   box-shadow: 0 0 0 2px var(--ink);
 }

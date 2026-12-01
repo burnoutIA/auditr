@@ -4,6 +4,15 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024) 
 
 Une seule **API** sert à la fois un agent IA dans l'éditeur (Claude Code, Copilot… par MCP) et une **interface** soignée pour les auditeurs, souvent des designers.
 
+![Planche : les pages de l'échantillon en vignettes, la capture de la page et les critères en liste](docs/captures/planche.webp)
+
+| | |
+|---|---|
+| ![Revue des propositions, groupées par confiance, avec « Tout valider » pour les plus sûres](docs/captures/revue.webp) | ![Grille : matrice critères × pages, statuts en couleur, propositions en attente en pointillé](docs/captures/grille.webp) |
+| **Revue** : les propositions de l'IA et des outils, groupées par confiance | **Grille** : critères × pages, au clavier |
+| ![Restitution : taux, état de conformité et « quick wins » à corriger une fois pour toutes les pages](docs/captures/restitution.webp) | ![Déclaration d'accessibilité au modèle de la DINUM, remplie depuis l'audit](docs/captures/declaration.webp) |
+| **Restitution** : taux, état de conformité, corrections les plus rentables | **Déclaration d'accessibilité** au modèle officiel |
+
 ## Ce qu'auditr fait
 
 1. **Scan.** axe-core fait les vérifications mécaniques sur chaque page de l'échantillon (environ 30 % du RGAA au mieux) et propose des résultats sur les tests qu'il couvre vraiment, d'après une correspondance prudente faite par auditr ([mapping.ts](packages/scan/src/mapping.ts)).

@@ -77,6 +77,22 @@ export interface ScanOptions {
    * secondes par page (la sonde de défilement).
    */
   sobriety?: boolean;
+  /**
+   * Archives HAR à rejouer, sans réseau : la page est celle de l'archive, à
+   * l'identique d'un passage à l'autre. Une requête absente des archives échoue.
+   */
+  replay?: string[];
+}
+
+/**
+ * Rejoue des archives HAR dans un contexte, hors ligne. Les routes ajoutées en
+ * dernier passent en premier : chaque archive répond si elle a la requête,
+ * sinon la main passe à la suivante, puis au refus final.
+ */
+export async function replayArchives(context: BrowserContext, hars: string[] = []): Promise<void> {
+  if (!hars.length) return;
+  await context.route('**/*', (route) => route.abort('internetdisconnected'));
+  for (const har of hars) await context.routeFromHAR(har, { notFound: 'fallback' });
 }
 
 export const DEFAULT_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
@@ -122,8 +138,10 @@ export class Scanner {
     assertWebUrl(url);
 
     await this.open();
-    const context: BrowserContext = await this.browser!.newContext({ viewport, deviceScaleFactor: 1, locale: 'fr-FR' });
+    // Service workers bloqués en relecture : leurs requêtes échapperaient aux archives.
+    const context: BrowserContext = await this.browser!.newContext({ viewport, deviceScaleFactor: 1, locale: 'fr-FR', serviceWorkers: o.replay?.length ? 'block' : 'allow' });
     try {
+      await replayArchives(context, o.replay);
       // tsx/esbuild (keepNames) insère `__name(...)` dans les fonctions passées
       // à page.evaluate ; on le neutralise côté navigateur.
       await context.addInitScript({ content: 'globalThis.__name = globalThis.__name || ((f) => f);' });

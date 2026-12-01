@@ -28,7 +28,7 @@ export class InspectSessions {
     this.timer.unref();
   }
 
-  async open(url: string, meta: { auditId?: string; sampleId?: string; screenId?: string; viewport?: { width: number; height: number }; sandbox?: boolean } = {}) {
+  async open(url: string, meta: { auditId?: string; sampleId?: string; screenId?: string; viewport?: { width: number; height: number }; sandbox?: boolean; replay?: string[] } = {}) {
     const max = this.opts.max ?? 4;
     if (this.sessions.size >= max) {
       const oldest = [...this.sessions.values()].sort((a, b) => a.lastUsed - b.lastUsed)[0];
@@ -36,7 +36,7 @@ export class InspectSessions {
     }
     let session: PageSession;
     try {
-      session = await (this.opts.open ?? PageSession.open)(url, { viewport: meta.viewport, sandbox: meta.sandbox });
+      session = await (this.opts.open ?? PageSession.open)(url, { viewport: meta.viewport, sandbox: meta.sandbox, replay: meta.replay });
     } catch (e) {
       throw new AuditError('invalid', `Impossible d'ouvrir ${url} : ${e instanceof Error ? e.message.split('\n')[0] : e}`);
     }

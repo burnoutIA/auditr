@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { getSourceFile, getReferential as defaultGetReferential, type Criterion, type Referential, type StatusKind } from '@auditr/referentiels';
 import { evaluate, kindOf, latestResults, resultKey, type Evaluation } from './evaluate.ts';
 import { citedCaptures, handoffIsOpen, pruneCaptures } from './upkeep.ts';
@@ -216,6 +217,22 @@ export class AuditService {
     const audit = await this.store.get(id);
     if (!audit) throw new AuditError('not_found', `Audit introuvable : ${id}`);
     return audit;
+  }
+
+  /**
+   * Archives HAR des pages figées de l'audit, à rejouer sans réseau (chemins sur
+   * le disque). Vide si aucune page n'est figée. Toutes sont rejouées ensemble :
+   * une navigation vers une autre page de l'échantillon reste dans les archives.
+   */
+  async replayArchives(id: string): Promise<string[]> {
+    const audit = await this.getAudit(id);
+    const names = [...new Set(audit.sample.flatMap((s) => (s.archive ? [s.archive] : [])))];
+    if (!names.length) return [];
+    if (!this.store.assetPath) throw new AuditError('invalid', 'Pages figées : ce stockage ne garde pas les archives sur le disque');
+    const paths = names.map((n) => this.store.assetPath!(id, n));
+    const missing = paths.filter((p) => !existsSync(p));
+    if (missing.length) throw new AuditError('invalid', `Archive de page figée introuvable : ${missing.join(', ')}`);
+    return paths;
   }
 
   async getSummary(id: string): Promise<AuditSummary> {

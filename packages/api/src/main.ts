@@ -30,6 +30,14 @@ serve({ fetch: app.fetch, port, hostname: host }, () => {
   console.log(`        données  ${dataDir}`);
 });
 
+// Une promesse rejetée sans gestionnaire ne doit pas arrêter le serveur. Playwright en
+// laisse une quand il rejoue une archive HAR et qu'une navigation de cadre redirigée
+// est interrompue (NavigationAbortedError, « maybe frame was detached? ») : la page,
+// elle, est bien chargée. On la journalise et on continue.
+process.on('unhandledRejection', (e) => {
+  console.error('auditr : promesse rejetée sans gestionnaire (serveur maintenu)', e instanceof Error ? `${e.name}: ${e.message.split('\n')[0]}` : e);
+});
+
 // Ferme proprement les navigateurs ouverts par les inspections.
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.once(sig, async () => {

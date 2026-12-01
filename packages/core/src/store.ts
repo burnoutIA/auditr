@@ -16,6 +16,8 @@ export interface AuditStore {
   putAsset(auditId: string, name: string, data: Uint8Array): Promise<void>;
   getAsset(auditId: string, name: string): Promise<Uint8Array | undefined>;
   deleteAsset(auditId: string, name: string): Promise<void>;
+  /** Chemin sur le disque d'une pièce jointe, pour un stockage fichier (archives HAR rejouées par le navigateur). */
+  assetPath?(auditId: string, name: string): string;
 }
 
 /** Nom de pièce jointe : pas de séparateur de chemin, une extension. */
@@ -98,6 +100,11 @@ export class FileStore implements AuditStore {
 
   private assetDir(id: string): string {
     return this.path(id).replace(/\.json$/, '.assets');
+  }
+
+  assetPath(auditId: string, name: string): string {
+    if (name.includes('/') || name.includes('\\') || name.startsWith('.')) throw new Error(`Nom de pièce jointe invalide : ${name}`);
+    return join(this.assetDir(auditId), name);
   }
 
   async putAsset(auditId: string, name: string, data: Uint8Array): Promise<void> {

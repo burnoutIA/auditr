@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Box } from '@auditr/core';
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from 'playwright';
 import type { Sobriety } from '@auditr/core';
-import { HIDE_OVERLAYS, RESTORE_OVERLAYS, assertWebUrl } from '../scan.ts';
+import { HIDE_OVERLAYS, RESTORE_OVERLAYS, assertWebUrl, replayArchives } from '../scan.ts';
 import { NetworkLog, probeScroll, startCoverage, stopCoverage, summarizeNetwork, type NetworkSummary, type ResourceEntry } from '../network.ts';
 import { collectSobriety } from '../sobriety.ts';
 import type { PageNavigation } from './compare.ts';
@@ -152,13 +152,14 @@ export class PageSession {
   /**
    * `sandbox` : bac à sable actif dès l'ouverture, service workers bloqués
    * (leurs requêtes échapperaient à l'interception). À choisir pour tester
-   * un formulaire.
+   * un formulaire. `replay` : archives HAR rejouées sans réseau (page figée).
    */
-  static async open(url: string, opts: { viewport?: { width: number; height: number }; timeoutMs?: number; browser?: Browser; sandbox?: boolean } = {}): Promise<PageSession> {
+  static async open(url: string, opts: { viewport?: { width: number; height: number }; timeoutMs?: number; browser?: Browser; sandbox?: boolean; replay?: string[] } = {}): Promise<PageSession> {
     assertWebUrl(url);
     const viewport = opts.viewport ?? { width: 1280, height: 800 };
     const b = opts.browser ?? (await browser());
-    const context = await b.newContext({ viewport, deviceScaleFactor: 1, locale: 'fr-FR', serviceWorkers: opts.sandbox ? 'block' : 'allow' });
+    const context = await b.newContext({ viewport, deviceScaleFactor: 1, locale: 'fr-FR', serviceWorkers: opts.sandbox || opts.replay?.length ? 'block' : 'allow' });
+    await replayArchives(context, opts.replay);
     await context.addInitScript({ content: NAME_SHIM });
     await context.addInitScript({ content: PAGE_LIB });
     const page = await context.newPage();

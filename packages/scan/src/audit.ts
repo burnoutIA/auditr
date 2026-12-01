@@ -86,13 +86,14 @@ export async function scanAudit(service: AuditService, auditId: string, opts: Sc
   const criteria = new Set(auditedCriteria(audit, ref).map((c) => c.id));
   const axeTags = opts.axeTags ?? (audit.targetLevel === 'AAA' ? [...DEFAULT_TAGS, ...AAA_TAGS] : DEFAULT_TAGS);
 
+  const replay = await service.replayArchives(auditId);
   const scanner = opts.scanner ?? new Scanner(opts);
   const reports: ScanItemReport[] = [];
   try {
     for (const item of targets) {
       const report: ScanItemReport = { sampleId: item.sampleId, screenId: item.screenId, name: item.name, url: item.url, ok: false };
       try {
-        const scan = await scanner.scan(item.url, { axeTags, sobriety: opts.sobriety ?? audit.referential.id === 'rgesn' });
+        const scan = await scanner.scan(item.url, { axeTags, sobriety: opts.sobriety ?? audit.referential.id === 'rgesn', replay });
         const { input } = toScanInput(scan, ref, { sampleId: item.sampleId, criteria });
         // RGESN : la capture et les mesures de l'écran sont gardées, sans proposition.
         const saved = await service.recordScan(auditId, { ...input, screenId: item.screenId }, scan.screenshot);

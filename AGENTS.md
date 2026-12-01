@@ -60,6 +60,7 @@ Outil d'audit multi-référentiels (RGAA 4.1.2, WCAG 2.2, RAAM 1.1, RGESN 2024).
 ## Données
 
 - Les audits sont dans `audits/` à la racine (un JSON par audit, un dossier `<id>.assets/` pour les captures), ignoré par git. `AUDITR_DATA` change l'emplacement.
+- **Pages figées** : une page peut avoir une archive HAR (`archive`, fichier `.har` du dossier `<id>.assets/`). Scan, inspection (avec `auditId`) et `compare_pages` rejouent alors toutes les archives de l'audit, sans réseau ([scan.ts](packages/scan/src/scan.ts), `replayArchives`) : la page reste la même d'un passage à l'autre, et une requête absente de l'archive échoue. Sert à mesurer sur des pages stables : la Wayback Machine renvoie parfois un 404 ou un 429 passager sur un script pourtant archivé, et la page tourne alors sans lui. Une archive ne vaut que si ses scripts et styles sont complets : la vérifier à la capture. `inspect_media` télécharge par le réseau, hors archive.
 - Ne jamais rien faire pendant un audit qui ait un effet réel hors de la page (envoi d'un vrai formulaire, achat, création de compte) sans accord explicite.
 
 ## Interface (`packages/ui`, Vite + React)

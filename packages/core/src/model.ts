@@ -107,6 +107,12 @@ export const SampleItem = z.object({
   description: z.string().optional(),
   /** Écrans mesurés, pour l'élément « service » (RGESN). */
   screens: z.array(Screen).default([]),
+  /**
+   * Page figée : archive HAR de la page (fichier `.har` du dossier des pièces de
+   * l'audit). Scan et inspection rejouent alors toutes les archives de l'audit,
+   * sans réseau : la page reste la même d'un passage à l'autre.
+   */
+  archive: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}\.har$/, 'Archive : un nom de fichier .har, sans chemin').optional(),
 });
 export type SampleItem = z.infer<typeof SampleItem>;
 

@@ -24,19 +24,23 @@ Une seule **API** sert à la fois un agent IA dans l'éditeur (Claude Code, Copi
 
 Une passe automatique se compare à un audit humain de référence, sur le même échantillon : `npm run etalon` ([benchmark.ts](packages/core/src/benchmark.ts)). Les références vivent hors du dépôt, et chaque passe se joue dans une session d'agent neuve, sur un audit vierge, sans aucune validation humaine.
 
+**La référence humaine se trompe aussi.** Les désaccords systématiques entre l'agent et la grille de l'auditeur sont arbitrés en relisant les tests et la méthodologie officielle du RGAA. La grille d'origine reste intacte ; la mesure principale se fait sur la référence arbitrée. Sur 250 points arbitrés, la grille avait tort sur 124 : défauts que l'auditeur n'avait pas vus, ou statut contraire à la méthodologie.
+
 Dernière passe (1ᵉʳ décembre 2026), face à un audit RGAA 4.1.2 réalisé par un cabinet sur un site public, 14 pages et 106 critères, soit 1 483 points critère × page :
 
-| | |
-|---|---|
-| Points tranchés par l'agent, sans intervention humaine | **1 388** (94 %) ; les autres lui sont rendus avec leur raison |
-| Accord avec la grille de l'auditeur | **79,9 %** |
-| Accord sur les propositions de confiance ≥ 0,85 | **95,5 %** (380 points) |
-| Non-conformités de l'auditeur que l'agent déclare conformes | 21 sur 84 |
-| Résultats par thème | tableaux 100 %, multimédia 98,7 %, structuration 98,1 %, cadres 92,6 % |
+| | Référence arbitrée | Grille d'origine |
+|---|---|---|
+| Accord sur les points tranchés par l'agent | **86,9 %** | 79,9 % |
+| Accord quand l'agent déclare une confiance ≥ 0,85 (380 points) | **99,7 %** | 95,5 % |
+| Non-conformités de la référence retrouvées (rappel) | **80,4 %** | 61,8 % |
+| Non-conformités de l'agent confirmées (précision) | 60,8 % | 19,9 % |
 
-**La référence humaine se trompe aussi.** Sur une passe précédente, un tirage aléatoire des désaccords a été arbitré par un humain, en relisant les tests et la méthodologie officielle. Dans deux tiers des cas, c'était la grille d'origine qui avait tort : défauts que l'auditeur n'avait pas vus, ou statut contraire à la méthodologie. Corrigé de ces erreurs, l'accord estimé passait de 83 % à **94 %** (intervalle à 95 % : 90 à 99 %).
+- **1 388 points tranchés sans intervention humaine** (94 %) ; les autres sont rendus à l'humain avec leur raison et ce qu'il faut vérifier.
+- Par thème, face à la référence arbitrée : scripts et tableaux 100 %, multimédia 98,7 %, cadres 92,6 %, formulaires 92,2 %. Le point faible est la présentation de l'information (thème 10, 66 %).
+- La confiance déclarée est fiable : l'auditeur peut valider en lot ce qui est sûr et concentrer son temps sur les propositions incertaines.
+- L'arbitrage a porté sur les désaccords d'une passe précédente. Les désaccords propres à cette passe ne sont pas encore arbitrés et comptent contre l'agent : les chiffres sont plutôt pessimistes.
 
-La confiance déclarée est utile pour la revue : l'auditeur peut valider en lot ce qui est sûr et concentrer son temps sur les propositions incertaines.
+**Modèle utilisé.** Toutes les passes mesurées ont été faites avec Claude Opus 5.5, effort de raisonnement moyen (`medium`), dans Claude Code. Le modèle et l'effort pèsent sur le résultat ; leur effet reste à quantifier, en rejouant la même passe sur les mêmes pages figées avec d'autres réglages.
 
 ## Instruments de l'agent
 

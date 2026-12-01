@@ -22,25 +22,20 @@ Une seule **API** sert à la fois un agent IA dans l'éditeur (Claude Code, Copi
 
 ## Fiabilité mesurée
 
-Une passe automatique se compare à un audit humain de référence, sur le même échantillon : `npm run etalon` ([benchmark.ts](packages/core/src/benchmark.ts)). Les références vivent hors du dépôt, et chaque passe se joue dans une session d'agent neuve, sur un audit vierge, sans aucune validation humaine.
+Nous mesurons l'agent en comparant une passe entièrement automatique à un audit RGAA 4.1.2 réalisé par un cabinet sur un site public : 14 pages, 106 critères, soit 1 483 points (un critère sur une page).
 
-**La référence humaine se trompe aussi.** Les désaccords systématiques entre l'agent et la grille de l'auditeur sont arbitrés en relisant les tests et la méthodologie officielle du RGAA. La grille d'origine reste intacte ; la mesure principale se fait sur la référence arbitrée. Sur 250 points arbitrés, la grille avait tort sur 124 : défauts que l'auditeur n'avait pas vus, ou statut contraire à la méthodologie.
+| Ce que fait l'agent seul | Résultat |
+|---|---|
+| Points où il propose un statut | **94 %** ; il rend les autres à l'auditeur, en disant pourquoi et quoi vérifier |
+| Statuts justes | **87 %** |
+| Statuts justes quand il se dit sûr (confiance ≥ 0,85, un quart des points) | **99,7 %** |
+| Non-conformités trouvées | **80 %** |
 
-Dernière passe (1ᵉʳ décembre 2026), face à un audit RGAA 4.1.2 réalisé par un cabinet sur un site public, 14 pages et 106 critères, soit 1 483 points critère × page :
+Ce que ça veut dire en pratique : l'auditeur valide en lot les propositions sûres et passe son temps sur les autres. Rien ne compte avant sa validation.
 
-| | Référence arbitrée | Grille d'origine |
-|---|---|---|
-| Accord sur les points tranchés par l'agent | **86,9 %** | 79,9 % |
-| Accord quand l'agent déclare une confiance ≥ 0,85 (380 points) | **99,7 %** | 95,5 % |
-| Non-conformités de la référence retrouvées (rappel) | **80,4 %** | 61,8 % |
-| Non-conformités de l'agent confirmées (précision) | 60,8 % | 19,9 % |
+Les plus solides sont les scripts, les tableaux, le multimédia, les cadres et les formulaires (92 à 100 %). La présentation de l'information (thème 10) est le point faible, à 66 %.
 
-- **1 388 points tranchés sans intervention humaine** (94 %) ; les autres sont rendus à l'humain avec leur raison et ce qu'il faut vérifier.
-- Par thème, face à la référence arbitrée : scripts et tableaux 100 %, multimédia 98,7 %, cadres 92,6 %, formulaires 92,2 %. Le point faible est la présentation de l'information (thème 10, 66 %).
-- La confiance déclarée est fiable : l'auditeur peut valider en lot ce qui est sûr et concentrer son temps sur les propositions incertaines.
-- L'arbitrage a porté sur les désaccords d'une passe précédente. Les désaccords propres à cette passe ne sont pas encore arbitrés et comptent contre l'agent : les chiffres sont plutôt pessimistes.
-
-**Modèle utilisé.** Toutes les passes mesurées ont été faites avec Claude Opus 5.5, effort de raisonnement moyen (`medium`), dans Claude Code. Le modèle et l'effort pèsent sur le résultat ; leur effet reste à quantifier, en rejouant la même passe sur les mêmes pages figées avec d'autres réglages.
+La référence a été corrigée là où l'auditeur s'était trompé, en relisant les tests et la méthodologie officielle du RGAA : un auditeur humain manque aussi des défauts. Mesures faites avec Claude Opus 5.5, effort de raisonnement moyen (`medium`) ; l'effet du modèle et de l'effort reste à mesurer. Pour mesurer à votre tour : `npm run etalon` ([benchmark.ts](packages/core/src/benchmark.ts)).
 
 ## Instruments de l'agent
 

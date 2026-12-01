@@ -130,7 +130,28 @@ export const statusText = (s: { code: string; label: string }) => (s.code.length
 
 /** Lettre courte du référentiel pour un type de statut (C, NC, NA, NT…). */
 export function codeFor(board: BoardView, kind: StatusKind): string {
-  return board.referential.statuses.find((s) => s.kind === kind)?.code ?? KIND_LABEL[kind].slice(0, 2);
+  const status = board.referential.statuses.find((s) => s.kind === kind);
+  return status ? shortCode(status) : KIND_LABEL[kind].slice(0, 2);
+}
+
+/**
+ * Code court d'un statut, pour les cases de la grille. Les codes RGAA (C, NC, NA)
+ * le sont déjà ; ceux du RGESN sont des identifiants (« non-valide ») : on prend les
+ * initiales du libellé (« Non validé » → NV).
+ */
+export function shortCode(status: { code: string; label: string }): string {
+  if (status.code.length <= 3) return status.code;
+  return status.label
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+}
+
+/** Code court d'un statut donné par son code (proposition en attente). */
+export function shortCodeOf(board: BoardView, code: string): string {
+  const status = board.referential.statuses.find((s) => s.code === code);
+  return status ? shortCode(status) : code;
 }
 
 export const ORIGIN_LABEL = { tool: 'Outil', ai: 'IA', human: 'Humain' } as const;

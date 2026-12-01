@@ -4,7 +4,7 @@ import { CaptureImage } from '../components/CaptureImage.tsx';
 import { Proposal } from '../components/Inspector.tsx';
 import { Inline, plain } from '../components/Md.tsx';
 import { attempt, notify } from '../components/common.tsx';
-import { BANDS, bandOf, byConfidence, href, latestCapture, pendingResults, setParams, statusOf, useReviewer, useRoute, type BandId } from '../lib.ts';
+import { BANDS, bandOf, byConfidence, href, latestCapture, pendingResults, shortCodeOf, setParams, statusOf, useReviewer, useRoute, type BandId } from '../lib.ts';
 
 /**
  * Revue des propositions des outils et de l'IA, par confiance décroissante.
@@ -188,7 +188,7 @@ function Queue({
                     onClick={() => onPick(r)}
                     title={crit ? plain(crit.title) : r.criterionId}
                   >
-                    <span className={`cell ${st?.kind ?? ''}`}>{done ? (r.review.state === 'validated' ? '✓' : '✕') : r.status}</span>
+                    <span className={`cell ${st?.kind ?? ''}`}>{done ? (r.review.state === 'validated' ? '✓' : '✕') : shortCodeOf(board, r.status)}</span>
                     <span className="q-main">
                       <b>{crit?.number ?? r.criterionId}</b>
                       {r.inferredFrom.length > 0 && (

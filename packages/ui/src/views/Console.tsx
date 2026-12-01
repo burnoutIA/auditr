@@ -3,7 +3,7 @@ import { api, type BoardCriterion, type BoardView } from '../api.ts';
 import { Inspector } from '../components/Inspector.tsx';
 import { attempt, notify } from '../components/common.tsx';
 import { plain } from '../components/Md.tsx';
-import { KIND_LABEL, codeFor, statusText, href, pendingResults, setParams, useReviewer } from '../lib.ts';
+import { KIND_LABEL, codeFor, shortCodeOf, statusText, href, pendingResults, setParams, useReviewer } from '../lib.ts';
 
 /** Vue dense : matrice critères × pages, pilotable au clavier. */
 export function Console({ board, sampleId, criterionId }: { board: BoardView; sampleId?: string; criterionId?: string }) {
@@ -84,7 +84,10 @@ export function Console({ board, sampleId, criterionId }: { board: BoardView; sa
     table.current?.querySelector('.cell.cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [criterionId, sampleId]);
 
-  const proposedCode = (c: BoardCriterion, sid: string) => pendingResults(board, { sampleId: sid, criterionId: c.id })[0]?.status;
+  const proposedCode = (c: BoardCriterion, sid: string) => {
+    const code = pendingResults(board, { sampleId: sid, criterionId: c.id })[0]?.status;
+    return code === undefined ? undefined : shortCodeOf(board, code);
+  };
 
   return (
     <div className="console">
